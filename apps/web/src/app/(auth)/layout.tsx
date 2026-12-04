@@ -1,37 +1,43 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@health-aid/ui";
-import { LandingImage } from "@/features/marketing/landing-image";
+import { CheckIcon } from "@/components/app/icons";
+
+const benefits = ["Verified doctors, hospitals and labs", "Video, voice or chat consultations", "Records that stay private unless you share them"];
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-surface lg:grid lg:grid-cols-2">
-      {/* Phones: photo header like a native welcome screen. Desktop: left half. */}
-      <LandingImage
-        file="hero.jpg"
-        alt="A father and his young son laughing together outdoors"
-        tone="sky"
-        position="62% 30%"
-        priority
-        sizes="(min-width: 1024px) 50vw, 100vw"
-        className="h-[34dvh] min-h-[240px] rounded-b-[36px] lg:sticky lg:top-0 lg:m-4 lg:h-[calc(100dvh-2rem)] lg:rounded-[32px]"
-      >
-        <div className="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-brand-900/20" />
-        <div className="relative flex h-full flex-col justify-between p-6 lg:p-10">
-          <Link href="/" aria-label="Health Aid home" className="w-fit">
-            <Logo variant="light" />
-          </Link>
-          <div className="text-white">
-            <p className="max-w-md text-2xl font-semibold leading-tight sm:text-3xl lg:text-5xl">Find verified hospitals &amp; doctors near you</p>
-            <p className="mt-3 hidden max-w-md text-white/80 lg:block">
-              Book, consult and keep your health records together, in one trusted place.
-            </p>
+    <div className="min-h-dvh bg-surface lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="flex min-h-dvh flex-col px-5 py-6 sm:px-10 lg:px-16 lg:py-8">
+        <Link href="/" aria-label="Health Aid home" className="w-fit">
+          <Logo />
+        </Link>
+        <main id="main" className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10">
+          {children}
+        </main>
+        <p className="text-center text-xs text-text-muted lg:text-left">Health Aid is not an emergency service. In an emergency, go to the nearest hospital.</p>
+      </div>
+
+      <aside className="relative hidden lg:block">
+        <div className="sticky top-0 h-dvh p-4">
+          <div className="relative h-full overflow-hidden rounded-[28px] bg-brand-900">
+            <Image src="/images/landing/hero.jpg" alt="" fill priority sizes="50vw" className="object-cover object-[62%_30%]" />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-brand-900 via-brand-900/40 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-10 text-white xl:p-14">
+              <p className="max-w-md text-[34px] font-semibold leading-[1.12] tracking-tight">Care you can trust, wherever you are.</p>
+              <ul className="mt-7 space-y-3">
+                {benefits.map((item) => (
+                  <li key={item} className="flex items-center gap-3 text-sm text-white/90">
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-white/15"><CheckIcon className="size-3" /></span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
-      </LandingImage>
-      <main id="main" className="flex justify-center px-5 pb-10 pt-8 lg:items-center lg:px-12">
-        <div className="w-full max-w-md">{children}</div>
-      </main>
+      </aside>
     </div>
   );
 }

@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { Alert, Button, Spinner, TextField } from "@health-aid/ui";
+import { Alert, Spinner, TextField } from "@health-aid/ui";
+import { AuthHeading, AuthSteps, authField, authPrimary } from "@/features/auth/auth-ui";
 import { completeProfileSchema, genderOptions } from "@health-aid/validation";
 import { useSession } from "@/features/auth";
 import { authErrorMessage } from "@/features/auth/error-message";
@@ -91,62 +92,74 @@ export function OnboardingForm() {
     }
   }
 
+  const section = "space-y-4";
+  const heading = "text-sm font-semibold text-text";
+
   return (
     <div>
-      <p className="text-sm font-medium text-brand-600">Almost there</p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight text-brand-900">Complete your profile</h1>
-      <p className="mt-2 text-text-muted">This helps clinicians know who they&apos;re caring for.</p>
+      <AuthSteps current={3} />
+      <AuthHeading title="Tell us about you">A few details so clinicians know who they&apos;re caring for. You can change these later.</AuthHeading>
 
-      <form onSubmit={onSubmit} noValidate className="mt-8 space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="First name" autoComplete="given-name" value={fields.firstName} onChange={set("firstName")} error={errors.firstName} required />
-          <TextField label="Last name" autoComplete="family-name" value={fields.lastName} onChange={set("lastName")} error={errors.lastName} required />
-        </div>
-        <TextField
-          label="Phone number"
-          type="tel"
-          autoComplete="tel"
-          hint="International format, e.g. +2348012345678. Used to contact you; not for sign-in."
-          value={fields.phoneNumber}
-          onChange={set("phoneNumber")}
-          error={errors.phoneNumber}
-          required
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Date of birth" type="date" autoComplete="bday" value={fields.dateOfBirth} onChange={set("dateOfBirth")} error={errors.dateOfBirth} />
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="gender" className="text-sm font-medium text-text">Gender</label>
-            <select
-              id="gender"
-              value={fields.gender}
-              onChange={set("gender")}
-              className="h-11 rounded-[var(--radius-control)] border border-border bg-surface px-3 text-base text-text"
-            >
-              <option value="">Select (optional)</option>
-              {genderOptions.map((option) => (
-                <option key={option} value={option}>{genderLabels[option]}</option>
-              ))}
-            </select>
+      <form onSubmit={onSubmit} noValidate className="mt-8 space-y-8">
+        <fieldset className={section}>
+          <legend className={`${heading} mb-4`}>About you</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="First name" autoComplete="given-name" value={fields.firstName} onChange={set("firstName")} error={errors.firstName} required className={authField} />
+            <TextField label="Last name" autoComplete="family-name" value={fields.lastName} onChange={set("lastName")} error={errors.lastName} required className={authField} />
           </div>
-        </div>
-        <TextField label="City" autoComplete="address-level2" value={fields.city} onChange={set("city")} error={errors.city} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Date of birth" type="date" autoComplete="bday" value={fields.dateOfBirth} onChange={set("dateOfBirth")} error={errors.dateOfBirth} className={authField} />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="gender" className="text-sm font-medium text-text">Gender</label>
+              <select
+                id="gender"
+                value={fields.gender}
+                onChange={set("gender")}
+                className="h-12 rounded-xl border border-border bg-surface px-3 text-base text-text outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+              >
+                <option value="">Select (optional)</option>
+                {genderOptions.map((option) => (
+                  <option key={option} value={option}>{genderLabels[option]}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </fieldset>
 
-        <fieldset className="space-y-4 rounded-3xl bg-surface-muted p-4">
-          <legend className="sr-only">Emergency contact</legend>
-          <p className="text-sm font-semibold text-brand-900">Emergency contact <span className="font-normal text-text-muted">(optional)</span></p>
-          <TextField label="Name" value={fields.emergencyContactName} onChange={set("emergencyContactName")} error={errors.emergencyContactName} />
-          <TextField label="Phone" type="tel" value={fields.emergencyContactPhone} onChange={set("emergencyContactPhone")} error={errors.emergencyContactPhone} />
+        <fieldset className={section}>
+          <legend className={`${heading} mb-4`}>Contact</legend>
+          <TextField
+            label="Phone number"
+            type="tel"
+            autoComplete="tel"
+            hint="International format, e.g. +2348012345678. Used to contact you, not to sign in."
+            value={fields.phoneNumber}
+            onChange={set("phoneNumber")}
+            error={errors.phoneNumber}
+            required
+            className={authField}
+          />
+          <TextField label="City" autoComplete="address-level2" value={fields.city} onChange={set("city")} error={errors.city} className={authField} />
+        </fieldset>
+
+        <fieldset className={section}>
+          <legend className={`${heading} mb-1`}>Emergency contact <span className="font-normal text-text-muted">(optional)</span></legend>
+          <p className="text-[13px] text-text-muted">Someone we can reach if you need urgent help during a consultation.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Name" value={fields.emergencyContactName} onChange={set("emergencyContactName")} error={errors.emergencyContactName} className={authField} />
+            <TextField label="Phone" type="tel" value={fields.emergencyContactPhone} onChange={set("emergencyContactPhone")} error={errors.emergencyContactPhone} className={authField} />
+          </div>
         </fieldset>
 
         {env.consentVersion ? (
           <div>
-            <label className="flex items-start gap-3 rounded-3xl border border-border p-4 text-sm leading-relaxed text-text">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-surface-muted p-4 text-sm leading-relaxed text-text ring-1 ring-border">
               <input
                 type="checkbox"
                 checked={consent}
                 onChange={(event) => setConsent(event.target.checked)}
                 aria-invalid={errors.dataProcessingConsent ? true : undefined}
-                className="mt-0.5 size-5 shrink-0 accent-brand-600"
+                className="mt-0.5 size-5 shrink-0 accent-brand-900"
               />
               {/* TODO: display the approved data-processing consent text for this version (task.md). */}
               <span>
@@ -164,9 +177,10 @@ export function OnboardingForm() {
         )}
 
         {error && <Alert tone="danger">{error}</Alert>}
-        <Button type="submit" size="lg" loading={loading} disabled={!env.consentVersion} className="h-14 w-full rounded-full text-base">
+        <button type="submit" disabled={loading || !env.consentVersion} className={authPrimary}>
+          {loading && <Spinner size="sm" label="" />}
           Finish setup
-        </Button>
+        </button>
       </form>
     </div>
   );

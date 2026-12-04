@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { Alert, Button, cn } from "@health-aid/ui";
+import { Alert, cn, Spinner } from "@health-aid/ui";
+import { ChevronLeft } from "@/components/app/icons";
+import { AuthHeading, AuthSteps, authPrimary } from "@/features/auth/auth-ui";
 import { otpCodeSchema } from "@health-aid/validation";
 import { useSession } from "@/features/auth";
 import { authErrorMessage } from "@/features/auth/error-message";
@@ -15,7 +17,10 @@ const noopSubscribe = () => () => {};
 
 export function VerifyForm() {
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"));
+  const params = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const isNew = params.get("new") === "1";
+  const back = isNew ? "/sign-up" : "/sign-in";
   const { signIn } = useSession();
   // Read the pending email from sessionStorage without a setState-in-effect round trip.
   const email = useSyncExternalStore(noopSubscribe, pendingEmail.get, () => null);
@@ -27,8 +32,8 @@ export function VerifyForm() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!pendingEmail.get()) router.replace("/sign-in");
-  }, [router]);
+    if (!pendingEmail.get()) router.replace(back);
+  }, [router, back]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -75,13 +80,15 @@ export function VerifyForm() {
 
   return (
     <div>
-      <Link href="/sign-in" className="text-sm font-medium text-brand-600">← Change email</Link>
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight text-brand-900">Check your email</h1>
-      <p className="mt-2 text-text-muted">
-        Enter the 6-digit code we sent to <span className="font-medium text-text">{email ?? "your email"}</span>. It expires in 10 minutes.
-      </p>
+      {isNew && <AuthSteps current={2} />}
+      <Link href={back} className="mb-6 inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text">
+        <ChevronLeft className="size-4" />Use a different email
+      </Link>
+      <AuthHeading title="Check your email">
+        We sent a 6-digit code to <span className="font-medium text-text">{email ?? "your email"}</span>. It expires in 10 minutes.
+      </AuthHeading>
 
-      <form onSubmit={onSubmit} className="mt-8 space-y-5">
+      <form onSubmit={onSubmit} className="mt-8 space-y-4">
         <label htmlFor="otp" className="sr-only">6-digit code</label>
         <div className="relative" onClick={() => inputRef.current?.focus()}>
           {/* One real input for accessibility and autofill; the boxes are presentation. */}
@@ -101,16 +108,16 @@ export function VerifyForm() {
             aria-invalid={error ? true : undefined}
             className="absolute inset-0 z-10 w-full cursor-text opacity-0"
           />
-          <div aria-hidden="true" className="grid grid-cols-6 gap-2 sm:gap-3">
+          <div aria-hidden="true" className="grid grid-cols-6 gap-2">
             {Array.from({ length: 6 }, (_, index) => {
               const filled = code[index];
-              const current = index === Math.min(code.length, 5);
+              const current = index === Math.min(code.length, 5) && !loading;
               return (
                 <span
                   key={index}
                   className={cn(
-                    "grid aspect-square place-items-center rounded-2xl border-2 bg-surface text-2xl font-semibold text-brand-900 transition",
-                    error ? "border-danger-600" : current ? "border-brand-500 shadow-[0_0_0_4px] shadow-brand-100" : filled ? "border-brand-300" : "border-border",
+                    "grid h-14 place-items-center rounded-xl border bg-surface text-[22px] font-semibold tabular-nums text-text transition sm:h-16",
+                    error ? "border-danger-600" : current ? "border-brand-900 ring-4 ring-brand-100" : filled ? "border-brand-300" : "border-border",
                   )}
                 >
                   {filled ?? ""}
@@ -123,17 +130,18 @@ export function VerifyForm() {
         {error && <Alert tone="danger">{error}</Alert>}
         {notice && !error && <Alert tone="info">{notice}</Alert>}
 
-        <Button type="submit" size="lg" loading={loading} className="h-14 w-full rounded-full text-base">
+        <button type="submit" disabled={loading} className={authPrimary}>
+          {loading && <Spinner size="sm" label="" />}
           Verify and continue
-        </Button>
+        </button>
       </form>
 
       <p className="mt-6 text-center text-sm text-text-muted">
-        Didn&apos;t get a code?{" "}
+        Didn&apos;t get it? Check spam, or{" "}
         {cooldown > 0 ? (
-          <span>Resend in {cooldown}s</span>
+          <span className="tabular-nums">resend in {cooldown}s</span>
         ) : (
-          <button type="button" onClick={() => void resend()} className="font-semibold text-brand-600">Resend code</button>
+          <button type="button" onClick={() => void resend()} className="font-semibold text-brand-700 hover:text-brand-900">resend the code</button>
         )}
       </p>
     </div>

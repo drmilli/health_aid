@@ -3,15 +3,20 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { Alert, Button, TextField } from "@health-aid/ui";
+import { Alert, Spinner, TextField } from "@health-aid/ui";
 import { requestOtpSchema } from "@health-aid/validation";
 import { useSession } from "@/features/auth";
+import { AuthHeading, AuthSteps, OrDivider, authField, authPrimary, authSecondary } from "@/features/auth/auth-ui";
 import { authErrorMessage } from "@/features/auth/error-message";
 import { pendingEmail, safeNext } from "@/features/auth/pending-email";
 import { api } from "@/lib/api";
 import { env } from "@/lib/env";
 
-export function SignInForm() {
+/**
+ * Email step for both sign-in and sign-up. The API uses one passwordless flow for both:
+ * an existing email signs in, a new one creates an account and goes on to profile setup.
+ */
+export function SignInForm({ mode = "sign-in" }: { mode?: "sign-in" | "sign-up" }) {
   const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
   const { session, enterDemo } = useSession();
@@ -19,6 +24,8 @@ export function SignInForm() {
   const [fieldError, setFieldError] = useState<string>();
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
+  const signUp = mode === "sign-up";
+  const query = next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : "";
 
   useEffect(() => {
     if (session.status === "authenticated") router.replace(session.user.onboardingRequired ? "/onboarding" : next);
@@ -37,7 +44,7 @@ export function SignInForm() {
     try {
       await api.auth.requestEmailOtp(parsed.data);
       pendingEmail.set(parsed.data.email);
-      router.push(`/verify?next=${encodeURIComponent(next)}`);
+      router.push(`/verify?next=${encodeURIComponent(next)}${signUp ? "&new=1" : ""}`);
     } catch (caught) {
       setError(authErrorMessage(caught));
       setLoading(false);
@@ -46,10 +53,14 @@ export function SignInForm() {
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight text-brand-900">Welcome</h1>
-      <p className="mt-2 text-text-muted">Sign in or create your account with your email. We&apos;ll send you a 6-digit code.</p>
+      {signUp && <AuthSteps current={1} />}
+      <AuthHeading title={signUp ? "Create your account" : "Welcome back"}>
+        {signUp
+          ? "Start with your email. We'll send a code to confirm it, then you'll add a few details."
+          : "Enter your email and we'll send you a 6-digit code. No password to remember."}
+      </AuthHeading>
 
-      <form onSubmit={onSubmit} noValidate className="mt-8 space-y-5">
+      <form onSubmit={onSubmit} noValidate className="mt-8 space-y-4">
         <TextField
           label="Email address"
           type="email"
@@ -61,37 +72,42 @@ export function SignInForm() {
           onChange={(event) => setEmail(event.target.value)}
           error={fieldError}
           required
-          className="h-13 rounded-2xl"
+          className={authField}
         />
         {error && <Alert tone="danger">{error}</Alert>}
-        <Button type="submit" size="lg" loading={loading} className="h-14 w-full rounded-full text-base">
-          Continue
-        </Button>
+        <button type="submit" disabled={loading} className={authPrimary}>
+          {loading && <Spinner size="sm" label="" />}
+          {signUp ? "Create account" : "Continue"}
+        </button>
       </form>
 
       {env.demoMode && (
-        <div className="mt-6">
-          <div className="flex items-center gap-3 text-xs text-text-muted">
-            <span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" />
+        <div className="mt-6 space-y-6">
+          <OrDivider />
+          <div>
+            <button
+              type="button"
+              className={authSecondary}
+              onClick={() => {
+                enterDemo();
+                router.replace("/dashboard");
+              }}
+            >
+              Explore the demo
+            </button>
+            <p className="mt-2 text-center text-xs text-text-muted">Sample data only. No account needed.</p>
           </div>
-          <Button
-            variant="secondary"
-            size="lg"
-            className="mt-6 h-14 w-full rounded-full text-base"
-            onClick={() => {
-              enterDemo();
-              router.replace("/dashboard");
-            }}
-          >
-            Explore the demo
-          </Button>
-          <p className="mt-2 text-center text-xs text-text-muted">Sample data only. No account needed.</p>
         </div>
       )}
 
-      <p className="mt-10 text-center text-xs leading-relaxed text-text-muted">
-        Health Aid is not an emergency service. By continuing you agree to our terms and privacy policy.{" "}
-        <Link href="/" className="font-medium text-brand-600">Back to home</Link>
+      <p className="mt-8 text-center text-sm text-text-muted">
+        {signUp ? "Already have an account? " : "New to Health Aid? "}
+        <Link href={`${signUp ? "/sign-in" : "/sign-up"}${query}`} className="font-semibold text-brand-700 hover:text-brand-900">
+          {signUp ? "Sign in" : "Create an account"}
+        </Link>
+      </p>
+      <p className="mt-4 text-center text-xs leading-relaxed text-text-muted">
+        By continuing you agree to Health Aid&apos;s terms and privacy policy.
       </p>
     </div>
   );

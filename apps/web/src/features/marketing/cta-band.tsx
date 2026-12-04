@@ -5,7 +5,7 @@ import { ArrowRight } from "./icons";
 export function CtaBand({
   title = "Ready to take charge of your health?",
   body = "Create a free account to find verified providers and book care in minutes.",
-  cta = { href: "/sign-in", label: "Get started" },
+  cta = { href: "/sign-up", label: "Get started" },
 }: {
   title?: string;
   body?: string;

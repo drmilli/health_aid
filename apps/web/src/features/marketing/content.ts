@@ -15,7 +15,7 @@ export const nav = [
 export const hero = {
   badge: "Verified partners only",
   title: "Your trusted partner in modern healthcare",
-  cta: { href: "/sign-in", label: "Get started" },
+  cta: { href: "/sign-up", label: "Get started" },
   blurbTitle: "Care in one place",
   blurb:
     "Find verified hospitals, clinics, labs and pharmacies, consult a clinician online, and keep your records together, from anywhere.",
@@ -122,11 +122,11 @@ export const services = {
 export const footer = {
   title: "Stay ahead of your health journey",
   body: "Create a free account to book care, keep your records together and manage care for your family.",
-  cta: { href: "/sign-in", label: "Create your free account" },
+  cta: { href: "/sign-up", label: "Create your free account" },
   columns: [
     { title: "Explore", links: [{ href: "/", label: "Home" }, { href: "/about", label: "About" }, { href: "/specialties", label: "Specialties" }, { href: "/contact", label: "Contact" }] },
     { title: "Care", links: [{ href: "/specialties", label: "Online consultations" }, { href: "/#services", label: "Clinic visits" }, { href: "/#services", label: "Labs & medicines" }] },
-    { title: "Account", links: [{ href: "/sign-in", label: "Sign in" }, { href: "/sign-in", label: "Create account" }, { href: "/contact", label: "Partner with us" }] },
+    { title: "Account", links: [{ href: "/sign-in", label: "Sign in" }, { href: "/sign-up", label: "Create account" }, { href: "/contact", label: "Partner with us" }] },
   ],
   // Approved emergency guidance is pending (task.md); keep this generic until supplied.
   disclaimer: "Health Aid is not an emergency service.",
