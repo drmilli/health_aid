@@ -1,0 +1,57 @@
+/*
+ * Health Aid design tokens (Tailwind CSS v4 theme).
+ * Placeholder palette: replace with the approved brand values when available.
+ * Apps import this after `@import "tailwindcss";`.
+ */
+@theme {
+  /* Brand: calm clinical blue-teal. */
+  --color-brand-50: #eef6fb;
+  --color-brand-100: #d7eaf5;
+  --color-brand-200: #b0d5ea;
+  --color-brand-300: #7fbadc;
+  --color-brand-400: #4f9ecb;
+  --color-brand-500: #2f88b9;
+  --color-brand-600: #23719e;
+  --color-brand-700: #1d5d83;
+  --color-brand-800: #1a4d6c;
+  --color-brand-900: #153f59;
+  --color-accent-400: #5ccfb5;
+
+  --color-surface: #ffffff;
+  --color-surface-muted: #f3f8fb;
+  --color-border: #dbe6ee;
+  --color-text: #142635;
+  --color-text-muted: #5a6c7b;
+
+  --color-danger-50: #fdecec;
+  --color-danger-600: #b42318;
+  --color-warning-50: #fff6e5;
+  --color-warning-700: #8a5300;
+  --color-success-50: #e8f6ee;
+  --color-success-700: #1b6b3d;
+  --color-info-50: #eaf2fd;
+  --color-info-700: #1d4f91;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --radius-control: 0.625rem;
+  --radius-card: 1rem;
+}
+
+@layer base {
+  html {
+    color: var(--color-text);
+    background: var(--color-surface-muted);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

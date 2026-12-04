@@ -1,0 +1,14 @@
+import { UsersModule } from "../users/users.module";
+import { Module } from "@nestjs/common";
+import { DatabaseModule } from "../../database/database.module";
+import { DirectoryModule } from "../directory/directory.module";
+import { BookingsController } from "./bookings.controller";
+import { BookingsRepository } from "./bookings.repository";
+import { BookingsService } from "./bookings.service";
+@Module({
+  imports: [DatabaseModule, DirectoryModule, UsersModule],
+  controllers: [BookingsController],
+  providers: [BookingsRepository, BookingsService],
+  exports: [BookingsService],
+})
+export class BookingsModule {}

@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import "@health-aid/ui/styles.css";
+@source "../../../../packages/ui/src";
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+}

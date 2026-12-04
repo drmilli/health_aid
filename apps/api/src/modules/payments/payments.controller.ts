@@ -1,0 +1,121 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  ParseEnumPipe,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  RawBodyRequest,
+} from "@nestjs/common";
+import type { Request } from "express";
+import { Authorize } from "../../common/decorators/authorize.decorator";
+import { Public } from "../../common/decorators/public.decorator";
+import type { AuthenticatedRequest } from "../../common/guards/default-deny.guard";
+import { PaymentsRepository } from "./payments.repository";
+import {
+  CheckoutDto,
+  FinancePolicyDto,
+  SettlementDto,
+  RefundReviewDto,
+} from "./payments.dto";
+import { TelehealthPageDto } from "../telehealth/dto/telehealth.dto";
+@Controller("payments")
+export class PaymentsController {
+  constructor(private readonly service: PaymentsRepository) {}
+  @Post("checkout")
+  @Authorize({ permissions: ["booking:manage:self"], requireOnboarding: true })
+  checkout(@Req() r: AuthenticatedRequest, @Body() d: CheckoutDto) {
+    return this.service.checkout(r.identity, d);
+  }
+  @Header("Cache-Control", "no-store")
+  @Get(":id")
+  @Authorize({ permissions: ["booking:manage:self"] })
+  read(
+    @Req() r: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.service.read(r.identity.userId, id);
+  }
+  @Post(":id/refunds")
+  @Authorize({ permissions: ["booking:manage:self"] })
+  refund(
+    @Req() r: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.service.refund(r.identity.userId, id);
+  }
+  @Public() @Post("webhooks/:provider") @HttpCode(200) webhook(
+    @Param(
+      "provider",
+      new ParseEnumPipe({ paystack: "paystack", whop: "whop" }),
+    )
+    provider: "paystack" | "whop",
+    @Req() r: RawBodyRequest<Request>,
+  ) {
+    return this.service.webhook(provider, r.rawBody!, r.headers);
+  }
+}
+@Controller("admin/finance")
+@Authorize({ permissions: ["admin:finance:manage"] })
+export class FinanceController {
+  constructor(private readonly service: PaymentsRepository) {}
+  @Post("policies") policy(
+    @Req() r: AuthenticatedRequest,
+    @Body() d: FinancePolicyDto,
+  ) {
+    return this.service.policy(r.identity.userId, d);
+  }
+  @Post("payments/:id/reconcile") reconcile(
+    @Req() r: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.service.reconcile(r.identity.userId, id);
+  }
+  @Get("settlements") @Header("Cache-Control", "no-store") settlements(
+    @Req() r: AuthenticatedRequest,
+    @Query() q: TelehealthPageDto,
+  ) {
+    return this.service.settlements(r.identity.userId, q.offset);
+  }
+  @Post("settlements/:id") settlement(
+    @Req() r: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() d: SettlementDto,
+  ) {
+    return this.service.settlement(r.identity.userId, id, d);
+  }
+  @Get("refunds") @Header("Cache-Control", "no-store") refunds(
+    @Req() r: AuthenticatedRequest,
+    @Query() q: TelehealthPageDto,
+  ) {
+    return this.service.refunds(r.identity.userId, q.offset);
+  }
+  @Post("refunds/:id/review") refund(
+    @Req() r: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() d: RefundReviewDto,
+  ) {
+    return this.service.reviewRefund(r.identity.userId, id, d);
+  }
+}
+
+@Controller("organizations/:organizationId/settlements")
+@Authorize({
+  permissions: ["organization:manage"],
+  organizationParam: "organizationId",
+})
+export class PartnerSettlementsController {
+  constructor(private readonly service: PaymentsRepository) {}
+  @Get() @Header("Cache-Control", "no-store") list(
+    @Req() r: AuthenticatedRequest,
+    @Param("organizationId", new ParseUUIDPipe()) id: string,
+    @Query() q: TelehealthPageDto,
+  ) {
+    return this.service.partnerSettlements(r.identity.userId, id, q.offset);
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "health-aid",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Health Aid web and portal monorepo",
+  "packageManager": "pnpm@10.30.3",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:api": "turbo run dev --filter=@health-aid/api",
+    "dev:web": "turbo run dev --filter=@health-aid/web",
+    "dev:portal": "turbo run dev --filter=@health-aid/portal",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "db:migrate": "pnpm --filter @health-aid/api db:migrate"
+  },
+  "devDependencies": {
+    "turbo": "2.11.13"
+  }
+}

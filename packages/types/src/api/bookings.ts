@@ -1,0 +1,174 @@
+import type { ApiClient } from "./client";
+import type { HistoryPage } from "./users";
+export interface ServiceInput {
+  providerId: string;
+  organizationId: string;
+  name: string;
+  description: string;
+  preparation: string;
+  mode: "in_person" | "telehealth";
+  category: "clinical" | "wellness";
+  priceMinor: number;
+  currency: "NGN";
+  durationMinutes: number;
+  holdMinutes: number;
+  cancellationNoticeMinutes: number;
+  rescheduleNoticeMinutes: number;
+  active: boolean;
+}
+export interface ServiceProfile {
+  id: string;
+  provider_id: string;
+  organization_id: string;
+  name: string;
+  description: string;
+  preparation: string;
+  mode: ServiceInput["mode"];
+  category: ServiceInput["category"];
+  price_minor: number;
+  currency: "NGN";
+  duration_minutes: number;
+  hold_minutes: number;
+  cancellation_notice_minutes: number;
+  reschedule_notice_minutes: number;
+  active: boolean;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+export interface ServiceListing extends ServiceProfile {
+  provider_name: string;
+  partner_name: string;
+  specialty: string;
+  languages: string[];
+  city: string;
+  state: string;
+}
+export interface SearchInput {
+  q?: string;
+  city?: string;
+  specialty?: string;
+  language?: string;
+  mode?: ServiceInput["mode"];
+  category?: ServiceInput["category"];
+  minPriceMinor?: number;
+  maxPriceMinor?: number;
+  available?: "true" | "false";
+  offset?: number;
+}
+export interface AppointmentSlot {
+  id: string;
+  service_id: string;
+  provider_id: string;
+  starts_at: string;
+  ends_at: string;
+  enabled: boolean;
+  created_at: string;
+}
+export interface Booking {
+  id: string;
+  patient_user_id: string;
+  slot_id: string;
+  idempotency_key: string;
+  status: "held" | "confirmed" | "cancelled" | "expired";
+  hold_expires_at: string;
+  price_minor: number;
+  currency: "NGN";
+  cancellation_notice_minutes: number;
+  reschedule_notice_minutes: number;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+export interface BookingDetail extends Booking {
+  starts_at: string;
+  ends_at: string;
+  service_id: string;
+}
+const escapeId = encodeURIComponent;
+export function catalogueApi(client: ApiClient) {
+  return {
+    search: (query: SearchInput = {}) => {
+      const params = Object.entries(query)
+        .filter(([, value]) => value !== undefined)
+        .map(
+          ([key, value]) =>
+            `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`,
+        )
+        .join("&");
+      return client.request<HistoryPage<ServiceListing>>(
+        `/directory/search?${params}`,
+        { auth: false },
+      );
+    },
+    service: (id: string) =>
+      client.request<ServiceListing>(`/directory/services/${escapeId(id)}`, {
+        auth: false,
+      }),
+    adminServices: (offset = 0) =>
+      client.request<HistoryPage<ServiceProfile>>(
+        `/directory/admin/services?offset=${offset}`,
+      ),
+    adminService: (id: string) =>
+      client.request<ServiceProfile>(
+        `/directory/admin/services/${escapeId(id)}`,
+      ),
+    createService: (body: ServiceInput) =>
+      client.request<{ id: string; version: number }>(
+        "/directory/admin/services",
+        { method: "POST", body },
+      ),
+    updateService: (id: string, body: ServiceInput & { version: number }) =>
+      client.request<{ id: string; version: number }>(
+        `/directory/admin/services/${escapeId(id)}`,
+        { method: "PUT", body },
+      ),
+  };
+}
+export function bookingsApi(client: ApiClient) {
+  return {
+    availability: (serviceId: string, offset = 0) =>
+      client.request<
+        HistoryPage<Pick<AppointmentSlot, "id" | "starts_at" | "ends_at">> & {
+          timeZone: "Africa/Lagos";
+        }
+      >(`/bookings/availability/${escapeId(serviceId)}?offset=${offset}`, {
+        auth: false,
+      }),
+    createSlot: (serviceId: string, startsAt: string) =>
+      client.request<AppointmentSlot>("/bookings/admin/slots", {
+        method: "POST",
+        body: { serviceId, startsAt },
+      }),
+    disableSlot: (id: string) =>
+      client.request<void>(`/bookings/admin/slots/${escapeId(id)}`, {
+        method: "DELETE",
+      }),
+    hold: (slotId: string, idempotencyKey: string) =>
+      client.request<Booking>("/bookings/holds", {
+        method: "POST",
+        body: { slotId, idempotencyKey },
+      }),
+    mine: (offset = 0) =>
+      client.request<HistoryPage<BookingDetail>>(
+        `/bookings/me?offset=${offset}`,
+      ),
+    detail: (id: string) =>
+      client.request<BookingDetail>(`/bookings/me/${escapeId(id)}`),
+    confirm: (id: string, version: number) =>
+      client.request<Booking>(`/bookings/me/${escapeId(id)}/confirm`, {
+        method: "POST",
+        body: { version },
+      }),
+    cancel: (id: string, version: number) =>
+      client.request<Booking>(`/bookings/me/${escapeId(id)}/cancel`, {
+        method: "POST",
+        body: { version },
+      }),
+    reschedule: (id: string, version: number, slotId: string) =>
+      client.request<Booking>(`/bookings/me/${escapeId(id)}/reschedule`, {
+        method: "POST",
+        body: { version, slotId },
+      }),
+  };
+}

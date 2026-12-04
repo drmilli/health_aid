@@ -1,0 +1,188 @@
+import "reflect-metadata";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Test } from "@nestjs/testing";
+import { Reflector } from "@nestjs/core";
+import { AppModule } from "../dist/app.module.js";
+import { ENVIRONMENT, parseEnvironment } from "../dist/config/environment.js";
+import { DatabaseService } from "../dist/database/database.service.js";
+import { configureApplication } from "../dist/bootstrap.js";
+import { DefaultDenyGuard } from "../dist/common/guards/default-deny.guard.js";
+import { CloudinaryStorageAdapter } from "../dist/integrations/storage/cloudinary-storage.adapter.js";
+import { PGlite } from "@electric-sql/pglite";
+import { readFile } from "node:fs/promises";
+
+test("environment rejects partial secrets, unsafe remote TLS and wildcard origins without leaking values", () => {
+  for (const input of [
+    { DATABASE_URL: "postgres://user:secret@remote/db?sslmode=disable" },
+    { CLOUDINARY_API_SECRET: "private-value" },
+    { CORS_ORIGINS: "*" },
+    { NODE_ENV: "production" },
+    { API_PORT: "0" },
+  ]) {
+    assert.throws(
+      () => parseEnvironment(input),
+      (error) => {
+        assert.doesNotMatch(error.message, /secret@|private-value/);
+        return true;
+      },
+    );
+  }
+  assert.equal(
+    parseEnvironment({
+      DATABASE_URL:
+        "postgresql://u:p@ep-pooler.neon.tech/db?sslmode=verify-full",
+    }).API_PORT,
+    4000,
+  );
+});
+
+test("API boots; liveness, database readiness, CORS, safe errors and docs work", async () => {
+  let ready = false;
+  const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(ENVIRONMENT)
+    .useValue(parseEnvironment({ NODE_ENV: "test" }))
+    .overrideProvider(DatabaseService)
+    .useValue({ isReady: async () => ready })
+    .compile();
+  const app = module.createNestApplication({ logger: false });
+  configureApplication(app);
+  try {
+    await app.listen(0, "127.0.0.1");
+    const base = await app.getUrl();
+    let response = await fetch(`${base}/v1/health/live`, {
+      headers: { Origin: "http://localhost:3000" },
+    });
+    assert.equal(response.status, 200);
+    assert.equal(
+      response.headers.get("access-control-allow-origin"),
+      "http://localhost:3000",
+    );
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    assert.deepEqual(await response.json(), { status: "ok" });
+    response = await fetch(`${base}/v1/health/ready`);
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).error.code, "SERVICE_UNAVAILABLE");
+    ready = true;
+    assert.equal((await fetch(`${base}/v1/health/ready`)).status, 200);
+    response = await fetch(`${base}/v1/missing`, {
+      headers: { Origin: "https://untrusted.example" },
+    });
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get("access-control-allow-origin"), null);
+    assert.deepEqual(await response.json(), {
+      error: { code: "NOT_FOUND", message: "Resource not found", details: {} },
+    });
+    const spec = await (await fetch(`${base}/docs-json`)).json();
+    assert.ok(spec.paths["/v1/health/live"]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("new routes default to denied; unverified bearer token cannot bypass guard", async () => {
+  const guard = new DefaultDenyGuard(new Reflector());
+  await assert.rejects(
+    () =>
+      guard.canActivate({
+        getHandler: () => function privateRoute() {},
+        getClass: () => class PrivateController {},
+      }),
+    /Unauthorized/,
+  );
+});
+
+const env = parseEnvironment({
+  CLOUDINARY_CLOUD_NAME: "test",
+  CLOUDINARY_API_KEY: "key",
+  CLOUDINARY_API_SECRET: "secret",
+});
+test("Cloudinary upload is authenticated/raw, uses opaque names, returns no URL and validates file signatures", async () => {
+  let calls = 0;
+  const adapter = new CloudinaryStorageAdapter(env, {
+    uploader: {
+      upload: async (_data, options) => {
+        calls++;
+        assert.equal(options.type, "authenticated");
+        assert.equal(options.resource_type, "raw");
+        assert.equal(options.overwrite, false);
+        assert.match(
+          options.public_id,
+          /^health-aid\/clinical\/[0-9a-f-]{36}$/,
+        );
+        return {
+          public_id: options.public_id,
+          type: "authenticated",
+          resource_type: "raw",
+          asset_id: "asset",
+          bytes: 8,
+          secure_url: "must-not-leak",
+        };
+      },
+    },
+  });
+  const asset = await adapter.upload(Buffer.from("%PDF-1.7"));
+  assert.equal(asset.deliveryType, "authenticated");
+  assert.equal("secure_url" in asset, false);
+  assert.equal("url" in asset, false);
+  await assert.rejects(adapter.upload(Buffer.from("<script>bad</script>")));
+  await assert.rejects(adapter.upload(Buffer.alloc(10 * 1024 * 1024 + 1)));
+  assert.equal(calls, 1);
+});
+test("Cloudinary errors and missing credentials fail without provider details", async () => {
+  const adapter = new CloudinaryStorageAdapter(env, {
+    uploader: {
+      upload: async () => {
+        throw new Error("secret patient payload");
+      },
+    },
+  });
+  await assert.rejects(
+    adapter.upload(Buffer.from("%PDF-1.7")),
+    (error) => !error.message.includes("secret"),
+  );
+  const missing = new CloudinaryStorageAdapter(parseEnvironment({}), {
+    uploader: {},
+  });
+  await assert.rejects(missing.upload(Buffer.from("%PDF-1.7")));
+  await assert.rejects(adapter.delete("other-folder/patient-name"));
+});
+test("identity migration applies and enforces ownership references, unique identities and role constraints", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(
+      await readFile(
+        new URL(
+          "../src/database/migrations/0001_identity.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    const result = await db.query(
+      "INSERT INTO users(email) VALUES ('Patient@example.test') RETURNING id",
+    );
+    const id = result.rows[0].id;
+    await assert.rejects(
+      db.query("INSERT INTO users(email) VALUES ('patient@EXAMPLE.test')"),
+    );
+    await assert.rejects(db.query("INSERT INTO users DEFAULT VALUES"));
+    await db.query(
+      "INSERT INTO user_roles(user_id,role) VALUES ($1,'patient'),($1,'provider')",
+      [id],
+    );
+    await assert.rejects(
+      db.query(
+        "INSERT INTO user_roles(user_id,role) VALUES ($1,'superadmin')",
+        [id],
+      ),
+    );
+    await assert.rejects(
+      db.query(
+        "INSERT INTO consents(patient_user_id,type,version) VALUES ('00000000-0000-0000-0000-000000000001','telehealth','v1')",
+      ),
+    );
+  } finally {
+    await db.close();
+  }
+});

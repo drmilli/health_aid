@@ -1,0 +1,4 @@
+{
+  "extends": "@health-aid/config/tsconfig.library.json",
+  "include": ["src"]
+}
