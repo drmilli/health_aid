@@ -20,6 +20,18 @@ export const hashToken = (token: string): string =>
   createHash("sha256").update(token).digest("hex");
 @Injectable()
 export class AuthService {
+  adminUsers(actor: string, offset: number) {
+    return this.repository.adminUsers(actor, offset);
+  }
+  adminStatus(
+    actor: string,
+    id: string,
+    status: "active" | "suspended",
+    evidence: string,
+  ) {
+    return this.repository.adminStatus(actor, id, status, evidence);
+  }
+
   constructor(
     private readonly repository: AuthRepository,
     @Inject(ENVIRONMENT) private readonly env: Environment,

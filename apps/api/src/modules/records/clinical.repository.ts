@@ -18,6 +18,31 @@ import {
 import { clinicalContent } from "./clinical.validation";
 @Injectable()
 export class ClinicalRepository {
+  dispensingPrescription(
+    identity: Identity,
+    consultationId: string,
+    id: string,
+  ) {
+    return this.telehealth.withAccess(
+      identity,
+      consultationId,
+      false,
+      async (c) => {
+        const row = (
+          await c.query(
+            "SELECT content FROM clinical_artifacts WHERE id=$1 AND consultation_id=$2 AND kind='prescription' AND status='reviewed'",
+            [id, consultationId],
+          )
+        ).rows[0];
+        if (!row) throw new NotFoundException();
+        await this.audit(c, identity.userId, id, "read");
+        return row.content as {
+          items: Array<{ code: string; quantity: number }>;
+        };
+      },
+    );
+  }
+
   constructor(
     private readonly telehealth: TelehealthService,
     private readonly database: DatabaseService,

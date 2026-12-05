@@ -16,6 +16,10 @@ import {
 import { UsersRepository } from "./users.repository";
 @Injectable()
 export class UsersService {
+  notificationContact(c: PoolClient, id: string) {
+    return this.repository.notificationContact(c, id);
+  }
+
   constructor(
     private readonly repository: UsersRepository,
     @Inject(ENVIRONMENT) private readonly env: Environment,

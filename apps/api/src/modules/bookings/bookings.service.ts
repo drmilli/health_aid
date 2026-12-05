@@ -4,6 +4,13 @@ import { BookingsRepository } from "./bookings.repository";
 import { SlotDto, HoldDto } from "./dto/booking.dto";
 @Injectable()
 export class BookingsService {
+  careContext(c: PoolClient, id: string) {
+    return this.repository.careContext(c, id);
+  }
+  publishNotifications() {
+    return this.repository.publishNotifications();
+  }
+
   constructor(private readonly repository: BookingsRepository) {}
   paymentOffer(c: PoolClient, actor: string, id: string) {
     return this.repository.paymentOffer(c, actor, id);

@@ -10,3 +10,7 @@ export * from "./api/bookings";
 
 export * from "./api/telehealth";
 export * from "./api/finance-records";
+
+export * from "./api/operations";
+
+export * from "./api/care-wallet-logistics";

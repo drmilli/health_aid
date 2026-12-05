@@ -1,3 +1,4 @@
+import { NotificationsModule } from "../notifications/notifications.module";
 import { UsersModule } from "../users/users.module";
 import { Module } from "@nestjs/common";
 import { DatabaseModule } from "../../database/database.module";
@@ -6,7 +7,7 @@ import { BookingsController } from "./bookings.controller";
 import { BookingsRepository } from "./bookings.repository";
 import { BookingsService } from "./bookings.service";
 @Module({
-  imports: [DatabaseModule, DirectoryModule, UsersModule],
+  imports: [DatabaseModule, DirectoryModule, UsersModule, NotificationsModule],
   controllers: [BookingsController],
   providers: [BookingsRepository, BookingsService],
   exports: [BookingsService],

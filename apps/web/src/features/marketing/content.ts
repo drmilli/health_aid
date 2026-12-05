@@ -20,7 +20,7 @@ export const hero = {
   blurb:
     "Find verified hospitals, clinics, labs and pharmacies, consult a clinician online, and keep your records together, from anywhere.",
   stat: { value: "100%", label: "Verified listings", detail: "Every partner on Health Aid carries a verified-partner badge." },
-  pills: ["Caring", "Private", "Personal", "Reliable"],
+  pills: ["Care", "Quality", "Safe", "Affordable"],
 };
 
 export const about = {
@@ -50,7 +50,7 @@ export const about = {
 
 export const values = {
   eyebrow: "Why choose us",
-  title: "A simpler path to complete medical care",
+  title: "A simpler path to quality healthcare",
   intro: "Patient-centred care through verified providers, clear prices and support at every step.",
   items: [
     { name: "Compassion", body: "Care that treats people with dignity, including discreet options for sensitive needs." },
@@ -150,8 +150,8 @@ export const ai = {
   },
   preview: {
     question: "I've had an itchy rash on my arm for about a week.",
-    answer: "A dermatologist (skin specialist) may be a good place to start. A primary care doctor can also help.",
-    specialties: ["Dermatology", "Primary care"],
+    answer: "Seeing a skin doctor may be a good place to start. A general doctor can also help.",
+    specialties: ["Skin", "General care"],
     disclaimer: "AI suggestion · Not a diagnosis",
   },
   search: {
@@ -159,8 +159,8 @@ export const ai = {
     body: "Describe what you need in your own words. We'll find matching verified providers, services and medicines.",
     query: "Children's doctor open Saturday",
     results: [
-      { name: "Paediatrics", meta: "2.1 km · Sat 9:00" },
-      { name: "Family medicine", meta: "3.4 km · Sat 10:30" },
+      { name: "Children's doctor", meta: "2.1 km · Sat 9:00" },
+      { name: "Family doctor", meta: "3.4 km · Sat 10:30" },
     ],
   },
   summary: {

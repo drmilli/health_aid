@@ -76,3 +76,11 @@ Finance, clinical safeguards and record/file APIs are documented in
 [`docs/api/finance-records-and-safeguards.md`](../../docs/api/finance-records-and-safeguards.md).
 Build before running `payments:process` and `files:process`; deploy these commands as recurring workers.
 Whop NGN checkout is disabled by default. Files remain quarantined until the configured private scanner approves them.
+
+Notifications, support, admin operations and pharmacy are documented in
+[`docs/api/notifications-support-admin-pharmacy.md`](../../docs/api/notifications-support-admin-pharmacy.md).
+After building, schedule `operations:process` for booking notifications/reminders,
+notification delivery and unpaid pharmacy reservation expiry. External channels
+are opt-in and require configured credentials; provider acceptance is not delivery confirmation.
+
+Diagnostics, preventive services, wallet and logistics contracts and rollout gates: [`docs/api/diagnostics-preventive-wallet-logistics.md`](../../docs/api/diagnostics-preventive-wallet-logistics.md). Migration `0010` adds these domains. The operations worker now also reconciles wallet top-ups, sends clinician-scheduled preventive reminders and queues abandoned diagnostic files for deletion. Wallet transactions remain disabled until an admin records an enabled, approved policy.
