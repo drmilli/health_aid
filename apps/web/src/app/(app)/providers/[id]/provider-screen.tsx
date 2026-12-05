@@ -1,5 +1,6 @@
 "use client";
 
+import { specialtyBySlug } from "@/features/catalog/specialties";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -52,7 +53,10 @@ export function ProviderScreen({ provider, availability }: { provider: Provider;
                   </p>
                 )}
               </div>
-              <p className="text-sm text-text-muted">{provider.specialtyLabel}</p>
+              <p className="text-sm text-text-muted">
+                {provider.specialtyLabel}
+                {specialtyBySlug(provider.specialty)?.medical && <span className="text-text-muted/70"> · {specialtyBySlug(provider.specialty)?.medical}</span>}
+              </p>
               {provider.facility && (
                 <p className="mt-3 flex items-center gap-1.5 text-sm text-text"><MapPinIcon className="size-4 text-brand-500" />{provider.facility}{provider.city ? ` · ${provider.city}` : ""}</p>
               )}

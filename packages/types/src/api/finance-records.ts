@@ -2,8 +2,10 @@ import type { ApiClient } from "./client";
 import type { HistoryPage } from "./users";
 export interface Payment {
   id: string;
-  booking_id: string;
-  provider: "paystack" | "whop";
+  booking_id: string | null;
+  pharmacy_order_id: string | null;
+  equipment_order_id: string | null;
+  provider: "paystack" | "whop" | "wallet";
   amount_minor: number;
   currency: "NGN";
   status: "pending" | "paid" | "paid_unallocated" | "review_required";
@@ -47,9 +49,11 @@ export interface SafetyAssessment {
 export function paymentsApi(client: ApiClient) {
   return {
     checkout: (body: {
-      bookingId: string;
+      bookingId?: string;
+      pharmacyOrderId?: string;
+      equipmentOrderId?: string;
       idempotencyKey: string;
-      provider: Payment["provider"];
+      provider: "paystack" | "whop";
     }) =>
       client.request<Payment>("/payments/checkout", { method: "POST", body }),
     read: (id: string) =>

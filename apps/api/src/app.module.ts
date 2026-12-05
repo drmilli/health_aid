@@ -1,3 +1,15 @@
+import { SpecialtiesModule } from "./modules/specialties/specialties.module";
+import { EquipmentModule } from "./modules/commerce/equipment.module";
+import { ReviewsModule } from "./modules/reviews/reviews.module";
+import { ScaleModule } from "./modules/scale/scale.module";
+import { AiModule } from "./modules/ai/ai.module";
+import { DiagnosticsModule } from "./modules/diagnostics/diagnostics.module";
+import { WalletModule } from "./modules/wallet/wallet.module";
+import { LogisticsModule } from "./modules/logistics/logistics.module";
+import { NotificationsModule } from "./modules/notifications/notifications.module";
+import { SupportModule } from "./modules/support/support.module";
+import { AdminModule } from "./modules/admin/admin.module";
+import { PharmacyModule } from "./modules/pharmacy/pharmacy.module";
 import { PaymentsModule } from "./modules/payments/payments.module";
 import { TelehealthModule } from "./modules/telehealth/telehealth.module";
 import { ClinicalModule } from "./modules/records/clinical.module";
@@ -15,6 +27,11 @@ import { DefaultDenyGuard } from "./common/guards/default-deny.guard";
 import { StorageModule } from "./integrations/storage/storage.module";
 @Module({
   imports: [
+    SpecialtiesModule,
+    EquipmentModule,
+    ReviewsModule,
+    ScaleModule,
+    AiModule,
     ConfigModule,
     DatabaseModule,
     StorageModule,
@@ -26,6 +43,13 @@ import { StorageModule } from "./integrations/storage/storage.module";
     TelehealthModule,
     ClinicalModule,
     PaymentsModule,
+    NotificationsModule,
+    SupportModule,
+    AdminModule,
+    PharmacyModule,
+    DiagnosticsModule,
+    WalletModule,
+    LogisticsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: DefaultDenyGuard }],

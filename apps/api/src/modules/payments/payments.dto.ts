@@ -1,4 +1,5 @@
 import {
+  IsOptional,
   IsIn,
   IsInt,
   IsString,
@@ -8,7 +9,9 @@ import {
   Min,
 } from "class-validator";
 export class CheckoutDto {
-  @IsUUID() bookingId!: string;
+  @IsOptional() @IsUUID() equipmentOrderId?: string;
+  @IsOptional() @IsUUID() bookingId?: string;
+  @IsOptional() @IsUUID() pharmacyOrderId?: string;
   @IsUUID() idempotencyKey!: string;
   @IsIn(["paystack", "whop"]) provider!: "paystack" | "whop";
 }

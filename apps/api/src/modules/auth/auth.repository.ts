@@ -1,10 +1,72 @@
 import { timingSafeEqual } from "node:crypto";
-import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 import type { PoolClient } from "pg";
 import { DatabaseService } from "../../database/database.service";
 import type { Identity, SessionTokens } from "./auth.types";
 @Injectable()
 export class AuthRepository {
+  adminUsers(actor: string, offset: number) {
+    return this.transaction(async (c) => {
+      const items = (
+        await c.query(
+          "SELECT id,status,created_at FROM users ORDER BY created_at,id LIMIT 50 OFFSET $1",
+          [offset],
+        )
+      ).rows;
+      await c.query(
+        "INSERT INTO audit_events(actor_user_id,action,resource_type,resource_id) VALUES($1,'read','admin',$1)",
+        [actor],
+      );
+      return { items, offset, limit: 50 };
+    });
+  }
+  adminStatus(
+    actor: string,
+    id: string,
+    status: "active" | "suspended",
+    evidence: string,
+  ) {
+    return this.transaction(async (c) => {
+      if (actor === id) throw new ForbiddenException();
+      const user = (
+        await c.query("SELECT status FROM users WHERE id=$1 FOR UPDATE", [id])
+      ).rows[0];
+      if (!user) throw new NotFoundException();
+      if (
+        (
+          await c.query(
+            "SELECT 1 FROM user_roles WHERE user_id=$1 AND role='admin'",
+            [id],
+          )
+        ).rows.length
+      )
+        throw new ForbiddenException();
+      if (!["active", "suspended"].includes(user.status))
+        throw new ConflictException();
+      await c.query("UPDATE users SET status=$2 WHERE id=$1", [id, status]);
+      if (status === "suspended")
+        await c.query(
+          "UPDATE auth_sessions SET revoked_at=COALESCE(revoked_at,now()) WHERE user_id=$1",
+          [id],
+        );
+      await c.query(
+        "INSERT INTO admin_actions(actor_id,target_user_id,action,evidence_reference) VALUES($1,$2,$3,$4)",
+        [actor, id, status, evidence],
+      );
+      await c.query(
+        "INSERT INTO audit_events(actor_user_id,action,resource_type,resource_id) VALUES($1,'write','user',$2)",
+        [actor, id],
+      );
+      return { id, status };
+    });
+  }
+
   constructor(private readonly database: DatabaseService) {}
   private pool() {
     if (!this.database.pool) throw new ServiceUnavailableException();

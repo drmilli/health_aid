@@ -52,7 +52,7 @@ function matches(provider: Provider, query: ProviderQuery): boolean {
   }
   const q = query.q?.trim().toLowerCase();
   if (!q) return true;
-  return [provider.name, provider.title, provider.facility, provider.city, provider.specialtyLabel, provider.about]
+  return [provider.name, provider.title, provider.facility, provider.city, provider.specialtyLabel, specialtyBySlug(provider.specialty)?.medical, provider.about]
     .filter(Boolean)
     .join(" ")
     .toLowerCase()

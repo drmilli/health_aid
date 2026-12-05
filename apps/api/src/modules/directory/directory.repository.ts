@@ -25,6 +25,55 @@ const publicFields = {
 };
 @Injectable()
 export class DirectoryRepository {
+  async fulfillmentLocation(c: PoolClient, id: string) {
+    const r = (
+      await c.query(
+        "SELECT address,city,state FROM partner_profiles WHERE organization_id=$1 AND status='verified' AND verification_expires_at>now() FOR SHARE",
+        [id],
+      )
+    ).rows[0];
+    if (!r) throw new NotFoundException();
+    return [r.address, r.city, r.state].join(", ");
+  }
+  async pharmacyIds(c: PoolClient) {
+    return (
+      await c.query(
+        "SELECT organization_id FROM partner_profiles WHERE category='pharmacy' AND status='verified' AND verification_expires_at>now() ORDER BY organization_id",
+      )
+    ).rows.map((x) => x.organization_id as string);
+  }
+  async partnerAccess(
+    c: PoolClient,
+    id: string,
+    category: string,
+    actor?: string,
+    role?: string,
+  ) {
+    if (
+      !(
+        await c.query(
+          "SELECT organization_id FROM partner_profiles WHERE organization_id=$1 AND category=$2 AND status='verified' AND verification_expires_at>now() FOR SHARE",
+          [id, category],
+        )
+      ).rows.length
+    )
+      throw new NotFoundException();
+    if (
+      actor &&
+      !(
+        await c.query(
+          "SELECT m.organization_id FROM organization_memberships m JOIN organization_membership_roles r ON r.organization_id=m.organization_id AND r.user_id=m.user_id JOIN users u ON u.id=m.user_id JOIN user_roles ur ON ur.user_id=u.id AND ur.role=r.role WHERE m.organization_id=$1 AND m.user_id=$2 AND m.status='active' AND u.status='active' AND r.role=$3 FOR SHARE OF m,r,u,ur",
+          [id, actor, role],
+        )
+      ).rows.length
+    )
+      throw new NotFoundException();
+  }
+
+  pharmacyAccess(c: PoolClient, id: string, actor?: string, role?: string) {
+    return this.partnerAccess(c, id, "pharmacy", actor, role);
+  }
+
   constructor(private readonly database: DatabaseService) {}
   private async transaction<T>(
     work: (client: PoolClient) => Promise<T>,
@@ -445,7 +494,28 @@ export class DirectoryRepository {
       )
     )
       throw new ConflictException();
-    return row;
+    let policy = (
+      await c.query("SELECT * FROM bookable_services WHERE id=$1", [id])
+    ).rows[0];
+    if (!policy) throw new ConflictException();
+    if (policy.allowed_modes) {
+      await c.query(
+        "SELECT sc.id FROM specialty_services ss JOIN specialty_configs sc ON sc.id=ss.specialty_id JOIN specialty_credentials cr ON cr.specialty_id=sc.id WHERE ss.service_id=$1 AND cr.provider_user_id=$2 FOR SHARE OF ss,sc,cr",
+        [id, row.provider_user_id],
+      );
+      policy = (await c.query("SELECT * FROM bookable_services WHERE id=$1", [id])).rows[0];
+      if (!policy) throw new ConflictException();
+      if (
+        endsAt &&
+        new Date(policy.specialty_expiry).getTime() < endsAt.getTime()
+      )
+        throw new ConflictException();
+    }
+    return {
+      ...row,
+      allowed_modes: policy.allowed_modes,
+      specialty_intake_form_id: policy.specialty_intake_form_id,
+    };
   }
   async serviceQueue(actor: string, offset: number) {
     return this.transaction(async (c) => {

@@ -147,6 +147,7 @@ export class TelehealthRepository {
       }
       const offer = await this.directory.bookingOffer(c, dto.serviceId);
       if (
+        (offer.allowed_modes && !offer.allowed_modes.includes(dto.mode)) ||
         offer.mode !== "telehealth" ||
         offer.provider_user_id === identity.userId
       )
@@ -181,6 +182,11 @@ export class TelehealthRepository {
             [identity.userId],
           )
         ).rows.length
+      )
+        throw new ConflictException();
+      if (
+        offer.specialty_intake_form_id &&
+        offer.specialty_intake_form_id !== dto.intakeFormId
       )
         throw new ConflictException();
       const form = (
@@ -279,6 +285,8 @@ export class TelehealthRepository {
     )
       throw new ForbiddenException();
     const offer = await this.directory.bookingOffer(c, row.service_id);
+    if (offer.allowed_modes && !offer.allowed_modes.includes(row.mode))
+      throw new ForbiddenException();
     if (provider)
       this.authorization.assertPatientResource(
         identity,
@@ -437,6 +445,8 @@ export class TelehealthRepository {
     return this.withAccess(identity, id, true, async (c, row) => {
       if (!["waiting", "active"].includes(row.state))
         throw new ConflictException();
+      const offer = await this.directory.bookingOffer(c, row.service_id);
+      if (offer.allowed_modes && !offer.allowed_modes.includes(dto.mode)) throw new ConflictException();
       await c.query(
         `INSERT INTO consultation_presence(consultation_id,user_id,connection,mode) VALUES($1,$2,$3,$4) ON CONFLICT(consultation_id,user_id) DO UPDATE SET connection=EXCLUDED.connection,mode=EXCLUDED.mode,updated_at=now()`,
         [id, identity.userId, dto.connection, dto.mode],
@@ -446,7 +456,7 @@ export class TelehealthRepository {
         accepted: true,
         reconnectAfterSeconds: 3,
         refreshPresenceAfterSeconds: 15,
-        fallbackModes: ["audio", "chat"],
+        fallbackModes: ["audio", "chat"].filter(mode => !offer.allowed_modes || offer.allowed_modes.includes(mode)),
       };
     });
   }
@@ -487,6 +497,9 @@ export class TelehealthRepository {
   async lease(identity: Identity, id: string, mode: "video" | "audio") {
     return this.withAccess(identity, id, true, async (c, row) => {
       if (row.state !== "active") throw new ConflictException();
+      const offer = await this.directory.bookingOffer(c, row.service_id);
+      if (offer.allowed_modes && !offer.allowed_modes.includes(mode))
+        throw new ForbiddenException();
       const expiresAt = Math.min(
         Math.floor(Date.now() / 1000) + 60,
         Math.floor(new Date(row.expires_at).getTime() / 1000),

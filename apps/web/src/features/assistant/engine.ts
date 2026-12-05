@@ -21,16 +21,16 @@ const EMERGENCY = [
 
 const MEDICINE = ["medicine", "medication", "drug", "tablet", "pill", "dose", "dosage", "prescribe", "prescription", "antibiotic", "vitamin", "supplement", "what should i take", "treatment for"];
 
-const SPECIALTY_RULES: { words: string[]; slug: string; label: string }[] = [
-  { words: ["rash", "skin", "itch", "acne", "eczema", "hair loss", "nail", "spots"], slug: "dermatology", label: "Dermatology" },
-  { words: ["tooth", "teeth", "gum", "dental", "jaw"], slug: "dental", label: "Dental" },
-  { words: ["eye", "vision", "blurry", "sight"], slug: "eye-care", label: "Eye care" },
-  { words: ["ear", "throat", "nose", "sinus", "tonsil", "hearing"], slug: "ent", label: "ENT" },
-  { words: ["anxious", "anxiety", "stress", "depress", "sad", "lonely", "panic", "grief", "can't sleep", "insomnia"], slug: "counselling", label: "Counselling" },
-  { words: ["period", "pregnan", "menstrua", "fertility", "vaginal", "antenatal"], slug: "gynaecology", label: "Gynaecology" },
-  { words: ["back pain", "joint", "knee", "sprain", "injury", "muscle", "posture", "stiff"], slug: "physiotherapy", label: "Physiotherapy" },
-  { words: ["headache", "migraine", "numb", "tingling", "dizzy", "memory"], slug: "neurology", label: "Neurology" },
-  { words: ["blood pressure", "diabetes", "sugar level", "cholesterol"], slug: "internal-medicine", label: "Internal medicine" },
+const SPECIALTY_RULES: { words: string[]; slug: string; label: string; doctor: string }[] = [
+  { words: ["rash", "skin", "itch", "acne", "eczema", "hair loss", "nail", "spots"], slug: "dermatology", label: "Skin", doctor: "a skin doctor" },
+  { words: ["tooth", "teeth", "gum", "dental", "jaw"], slug: "dental", label: "Teeth", doctor: "a dentist" },
+  { words: ["eye", "vision", "blurry", "sight"], slug: "eye-care", label: "Eyes", doctor: "an eye doctor" },
+  { words: ["ear", "throat", "nose", "sinus", "tonsil", "hearing"], slug: "ent", label: "Ear, nose & throat", doctor: "an ear, nose and throat doctor" },
+  { words: ["anxious", "anxiety", "stress", "depress", "sad", "lonely", "panic", "grief", "can't sleep", "insomnia"], slug: "counselling", label: "Counselling", doctor: "a counsellor" },
+  { words: ["period", "pregnan", "menstrua", "fertility", "vaginal", "antenatal"], slug: "gynaecology", label: "Women's health", doctor: "a women's health doctor" },
+  { words: ["back pain", "joint", "knee", "sprain", "injury", "muscle", "posture", "stiff"], slug: "physiotherapy", label: "Physio", doctor: "a physiotherapist" },
+  { words: ["headache", "migraine", "numb", "tingling", "dizzy", "memory"], slug: "neurology", label: "Brain & nerves", doctor: "a brain and nerve doctor" },
+  { words: ["blood pressure", "diabetes", "sugar level", "cholesterol"], slug: "internal-medicine", label: "Adult care", doctor: "an adult general doctor" },
 ];
 
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -63,7 +63,7 @@ export function reply(input: string): AssistantReply {
     return {
       kind: "decline",
       text: "I can't recommend medicines, doses or treatments. A qualified clinician can assess you and prescribe safely if you need it. You can book a consultation now.",
-      suggestions: [{ slug: "primary-care", label: "Primary care" }],
+      suggestions: [{ slug: "primary-care", label: "General care" }],
     };
   }
 
@@ -86,10 +86,10 @@ export function reply(input: string): AssistantReply {
   const matches = SPECIALTY_RULES.filter((rule) => includesAny(text, rule.words));
   if (matches.length) {
     const first = matches[0]!;
-    const suggestions = [...matches.slice(0, 2).map(({ slug, label }) => ({ slug, label })), { slug: "primary-care", label: "Primary care" }];
+    const suggestions = [...matches.slice(0, 2).map(({ slug, label }) => ({ slug, label })), { slug: "primary-care", label: "General care" }];
     return {
       kind: "specialty",
-      text: `A ${first.label.toLowerCase()} specialist may be a good place to start. A primary care doctor can also assess you and refer you if needed. If your symptoms are severe or getting worse quickly, seek urgent care.`,
+      text: `Seeing ${first.doctor} may be a good place to start. A general doctor can also check you and refer you if needed. If your symptoms are severe or getting worse quickly, seek urgent care.`,
       suggestions: suggestions.filter((item, index, all) => all.findIndex((other) => other.slug === item.slug) === index),
     };
   }
@@ -97,8 +97,8 @@ export function reply(input: string): AssistantReply {
   if (includesAny(text, ["fever", "cough", "cold", "tired", "pain", "sick", "unwell", "vomit", "diarr", "stomach"])) {
     return {
       kind: "specialty",
-      text: "A primary care doctor is a good first step for this. They can assess you and refer you to a specialist if needed. If your symptoms are severe or getting worse quickly, seek urgent care.",
-      suggestions: [{ slug: "primary-care", label: "Primary care" }],
+      text: "A general doctor is a good first step for this. They can assess you and refer you to a specialist if needed. If your symptoms are severe or getting worse quickly, seek urgent care.",
+      suggestions: [{ slug: "primary-care", label: "General care" }],
     };
   }
 

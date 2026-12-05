@@ -1,4 +1,7 @@
+import { EquipmentService } from "../commerce/equipment.service";
+import { PharmacyService } from "../pharmacy/pharmacy.service";
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -24,8 +27,140 @@ export class PaymentsRepository {
   constructor(
     private readonly db: DatabaseService,
     private readonly bookings: BookingsService,
+    private readonly pharmacy: PharmacyService,
+    private readonly equipment: EquipmentService,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
   ) {}
+  async walletPurchase(
+    c: import("pg").PoolClient,
+    actor: string,
+    key: string,
+    bookingId?: string,
+    pharmacyOrderId?: string,
+    equipmentOrderId?: string,
+  ) {
+    if (
+      [bookingId, pharmacyOrderId, equipmentOrderId].filter(Boolean).length !==
+      1
+    )
+      throw new BadRequestException();
+    const prior = (
+      await c.query(
+        "SELECT * FROM payments WHERE patient_user_id=$1 AND idempotency_key=$2 FOR UPDATE",
+        [actor, key],
+      )
+    ).rows[0];
+    if (prior) {
+      if (
+        prior.provider !== "wallet" ||
+        prior.booking_id !== (bookingId ?? null) ||
+        prior.equipment_order_id !== (equipmentOrderId ?? null) ||
+        prior.pharmacy_order_id !== (pharmacyOrderId ?? null)
+      )
+        throw new ConflictException();
+      return { payment: prior, created: false };
+    }
+    const service = equipmentOrderId
+      ? this.equipment
+      : pharmacyOrderId
+        ? this.pharmacy
+        : this.bookings;
+    const offer = await service.paymentOffer(
+      c,
+      actor,
+      (equipmentOrderId ?? pharmacyOrderId ?? bookingId)!,
+    );
+    const policy = (
+      await c.query(
+        "SELECT * FROM financial_policies ORDER BY created_at DESC,id DESC LIMIT 1",
+      )
+    ).rows[0];
+    if (!policy) throw new ConflictException();
+    const p = (
+      await c.query(
+        "INSERT INTO payments(patient_user_id,booking_id,pharmacy_order_id,provider,idempotency_key,amount_minor,currency,policy_id,organization_id,status,paid_at,equipment_order_id) VALUES($1,$2,$3,'wallet',$4,$5,'NGN',$6,$7,'paid',now(),$8) RETURNING *",
+        [
+          actor,
+          bookingId,
+          pharmacyOrderId,
+          key,
+          offer.amount,
+          policy.id,
+          offer.organizationId,
+          equipmentOrderId,
+        ],
+      )
+    ).rows[0];
+    if (
+      !(await service.confirmPayment(
+        c,
+        actor,
+        (equipmentOrderId ?? pharmacyOrderId ?? bookingId)!,
+        offer.amount,
+        "NGN",
+      ))
+    )
+      throw new ConflictException();
+    const fee = Math.floor((offer.amount * policy.commission_bps) / 10000);
+    await c.query(
+      "INSERT INTO settlements(payment_id,organization_id,gross_minor,commission_minor,net_minor,currency,available_at) VALUES($1,$2,$3,$4,$5,'NGN',now()+$6*interval '1 day')",
+      [
+        p.id,
+        p.organization_id,
+        offer.amount,
+        fee,
+        offer.amount - fee,
+        policy.settlement_delay_days,
+      ],
+    );
+    await audit(c, actor, "payment", p.id);
+    return { payment: p, created: true };
+  }
+  async walletRefund(
+    c: import("pg").PoolClient,
+    actor: string,
+    paymentId: string,
+  ) {
+    const p = (
+      await c.query(
+        "SELECT * FROM payments WHERE id=$1 AND patient_user_id=$2 FOR UPDATE",
+        [paymentId, actor],
+      )
+    ).rows[0];
+    if (!p) throw new NotFoundException();
+    const r = (
+      await c.query(
+        "SELECT * FROM refund_requests WHERE payment_id=$1 FOR UPDATE",
+        [paymentId],
+      )
+    ).rows[0];
+    if (
+      !r ||
+      r.status !== "approved" ||
+      !p.paid_at ||
+      p.status === "review_required"
+    )
+      throw new ConflictException();
+    if (
+      (
+        await c.query(
+          "SELECT 1 FROM settlements WHERE payment_id=$1 AND status='paid'",
+          [paymentId],
+        )
+      ).rows.length
+    )
+      throw new ConflictException();
+    await c.query(
+      "UPDATE refund_requests SET status='completed',external_reference=$2 WHERE id=$1",
+      [r.id, "wallet:" + r.id],
+    );
+    await c.query(
+      "UPDATE settlements SET status='blocked',version=version+1 WHERE payment_id=$1",
+      [paymentId],
+    );
+    await audit(c, actor, "payment", paymentId);
+    return { amount: p.amount_minor, reference: r.id };
+  }
   async policy(actor: string, d: FinancePolicyDto) {
     return transaction(this.db, async (c) => {
       const r = (
@@ -39,6 +174,11 @@ export class PaymentsRepository {
     });
   }
   async checkout(identity: Identity, d: CheckoutDto) {
+    if (
+      [d.bookingId, d.pharmacyOrderId, d.equipmentOrderId].filter(Boolean)
+        .length !== 1
+    )
+      throw new BadRequestException();
     const payment = await transaction(this.db, async (c) => {
       // Patient lock is acquired before booking/payment locks consistently with booking mutations.
       await c.query("SELECT id FROM users WHERE id=$1 FOR NO KEY UPDATE", [
@@ -46,23 +186,36 @@ export class PaymentsRepository {
       ]);
       const prior = (
         await c.query(
-          "SELECT * FROM payments WHERE patient_user_id=$1 AND (idempotency_key=$2 OR booking_id=$3) FOR UPDATE",
-          [identity.userId, d.idempotencyKey, d.bookingId],
+          "SELECT * FROM payments WHERE patient_user_id=$1 AND (idempotency_key=$2 OR booking_id=$3 OR pharmacy_order_id=$4 OR equipment_order_id=$5) FOR UPDATE",
+          [
+            identity.userId,
+            d.idempotencyKey,
+            d.bookingId ?? null,
+            d.pharmacyOrderId ?? null,
+            d.equipmentOrderId ?? null,
+          ],
         )
       ).rows[0];
       if (prior) {
         if (
+          prior.equipment_order_id !== (d.equipmentOrderId ?? null) ||
           prior.provider !== d.provider ||
-          prior.booking_id !== d.bookingId ||
+          prior.booking_id !== (d.bookingId ?? null) ||
+          prior.pharmacy_order_id !== (d.pharmacyOrderId ?? null) ||
           prior.idempotency_key !== d.idempotencyKey
         )
           throw new ConflictException();
         return prior;
       }
-      const offer = await this.bookings.paymentOffer(
+      const source = d.equipmentOrderId
+        ? this.equipment
+        : d.pharmacyOrderId
+          ? this.pharmacy
+          : this.bookings;
+      const offer = await source.paymentOffer(
         c,
         identity.userId,
-        d.bookingId,
+        (d.equipmentOrderId ?? d.pharmacyOrderId ?? d.bookingId)!,
       );
       const policy = (
         await c.query(
@@ -72,16 +225,18 @@ export class PaymentsRepository {
       if (!policy) throw new ConflictException();
       const r = (
         await c.query(
-          "INSERT INTO payments(patient_user_id,booking_id,provider,idempotency_key,amount_minor,currency,policy_id,organization_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",
+          "INSERT INTO payments(patient_user_id,booking_id,provider,idempotency_key,amount_minor,currency,policy_id,organization_id,pharmacy_order_id,equipment_order_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *",
           [
             identity.userId,
-            d.bookingId,
+            d.bookingId ?? null,
             d.provider,
             d.idempotencyKey,
             offer.amount,
             offer.currency,
             policy.id,
             offer.organizationId,
+            d.pharmacyOrderId ?? null,
+            d.equipmentOrderId ?? null,
           ],
         )
       ).rows[0];
@@ -107,7 +262,7 @@ export class PaymentsRepository {
     return transaction(this.db, async (c) => {
       const r = (
         await c.query(
-          "SELECT id,booking_id,provider,amount_minor,currency,status,checkout_url,paid_at,created_at FROM payments WHERE id=$1 AND patient_user_id=$2",
+          "SELECT id,booking_id,pharmacy_order_id,equipment_order_id,provider,amount_minor,currency,status,checkout_url,paid_at,created_at FROM payments WHERE id=$1 AND patient_user_id=$2",
           [id, actor],
         )
       ).rows[0];
@@ -208,10 +363,16 @@ export class PaymentsRepository {
               [p.id],
             );
           } else if (v.paid && p.status === "pending") {
-            const allocated = await this.bookings.confirmPayment(
+            const allocated = await (
+              p.equipment_order_id
+                ? this.equipment
+                : p.pharmacy_order_id
+                  ? this.pharmacy
+                  : this.bookings
+            ).confirmPayment(
               c,
               p.patient_user_id,
-              p.booking_id,
+              p.equipment_order_id ?? p.pharmacy_order_id ?? p.booking_id,
               v.amount,
               v.currency,
             );
@@ -265,6 +426,7 @@ export class PaymentsRepository {
       await audit(c, actor, "payment", id);
       return p;
     });
+    if (p.provider === "wallet") throw new ConflictException();
     const reference = p.provider === "paystack" ? p.id : p.provider_payment_id;
     if (!reference) throw new ConflictException();
     await transaction(this.db, async (c) => {
@@ -335,7 +497,16 @@ export class PaymentsRepository {
         if (
           p.status !== "paid" ||
           new Date(s.available_at).getTime() > Date.now() ||
-          !(await this.bookings.settlementEligible(c, p.booking_id)) ||
+          !(await (
+            p.equipment_order_id
+              ? this.equipment
+              : p.pharmacy_order_id
+                ? this.pharmacy
+                : this.bookings
+          ).settlementEligible(
+            c,
+            p.equipment_order_id ?? p.pharmacy_order_id ?? p.booking_id,
+          )) ||
           (
             await c.query(
               "SELECT 1 FROM refund_requests WHERE payment_id=$1 AND status<>'rejected'",
