@@ -24,6 +24,15 @@ export interface Profile {
 }
 @Injectable()
 export class UsersRepository {
+  async notificationContact(c: PoolClient, id: string) {
+    return (
+      await c.query(
+        "SELECT u.email,CASE WHEN p.phone_verified_at IS NOT NULL THEN p.contact_phone ELSE NULL END AS phone FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id WHERE u.id=$1 AND u.status='active' AND u.email_verified_at IS NOT NULL",
+        [id],
+      )
+    ).rows[0] as { email: string; phone: string | null } | undefined;
+  }
+
   constructor(private readonly database: DatabaseService) {}
   private async transaction<T>(
     work: (client: PoolClient) => Promise<T>,

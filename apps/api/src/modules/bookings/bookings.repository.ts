@@ -1,3 +1,4 @@
+import { NotificationsService } from "../notifications/notifications.service";
 import { UsersService } from "../users";
 import {
   BadRequestException,
@@ -16,7 +17,56 @@ export class BookingsRepository {
     private readonly database: DatabaseService,
     private readonly directory: DirectoryService,
     private readonly users: UsersService,
+    private readonly notifications: NotificationsService,
   ) {}
+  async careContext(c: PoolClient, id: string) {
+    const row = (
+      await c.query(
+        `SELECT b.*,s.service_id,s.starts_at,s.ends_at,p.user_id AS provider_user_id,d.organization_id FROM bookings b JOIN appointment_slots s ON s.id=b.slot_id JOIN directory_services d ON d.id=s.service_id JOIN provider_profiles p ON p.id=d.provider_id WHERE b.id=$1 FOR SHARE OF b,s`,
+        [id],
+      )
+    ).rows[0];
+    if (!row || row.status !== "confirmed") throw new NotFoundException();
+    await this.directory.bookingOffer(c, row.service_id);
+    return row;
+  }
+  async publishNotifications() {
+    return this.tx(async (c) => {
+      const events = (
+        await c.query(
+          "SELECT e.id,e.booking_id,b.patient_user_id FROM booking_events e JOIN bookings b ON b.id=e.booking_id WHERE e.processed_at IS NULL ORDER BY e.created_at,e.id LIMIT 100 FOR UPDATE OF e SKIP LOCKED",
+        )
+      ).rows;
+      for (const e of events) {
+        await this.notifications.enqueue(
+          c,
+          e.patient_user_id,
+          "booking-event:" + e.id,
+        );
+        await c.query(
+          "UPDATE booking_events SET processed_at=now() WHERE id=$1",
+          [e.id],
+        );
+      }
+      const reminders = (
+        await c.query(
+          "SELECT b.id,b.patient_user_id,b.version FROM bookings b JOIN appointment_slots s ON s.id=b.slot_id WHERE b.status='confirmed' AND s.starts_at>now() AND s.starts_at<=now()+interval '1 hour' AND NOT EXISTS(SELECT 1 FROM booking_reminders r WHERE r.booking_id=b.id AND r.version=b.version) ORDER BY s.starts_at,b.id LIMIT 100",
+        )
+      ).rows;
+      for (const r of reminders) {
+        await this.notifications.enqueue(
+          c,
+          r.patient_user_id,
+          `booking-reminder:${r.id}:${r.version}`,
+        );
+        await c.query(
+          "INSERT INTO booking_reminders(booking_id,version) VALUES($1,$2) ON CONFLICT DO NOTHING",
+          [r.id, r.version],
+        );
+      }
+      return { events: events.length, reminders: reminders.length };
+    });
+  }
   private async tx<T>(work: (c: PoolClient) => Promise<T>) {
     if (!this.database.pool) throw new ServiceUnavailableException();
     const c = await this.database.pool.connect();

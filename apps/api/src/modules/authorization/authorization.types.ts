@@ -28,6 +28,7 @@ export const permissions = [
   "admin:users:manage",
   "admin:disputes:manage",
   "admin:finance:manage",
+  "admin:operations:manage",
 ] as const;
 export type Permission = (typeof permissions)[number];
 export type OrganizationRole = "facility_admin" | "provider" | "vendor";

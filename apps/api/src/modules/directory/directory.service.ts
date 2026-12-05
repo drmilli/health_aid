@@ -16,6 +16,25 @@ import {
 } from "./dto/directory.dto";
 @Injectable()
 export class DirectoryService {
+  fulfillmentLocation(c: PoolClient, id: string) {
+    return this.repository.fulfillmentLocation(c, id);
+  }
+  partnerAccess(
+    c: PoolClient,
+    id: string,
+    category: string,
+    actor?: string,
+    role?: string,
+  ) {
+    return this.repository.partnerAccess(c, id, category, actor, role);
+  }
+  pharmacyIds(c: PoolClient) {
+    return this.repository.pharmacyIds(c);
+  }
+  pharmacyAccess(c: PoolClient, id: string, actor?: string, role?: string) {
+    return this.repository.pharmacyAccess(c, id, actor, role);
+  }
+
   constructor(
     private readonly repository: DirectoryRepository,
     private readonly auth: AuthService,

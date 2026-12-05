@@ -13,7 +13,7 @@ export interface LabResult { id: string; name: string; lab: string; unit: string
 export interface Vaccination { id: string; name: string; dose: string; date: string | null; due?: string; person: string }
 
 export const visits: Visit[] = [
-  { id: "v1", date: addDays(today, -12), title: "Dermatology consult", provider: "Dr. Chinedu Eze", kind: "Telehealth", summary: "Sample visit summary. Discussed a skin concern; follow-up suggested in two weeks." },
+  { id: "v1", date: addDays(today, -12), title: "Skin consultation", provider: "Dr. Chinedu Eze", kind: "Telehealth", summary: "Sample visit summary. Discussed a skin concern; follow-up suggested in two weeks." },
   { id: "v2", date: addDays(today, -45), title: "Annual health check", provider: "Demo Family Clinic", kind: "In person", summary: "Sample visit summary. Routine check-up; screening tests ordered." },
   { id: "v3", date: addDays(today, -70), title: "Counselling session", provider: "Ngozi Obi", kind: "Telehealth", summary: "Private record. Visible only to you unless you share it.", enhancedPrivacy: true },
 ];
@@ -26,7 +26,7 @@ export const prescriptions: Prescription[] = [
 export const results: LabResult[] = [
   { id: "r1", name: "Fasting blood glucose", lab: "Demo Diagnostics Lab", unit: "mg/dL", range: { low: 70, high: 99 }, kind: "lab", status: "ready", points: [{ date: addDays(today, -300), value: 104 }, { date: addDays(today, -200), value: 98 }, { date: addDays(today, -110), value: 95 }, { date: addDays(today, -45), value: 91 }] },
   { id: "r2", name: "Haemoglobin", lab: "Demo Diagnostics Lab", unit: "g/dL", range: { low: 12, high: 15.5 }, kind: "lab", status: "ready", points: [{ date: addDays(today, -200), value: 11.6 }, { date: addDays(today, -110), value: 12.4 }, { date: addDays(today, -45), value: 12.9 }] },
-  { id: "r3", name: "Chest X-ray", lab: "Demo Imaging Centre", unit: "", range: { low: 0, high: 0 }, kind: "imaging", status: "ready", points: [{ date: addDays(today, -45), value: 0 }], report: "Sample report text. The radiologist's report and an image link appear here." },
+  { id: "r3", name: "Chest X-ray", lab: "Demo Imaging Centre", unit: "", range: { low: 0, high: 0 }, kind: "imaging", status: "ready", points: [{ date: addDays(today, -45), value: 0 }], report: "Sample report text. The imaging specialist's report and an image link appear here." },
   { id: "r4", name: "Lipid profile", lab: "Demo Diagnostics Lab", unit: "", range: { low: 0, high: 0 }, kind: "lab", status: "processing", points: [] },
 ];
 export const resultById = (id: string) => results.find((item) => item.id === id);

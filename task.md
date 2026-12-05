@@ -426,3 +426,36 @@ See [Telehealth and clinical API](docs/api/telehealth-and-clinical.md). Clinical
 - [ ] Automated provider refunds/payouts, beneficiary onboarding, processing-fee/tax accounting, partial refunds and payout reversal reconciliation.
 - [ ] Approved clinical protocols, staffed crisis handoff, scanner deployment, retention/legal holds, staff MFA, Neon migration rehearsal and real multi-connection concurrency checks.
 - [ ] PDF/FHIR export, statutory invoices, privacy-request fulfilment and records from later lab/pharmacy domains.
+
+### Backend progress — notifications, support, admin and pharmacy (2026-12-04)
+
+- [x] Owner-scoped notification inbox/read state, versioned preferences, push subscription handling and discreet templates.
+- [x] Resend email, Africa's Talking SMS and encrypted Web Push transports; transactional outbox, deduplication, bounded retries and admin failure inspection/requeue.
+- [x] Booking event consumption and one-hour reminders; operations worker also expires unpaid pharmacy reservations.
+- [x] Private support tickets, explicit operator assignment, durable idempotent chat, escalations/resolution/reopen, and published help articles.
+- [x] Audited account suspension/session revocation/reactivation, metadata-only user list and audit access, preserving existing verification/finance controls.
+- [x] Verified-pharmacy catalogue, price snapshots, stock reservations, pickup/delivery orders, scoped pharmacist review, e-prescription linking under existing clinical access policy, and status history.
+- [x] Pharmacy order targets in Paystack/Whop checkout and verified payment reconciliation; paid fulfilment and completed-order settlement gates.
+- [ ] Deploy/validate notification credentials, browser service workers, verified-phone flow, delivery-receipt webhooks and scheduled operations worker.
+- [ ] Approve purpose-limited pharmacist access beyond the treating-provider restriction; implement uploaded external prescription verification.
+- [ ] Pharmacy substitutions, refill reminders/repeat orders, automated interaction checks, cold-chain and controlled-product handling, carrier/proof-of-delivery integration and returns workflows.
+- [ ] Complete staff MFA, operational SLA/on-call staffing, pharmacy policy approvals and real PostgreSQL concurrency/deployment checks.
+
+See `docs/api/notifications-support-admin-pharmacy.md` for API contracts, operating constraints and release requirements.
+
+### Backend progress — diagnostics, preventive services, wallet and logistics (2026-12-05)
+
+- [x] Lab/imaging and preventive offering classification, preparation instructions, centre/home mode, and reuse of verified directory slots/bookings/payments.
+- [x] Diagnostic orders with explicit expiring/revocable treating-provider consent, centre receipt, home collection handoff, structured results, clinician release, correction history and trend data.
+- [x] Private request/result PDF/image uploads, malware scanning, release-gated downloads, cleanup and discreet result notifications.
+- [x] Adult preventive/vaccination records, clinician-selected due dates/reminders and separate wellness discovery.
+- [x] Disabled-by-default wallet policy, immutable NGN ledger, verified Paystack top-ups, atomic booking/pharmacy purchases, refund election, dual-admin promotional credits, history and reconciliation freezes.
+- [x] In-house/external logistics operator configuration, admin coverage/service/staff assignments, qualification/expiry checks, source-bound requests, versioned tracking, handoff evidence and atomic pharmacy/sample completion.
+- [x] Shared API clients/types, migration, operations worker integration and synthetic integration coverage.
+- [ ] Approve wallet rules and deploy required compliance/KYC/fraud/safeguarding controls before enabling live money; add Whop wallet funding, split tender, pending-top-up resolution and approved reversal/debt adjustments.
+- [ ] Approve and staff critical-result escalation/acknowledgement protocols; direct e-test-request linking, external-provider sharing, DICOM/PACS, grouped capacity and result/record lifecycle retention.
+- [ ] Child/dependant preventive records, preventive record corrections, corporate bookings and preventive content/product workflows.
+- [ ] Name/configure contracted carriers and internal owner; deploy staff MFA, independently verified collection qualifications, carrier/proof/recipient verification, failed/cancelled-task recovery, returns and nursing dispatch.
+- [ ] Neon migration rehearsal, real PostgreSQL concurrent-client testing, vendor sandbox verification and patient/provider/admin frontend integration.
+
+See `docs/api/diagnostics-preventive-wallet-logistics.md` for endpoint contracts, implemented boundaries and rollout requirements. Earlier Phase 2 acceptance checkboxes remain open where they include these broader requirements.

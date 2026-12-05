@@ -37,6 +37,9 @@ test("finance, safeguards and secure record files", async (t) => {
     "0006_catalogue_bookings.sql",
     "0007_telehealth_clinical.sql",
     "0008_safeguards_finance_files.sql",
+    "0009_operations_pharmacy.sql",
+    "0010_care_wallet_logistics.sql",
+    "0011_specialties_equipment_scale_ai.sql",
   ])
     await db.exec(
       await readFile(

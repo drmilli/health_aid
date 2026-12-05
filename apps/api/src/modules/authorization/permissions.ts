@@ -39,6 +39,7 @@ export const rolePermissions: Readonly<Record<Role, readonly Permission[]>> = {
     "admin:users:manage",
     "admin:disputes:manage",
     "admin:finance:manage",
+    "admin:operations:manage",
   ],
 };
 export const organizationPermissions: Readonly<

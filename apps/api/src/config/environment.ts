@@ -10,6 +10,17 @@ export const environmentSchema = z
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
+    AI_PROVIDER: z.enum(["disabled", "nvidia"]).default("disabled"),
+    NVIDIA_API_KEY: optionalSecret,
+    NVIDIA_MODEL: optionalSecret,
+    AI_REAL_DATA_ENABLED: z.enum(["false", "true"]).default("false"),
+    AI_METRICS_RETENTION_MS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(604800000)
+      .default(0),
+    AI_METRICS_POLICY_REFERENCE: optionalSecret,
     API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     API_HOST: z.string().default("127.0.0.1"),
     TRUST_PROXY_IPS: z.string().default(""),
@@ -34,11 +45,55 @@ export const environmentSchema = z
     WHOP_NGN_ENABLED: z.enum(["false", "true"]).default("false"),
     FILE_SCAN_URL: optionalSecret,
     FILE_SCAN_TOKEN: optionalSecret,
+    AFRICAS_TALKING_API_KEY: optionalSecret,
+    AFRICAS_TALKING_USERNAME: optionalSecret,
+    AFRICAS_TALKING_SENDER: optionalSecret,
+    VAPID_PUBLIC_KEY: optionalSecret,
+    VAPID_PRIVATE_KEY: optionalSecret,
+    VAPID_SUBJECT: optionalSecret,
     CLOUDINARY_CLOUD_NAME: optionalSecret,
     CLOUDINARY_API_KEY: optionalSecret,
     CLOUDINARY_API_SECRET: optionalSecret,
   })
   .superRefine((env, ctx) => {
+    if (
+      env.AI_PROVIDER === "nvidia" &&
+      (!env.NVIDIA_API_KEY ||
+        !env.NVIDIA_MODEL ||
+        !/^nvidia\/[a-z0-9._-]{1,150}$/.test(env.NVIDIA_MODEL))
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["AI_PROVIDER"],
+        message: "Configure NVIDIA credentials and a selected NVIDIA model",
+      });
+    if (env.AI_METRICS_RETENTION_MS > 0 && !env.AI_METRICS_POLICY_REFERENCE)
+      ctx.addIssue({
+        code: "custom",
+        path: ["AI_METRICS_RETENTION_MS"],
+        message: "Metrics retention requires an approved policy reference",
+      });
+    const push = [
+      env.VAPID_PUBLIC_KEY,
+      env.VAPID_PRIVATE_KEY,
+      env.VAPID_SUBJECT,
+    ];
+    if (push.some(Boolean) && !push.every(Boolean))
+      ctx.addIssue({
+        code: "custom",
+        path: ["VAPID_PUBLIC_KEY"],
+        message: "Configure all VAPID fields together",
+      });
+    if (
+      Boolean(env.AFRICAS_TALKING_API_KEY) !==
+      Boolean(env.AFRICAS_TALKING_USERNAME)
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["AFRICAS_TALKING_API_KEY"],
+        message: "Configure SMS credentials together",
+      });
+
     if (Boolean(env.FILE_SCAN_URL) !== Boolean(env.FILE_SCAN_TOKEN))
       ctx.addIssue({
         code: "custom",

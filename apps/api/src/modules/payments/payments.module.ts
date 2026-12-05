@@ -1,3 +1,6 @@
+import { EquipmentModule } from "../commerce/equipment.module";
+import { PaymentsService } from "./payments.service";
+import { PharmacyModule } from "../pharmacy/pharmacy.module";
 import { Module } from "@nestjs/common";
 import { DatabaseModule } from "../../database/database.module";
 import { BookingsModule } from "../bookings/bookings.module";
@@ -12,7 +15,7 @@ import {
   HttpPaymentGateway,
 } from "../../integrations/payments/payment.gateway";
 @Module({
-  imports: [DatabaseModule, BookingsModule],
+  imports: [DatabaseModule, BookingsModule, PharmacyModule, EquipmentModule],
   controllers: [
     PaymentsController,
     FinanceController,
@@ -20,8 +23,9 @@ import {
   ],
   providers: [
     PaymentsRepository,
+    PaymentsService,
     { provide: PAYMENT_GATEWAY, useClass: HttpPaymentGateway },
   ],
-  exports: [PaymentsRepository],
+  exports: [PaymentsRepository, PaymentsService, PAYMENT_GATEWAY],
 })
 export class PaymentsModule {}

@@ -8,6 +8,14 @@ import {
 } from "../telehealth/dto/telehealth.dto";
 @Injectable()
 export class ClinicalService {
+  dispensingPrescription(
+    identity: Identity,
+    consultationId: string,
+    id: string,
+  ) {
+    return this.repository.dispensingPrescription(identity, consultationId, id);
+  }
+
   constructor(private readonly repository: ClinicalRepository) {}
   list(identity: Identity, id: string, offset: number) {
     return this.repository.list(identity, id, offset);

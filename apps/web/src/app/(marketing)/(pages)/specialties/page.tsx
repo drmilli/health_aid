@@ -89,7 +89,7 @@ export default function SpecialtiesPage() {
         </p>
       </section>
 
-      <CtaBand title="Not sure which specialist to see?" body="Start with primary care. A clinician can guide you and refer you on if needed." />
+      <CtaBand title="Not sure who to see?" body="Start with a general doctor. They can check you and send you to the right specialist if needed." />
     </>
   );
 }
