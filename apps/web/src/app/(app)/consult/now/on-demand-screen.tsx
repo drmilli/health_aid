@@ -27,7 +27,7 @@ export function OnDemandScreen() {
     const now = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" }).format(new Date());
     const sample = sampleProviders.find((item) => item.id === queue);
     const provider = { name: sample?.name ?? "Clinician", specialtyLabel: sample?.specialtyLabel ?? "Consultation", photo: sample?.photo ?? null };
-    void addBooking({ providerId: queue, provider, date: lagosToday(), time: now, format, reason: reason.trim() }).then((booking) => router.push(`/consult/${booking.id}`));
+    void addBooking({ providerId: queue, provider, date: lagosToday(), time: now, format, reason: reason.trim() }).then(({ booking }) => router.push(`/consult/${booking.id}`));
   }
 
   return (

@@ -109,13 +109,24 @@ function BookingCard({ booking, onCancel }: { booking: Booking; onCancel: () => 
           <p className="truncate font-semibold text-brand-900">{provider.name}</p>
           <p className="truncate text-sm text-text-muted">{provider.specialtyLabel}{booking.forName ? ` · for ${booking.forName.split(" ")[0]}` : ""}</p>
         </div>
-        <Badge tone={statusTone[booking.status]} className="capitalize">{booking.status}</Badge>
+        {booking.awaitingPayment ? (
+          <Badge tone="warning">Awaiting payment</Badge>
+        ) : (
+          <Badge tone={statusTone[booking.status]} className="capitalize">{booking.status}</Badge>
+        )}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface-muted px-3 py-2.5 text-sm text-text">
         <span className="inline-flex items-center gap-1.5"><ClockIcon className="size-4 text-brand-500" />{day.long} · {timeLabel(booking.time)}</span>
         <span className="inline-flex items-center gap-1.5"><VideoIcon className="size-4 text-brand-500" />{formatLabels[booking.format]}</span>
       </div>
-      {booking.status === "upcoming" && (
+      {booking.awaitingPayment && (
+        <>
+          <p className="mt-3 text-xs text-text-muted">This time is held while you pay. If payment doesn&apos;t go through, it&apos;s released automatically and you aren&apos;t charged.</p>
+          {error && <div className="mt-3"><Alert tone="danger">{error}</Alert></div>}
+          <button type="button" onClick={() => void cancel()} disabled={cancelling} className="mt-3 w-full rounded-full border border-border py-2.5 text-sm font-medium text-text hover:bg-surface-muted disabled:opacity-50">{cancelling ? "Releasing…" : "Release this time"}</button>
+        </>
+      )}
+      {booking.status === "upcoming" && !booking.awaitingPayment && (
         <>
           <div className="mt-3 grid grid-cols-3 gap-2">
             <button type="button" onClick={() => void cancel()} disabled={cancelling} className="rounded-full border border-border py-2.5 text-sm font-medium text-text hover:bg-surface-muted disabled:opacity-50">{cancelling ? "Cancelling…" : "Cancel"}</button>

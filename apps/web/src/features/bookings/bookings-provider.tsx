@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { bookingsApi, catalogueApi, isApiError, type BookingDetail, type ServiceListing } from "@health-aid/types";
+import { bookingsApi, catalogueApi, isApiError, paymentsApi, walletApi, type BookingDetail, type ServiceListing } from "@health-aid/types";
 import { useSession } from "@/features/auth";
 import { specialtyFromApi } from "@/features/catalog/specialties";
 import { addDays, lagosToday, sampleProviders } from "@/features/providers/api";
@@ -28,6 +28,8 @@ export interface Booking {
   forName?: string;
   reason?: string;
   reviewed?: boolean;
+  /** Live bookings: the slot is held but not paid for yet. */
+  awaitingPayment?: boolean;
   /** Live bookings only: needed for cancel and reschedule. */
   live?: { version: number; serviceId: string; priceKobo: number };
 }
@@ -44,13 +46,17 @@ export interface NewBooking {
   slotId?: string;
 }
 
-/** Raised when a live slot needs payment, which isn't available online yet. */
-export class PaymentRequiredError extends Error {
-  constructor() {
-    super("Online payment isn't available yet");
-    this.name = "PaymentRequiredError";
-  }
+/** How a paid live booking is paid: the hosted payment page, or the patient's wallet balance. */
+export type PayMethod = "paystack" | "wallet";
+
+export interface BookingResult {
+  booking: Booking;
+  /** Set when the patient must finish paying on the payment page. */
+  checkoutUrl?: string;
 }
+
+/** The wallet couldn't pay (low balance, frozen or wallet payments switched off). */
+export class WalletBalanceError extends Error {}
 
 interface BookingsContextValue {
   bookings: Booking[];
@@ -59,7 +65,7 @@ interface BookingsContextValue {
   /** Live mode: the last load failed. */
   loadFailed: boolean;
   reload: () => Promise<void>;
-  addBooking: (booking: NewBooking) => Promise<Booking>;
+  addBooking: (booking: NewBooking, pay?: PayMethod) => Promise<BookingResult>;
   cancelBooking: (id: string) => Promise<void>;
   reschedule: (id: string, date: string, time: string, slotId?: string) => Promise<void>;
   markReviewed: (id: string) => void;
@@ -69,6 +75,8 @@ const BookingsContext = createContext<BookingsContextValue | null>(null);
 
 const bookingsClient = bookingsApi(apiClient);
 const catalogue = catalogueApi(apiClient);
+const payments = paymentsApi(apiClient);
+const wallet = walletApi(apiClient);
 
 function sampleProvider(providerId: string): BookingProvider {
   const provider = sampleProviders.find((item) => item.id === providerId);
@@ -111,6 +119,7 @@ function fromApi(item: BookingDetail, service: ServiceListing | undefined): Book
     time: lagosTime.format(start),
     format: service?.mode === "in_person" ? "in_person" : "video",
     status,
+    awaitingPayment: holdOpen || undefined,
     live: { version: item.version, serviceId: item.service_id, priceKobo: item.price_minor },
   };
 }
@@ -133,8 +142,9 @@ async function loadLive(): Promise<Booking[]> {
 
 /**
  * Consultation bookings. Demo mode keeps synthetic bookings in memory for the session.
- * Otherwise bookings come from the bookings API: a slot is held, then confirmed. The API only
- * confirms free bookings until verified payment is built, so paid slots raise PaymentRequiredError.
+ * Otherwise bookings come from the bookings API. A slot is held first. Free visits are then
+ * confirmed; paid visits are paid from the wallet (confirmed at once) or on the hosted payment
+ * page, where the server confirms the booking only after verifying the payment with the provider.
  */
 export function BookingsProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
@@ -181,36 +191,52 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
   }, [live, signedIn]);
 
   const addBooking = useCallback(
-    async (input: NewBooking) => {
+    async (input: NewBooking, pay: PayMethod = "paystack"): Promise<BookingResult> => {
+      const { providerId, provider, date, time, format, forName, reason } = input;
       if (!live) {
-        const { providerId, provider, date, time, format, forName, reason } = input;
         const booking: Booking = { providerId, provider, date, time, format, forName, reason, id: crypto.randomUUID(), status: "upcoming" };
         setBookings((current) => [booking, ...current]);
-        return booking;
+        return { booking };
       }
       if (!input.slotId) throw new Error("A slot is required");
       const held = await bookingsClient.hold(input.slotId, crypto.randomUUID());
-      if (held.price_minor > 0) {
-        // Release the slot straight away rather than leaving it held until it expires.
-        await bookingsClient.cancel(held.id, held.version).catch(() => undefined);
-        throw new PaymentRequiredError();
-      }
-      const confirmed = await bookingsClient.confirm(held.id, held.version);
-      const booking: Booking = {
-        id: confirmed.id,
-        providerId: input.providerId,
-        provider: input.provider,
-        date: input.date,
-        time: input.time,
-        format: input.format,
-        forName: input.forName,
-        reason: input.reason,
+      const booking = (version: number, awaitingPayment = false): Booking => ({
+        id: held.id,
+        providerId,
+        provider,
+        date,
+        time,
+        format,
+        forName,
+        reason,
         status: "upcoming",
-        live: { version: confirmed.version, serviceId: "", priceKobo: confirmed.price_minor },
-      };
-      setBookings((current) => [booking, ...current.filter((item) => item.id !== booking.id)]);
-      void reload();
-      return booking;
+        awaitingPayment: awaitingPayment || undefined,
+        live: { version, serviceId: "", priceKobo: held.price_minor },
+      });
+      const keep = (item: Booking) => setBookings((current) => [item, ...current.filter((other) => other.id !== item.id)]);
+
+      if (held.price_minor === 0) {
+        const confirmed = await bookingsClient.confirm(held.id, held.version);
+        keep(booking(confirmed.version));
+        void reload();
+        return { booking: booking(confirmed.version) };
+      }
+      try {
+        if (pay === "wallet") {
+          await wallet.purchase({ requestKey: crypto.randomUUID(), bookingId: held.id });
+          await reload();
+          return { booking: booking(held.version + 1) };
+        }
+        const payment = await payments.checkout({ bookingId: held.id, provider: "paystack", idempotencyKey: crypto.randomUUID() });
+        if (!payment.checkout_url) throw new Error("No payment page");
+        keep(booking(held.version, true));
+        return { booking: booking(held.version, true), checkoutUrl: payment.checkout_url };
+      } catch (error) {
+        // Release the slot rather than leaving it held until the hold expires.
+        await bookingsClient.cancel(held.id, held.version).catch(() => undefined);
+        if (pay === "wallet" && isApiError(error) && error.code === "CONFLICT") throw new WalletBalanceError();
+        throw error;
+      }
     },
     [live, reload],
   );
@@ -268,8 +294,9 @@ export function useBookings(): BookingsContextValue {
 
 /** Plain-language message for a failed booking action. */
 export function bookingErrorMessage(error: unknown): string {
-  if (error instanceof PaymentRequiredError) return "This visit needs payment, and online payment isn't available yet. You haven't been charged.";
+  if (error instanceof WalletBalanceError) return "Your wallet can't pay for this visit right now, for example because the balance is too low. Top up, or pay by card, transfer or USSD. You haven't been charged.";
   const code = isApiError(error) ? error.code : undefined;
+  if (code === "SERVICE_UNAVAILABLE") return "Payment isn't available right now. Please try again shortly. You haven't been charged.";
   if (code === "CONFLICT") return "That time is no longer available, or the booking changed. Please pick another time.";
   if (code === "NETWORK_ERROR") return "We couldn't reach Health Aid. Check your connection and try again.";
   if (code === "UNAUTHENTICATED") return "Your session has ended. Please sign in again.";

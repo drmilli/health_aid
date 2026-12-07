@@ -6,14 +6,14 @@ import { DownloadIcon, FileIcon, PlusIcon, RefreshIcon, WalletIcon, XIcon } from
 import { Badge, Body, ChoiceChips, Panel, Screen, Segmented, secondaryButton, smallPrimary } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
 import { useStore, type WalletTxn } from "@/features/commerce/store-provider";
-import { dayParts, feeLabel } from "@/features/providers/format";
+import { dayParts, moneyLabel } from "@/features/providers/format";
 
 type Filter = "all" | "refund" | "payment" | "topup";
 const kindTone = { topup: "brand", payment: "muted", refund: "success", credit: "violet" } as const;
 const amounts = [500000, 1000000, 2000000, 5000000];
 
 function signed(kobo: number) {
-  return `${kobo < 0 ? "−" : "+"}${feeLabel(Math.abs(kobo))}`;
+  return `${kobo < 0 ? "−" : "+"}${moneyLabel(Math.abs(kobo))}`;
 }
 
 function Receipt({ txn, onClose }: { txn: WalletTxn; onClose: () => void }) {
@@ -21,7 +21,7 @@ function Receipt({ txn, onClose }: { txn: WalletTxn; onClose: () => void }) {
     <div role="dialog" aria-modal="true" aria-label="Receipt" className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-0 sm:place-items-center sm:p-4" onClick={onClose}>
       <div className="w-full max-w-md rounded-t-3xl bg-surface p-6 sm:rounded-3xl" onClick={(event) => event.stopPropagation()}>
         <div className="flex items-center justify-between"><p className="font-semibold text-brand-900">Receipt</p><button type="button" aria-label="Close" onClick={onClose} className="grid size-8 place-items-center rounded-full hover:bg-surface-muted"><XIcon className="size-4" /></button></div>
-        <p className="mt-6 text-center text-3xl font-semibold text-brand-900">{feeLabel(Math.abs(txn.amountKobo))}</p>
+        <p className="mt-6 text-center text-3xl font-semibold text-brand-900">{moneyLabel(Math.abs(txn.amountKobo))}</p>
         <p className="text-center text-sm text-text-muted">{txn.label}</p>
         <dl className="mt-6 space-y-2 border-t border-dashed border-border pt-4 text-sm">
           <div className="flex justify-between"><dt className="text-text-muted">Reference</dt><dd className="font-mono">{txn.id.toUpperCase()}</dd></div>
@@ -55,24 +55,24 @@ export function WalletScreen({ receipt }: { receipt: string | null }) {
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div className="relative overflow-hidden rounded-3xl bg-brand-900 p-6 text-white">
             <p className="flex items-center gap-2 text-sm text-white/80"><WalletIcon className="size-4" />Health Aid wallet</p>
-            <p className="mt-3 text-4xl font-semibold">{feeLabel(Math.max(balance, 0))}</p>
-            <p className="mt-1 text-sm text-white/70">Available balance{pending ? ` · ${feeLabel(pending)} refund pending` : ""}</p>
+            <p className="mt-3 text-4xl font-semibold">{moneyLabel(Math.max(balance, 0))}</p>
+            <p className="mt-1 text-sm text-white/70">Available balance{pending ? ` · ${moneyLabel(pending)} refund pending` : ""}</p>
             <div className="relative mt-6 flex flex-wrap gap-2">
               <button type="button" onClick={() => setTopping((value) => !value)} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-brand-800"><PlusIcon className="size-4" />Top up</button>
               <button type="button" disabled className="inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-2.5 text-sm font-semibold opacity-70"><DownloadIcon className="size-4" />Statement</button>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Panel><p className="text-xs text-text-muted">Promotional credits</p><p className="mt-1 text-xl font-semibold text-violet-700">{feeLabel(credits)}</p><p className="mt-1 text-[11px] text-text-muted">Used automatically at checkout</p></Panel>
-            <Panel><p className="text-xs text-text-muted">Refunds pending</p><p className="mt-1 text-xl font-semibold text-success-700">{feeLabel(pending)}</p><p className="mt-1 text-[11px] text-text-muted">Per partner refund policy</p></Panel>
+            <Panel><p className="text-xs text-text-muted">Promotional credits</p><p className="mt-1 text-xl font-semibold text-violet-700">{moneyLabel(credits)}</p><p className="mt-1 text-[11px] text-text-muted">Used automatically at checkout</p></Panel>
+            <Panel><p className="text-xs text-text-muted">Refunds pending</p><p className="mt-1 text-xl font-semibold text-success-700">{moneyLabel(pending)}</p><p className="mt-1 text-[11px] text-text-muted">Per partner refund policy</p></Panel>
           </div>
         </div>
 
         {topping && (
           <Panel title="Top up your wallet">
-            <ChoiceChips name="amount" value={amount} onChange={setAmount} options={amounts.map((value) => ({ value: String(value), label: feeLabel(value) }))} />
+            <ChoiceChips name="amount" value={amount} onChange={setAmount} options={amounts.map((value) => ({ value: String(value), label: moneyLabel(value) }))} />
             <p className="mt-3 text-xs text-text-muted">Pay by card, bank transfer or mobile money. Wallet top-ups may need identity verification.</p>
-            <button type="button" onClick={() => { topUp(Number(amount)); setTopping(false); }} className={`${smallPrimary} mt-4`}>Top up {feeLabel(Number(amount))} (preview)</button>
+            <button type="button" onClick={() => { topUp(Number(amount)); setTopping(false); }} className={`${smallPrimary} mt-4`}>Top up {moneyLabel(Number(amount))} (preview)</button>
           </Panel>
         )}
 

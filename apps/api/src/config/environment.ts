@@ -27,6 +27,11 @@ export const environmentSchema = z
     CORS_ORIGINS: z
       .string()
       .default("http://localhost:3000,http://localhost:3001"),
+    /**
+     * Where the payment page sends the patient afterwards, e.g. https://app.example.com/payments/return.
+     * Paystack appends ?reference=<payment id>. The page must not treat the redirect as proof of payment.
+     */
+    PAYMENT_RETURN_URL: z.string().optional(),
     DATABASE_URL: optionalSecret,
     AUTH_OTP_SECRET: optionalSecret,
     EMAIL_PROVIDER: z.enum(["disabled", "resend"]).default("disabled"),
@@ -188,6 +193,28 @@ export const environmentSchema = z
           code: "custom",
           path: ["CORS_ORIGINS"],
           message: "Use explicit HTTP origins; HTTPS in production",
+        });
+      }
+    }
+    if (env.PAYMENT_RETURN_URL) {
+      try {
+        const url = new URL(env.PAYMENT_RETURN_URL);
+        const origins = env.CORS_ORIGINS.split(",").map((value) =>
+          value.trim(),
+        );
+        if (
+          !origins.includes(url.origin) ||
+          url.search ||
+          url.hash ||
+          (env.NODE_ENV === "production" && url.protocol !== "https:")
+        )
+          throw new Error();
+      } catch {
+        ctx.addIssue({
+          code: "custom",
+          path: ["PAYMENT_RETURN_URL"],
+          message:
+            "Use a URL on one of CORS_ORIGINS, without query or fragment; HTTPS in production",
         });
       }
     }

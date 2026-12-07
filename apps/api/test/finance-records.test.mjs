@@ -642,6 +642,62 @@ test("finance, safeguards and secure record files", async (t) => {
     await db.close();
   }
 });
+test("Paystack checkout sends the configured return URL and validates it", async () => {
+  const sent = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    sent.push({ url: String(url), body: JSON.parse(init.body) });
+    return new Response(
+      JSON.stringify({
+        status: true,
+        data: {
+          authorization_url: "https://checkout.paystack.com/abc",
+          reference: "11111111-1111-4111-8111-111111111111",
+        },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  };
+  try {
+    const withReturn = new HttpPaymentGateway(
+      parseEnvironment({
+        PAYSTACK_SECRET_KEY: "test-secret",
+        CORS_ORIGINS: "http://localhost:3000",
+        PAYMENT_RETURN_URL: "http://localhost:3000/payments/return",
+      }),
+    );
+    const input = {
+      id: "11111111-1111-4111-8111-111111111111",
+      amount: 1500000,
+      email: "patient@example.test",
+    };
+    assert.equal(
+      await withReturn.checkout("paystack", input),
+      "https://checkout.paystack.com/abc",
+    );
+    assert.equal(
+      sent[0].body.callback_url,
+      "http://localhost:3000/payments/return",
+    );
+    await new HttpPaymentGateway(
+      parseEnvironment({ PAYSTACK_SECRET_KEY: "test-secret" }),
+    ).checkout("paystack", input);
+    assert.equal("callback_url" in sent[1].body, false);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  for (const bad of [
+    "https://evil.example/payments/return",
+    "http://localhost:3000/payments/return?next=x",
+    "not a url",
+  ])
+    assert.throws(() =>
+      parseEnvironment({
+        CORS_ORIGINS: "http://localhost:3000",
+        PAYMENT_RETURN_URL: bad,
+      }),
+    );
+});
 test("payment signatures bind raw bytes and enforce timestamp windows", () => {
   const env = parseEnvironment({
     PAYSTACK_SECRET_KEY: "test-secret",

@@ -103,6 +103,9 @@ export class HttpPaymentGateway implements PaymentGateway {
             amount: input.amount,
             currency: "NGN",
             email: input.email,
+            ...(this.env.PAYMENT_RETURN_URL
+              ? { callback_url: this.env.PAYMENT_RETURN_URL }
+              : {}),
           }),
         );
       if (r.data.reference !== input.id)

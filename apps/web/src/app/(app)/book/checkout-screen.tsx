@@ -2,18 +2,20 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, cn } from "@health-aid/ui";
 import { AlertIcon, CalendarIcon, CameraIcon, ClockIcon, EyeOffIcon, LockIcon, ShieldCheck } from "@/components/app/icons";
 import { Body, ChoiceChips, Field, Panel, PriceRows, Screen, StickyAction, Toggle, inputClass, primaryButton } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
 import { useSession } from "@/features/auth";
-import { bookingErrorMessage, useBookings } from "@/features/bookings/bookings-provider";
+import { walletApi } from "@health-aid/types";
+import { bookingErrorMessage, useBookings, type PayMethod } from "@/features/bookings/bookings-provider";
+import { apiClient } from "@/lib/api";
 import { specialtyBySlug } from "@/features/catalog/specialties";
 import { SERVICE_FEE_KOBO } from "@/features/commerce/pricing";
 import { useStore } from "@/features/commerce/store-provider";
 import { EMERGENCY_TEXT } from "@/features/assistant/engine";
-import { dayParts, feeLabel, formatLabels, timeLabel } from "@/features/providers/format";
+import { dayParts, feeLabel, formatLabels, moneyLabel, timeLabel } from "@/features/providers/format";
 import type { ConsultFormat, Provider } from "@/features/providers/types";
 import { env } from "@/lib/env";
 
@@ -24,14 +26,15 @@ const SCREENED_SPECIALTIES = new Set(["counselling", "psychiatry"]);
 
 type Pay = "card" | "transfer" | "mobile_money" | "wallet";
 
+const wallet = walletApi(apiClient);
+
 export function CheckoutScreen({ provider, date, time, slotId }: { provider: Provider; date: string; time: string; slotId?: string }) {
   const live = !env.demoMode;
   const fee = provider.feeKobo ?? 0;
   // Live prices come from the server, which doesn't add a separate service fee.
   const serviceFee = live ? 0 : SERVICE_FEE_KOBO;
   const total = fee + serviceFee;
-  // The bookings API confirms free visits only until verified online payment is built.
-  const paymentUnavailable = live && total > 0;
+  const paid = total > 0;
   const router = useRouter();
   const { session } = useSession();
   const { addBooking } = useBookings();
@@ -51,18 +54,33 @@ export function CheckoutScreen({ provider, date, time, slotId }: { provider: Pro
   const [shareProfile, setShareProfile] = useState(true);
   const [consent, setConsent] = useState(false);
   const [pay, setPay] = useState<Pay>("card");
+  // Live: the hosted payment page (card, transfer, USSD) or the wallet balance.
+  const [livePay, setLivePay] = useState<PayMethod>("paystack");
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  useEffect(() => {
+    if (!live || !paid) return;
+    let cancelled = false;
+    wallet.history(0).then(
+      (history) => !cancelled && setWalletBalance(history.frozen ? 0 : history.balanceMinor),
+      () => !cancelled && setWalletBalance(0),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [live, paid]);
+  const walletCovers = walletBalance !== null && walletBalance >= total;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
   const day = dayParts(date);
 
   const forName = forWho === "self" ? selfName : (dependants.find((item) => item.id === forWho)?.name ?? selfName);
-  const ready = reason.trim().length >= 3 && consent && (!screened || risk !== "") && !submitting && !paymentUnavailable;
+  const ready = reason.trim().length >= 3 && consent && (!screened || risk !== "") && !submitting && !(live && livePay === "wallet" && !walletCovers);
 
   async function confirm() {
     setSubmitting(true);
     setError(undefined);
     try {
-      const booking = await addBooking({
+      const { booking, checkoutUrl } = await addBooking({
         providerId: provider.id,
         provider: { name: provider.name, specialtyLabel: provider.specialtyLabel, photo: provider.photo },
         date,
@@ -71,7 +89,13 @@ export function CheckoutScreen({ provider, date, time, slotId }: { provider: Pro
         forName,
         reason: reason.trim(),
         slotId,
-      });
+      }, livePay);
+      if (checkoutUrl) {
+        // The payment page returns to /payments/return; the booking is confirmed only after
+        // the server verifies the payment with the provider, never because of the redirect.
+        window.location.assign(checkoutUrl);
+        return;
+      }
       router.push(`/bookings?confirmed=${booking.id}`);
     } catch (caught) {
       setError(bookingErrorMessage(caught));
@@ -79,12 +103,12 @@ export function CheckoutScreen({ provider, date, time, slotId }: { provider: Pro
     }
   }
 
-  const label = paymentUnavailable
-    ? "Online payment coming soon"
-    : !consent
-      ? "Complete the form to continue"
-      : total === 0
-        ? "Confirm booking · Free"
+  const label = !consent
+    ? "Complete the form to continue"
+    : !paid
+      ? "Confirm booking · Free"
+      : live && livePay === "paystack"
+        ? `Continue to payment · ${feeLabel(total)}`
         : `Pay & confirm · ${feeLabel(total)}`;
   const action = (
     <button type="button" onClick={confirm} disabled={!ready} className={primaryButton}>
@@ -185,7 +209,25 @@ export function CheckoutScreen({ provider, date, time, slotId }: { provider: Pro
 
         <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
           <Panel title="Payment">
-            <ChoiceChips name="pay" value={pay} onChange={setPay} options={[{ value: "card", label: "Card" }, { value: "transfer", label: "Bank transfer" }, { value: "mobile_money", label: "Mobile money" }, { value: "wallet", label: "Wallet" }]} />
+            {!live ? (
+              <ChoiceChips name="pay" value={pay} onChange={setPay} options={[{ value: "card", label: "Card" }, { value: "transfer", label: "Bank transfer" }, { value: "mobile_money", label: "Mobile money" }, { value: "wallet", label: "Wallet" }]} />
+            ) : paid ? (
+              <>
+                <ChoiceChips
+                  name="pay"
+                  value={livePay}
+                  onChange={setLivePay}
+                  options={[
+                    { value: "paystack", label: "Card, transfer or USSD" },
+                    { value: "wallet", label: walletBalance === null ? "Wallet" : `Wallet · ${moneyLabel(walletBalance)}` },
+                  ]}
+                />
+                {livePay === "wallet" && walletBalance !== null && !walletCovers && (
+                  <p className="mt-2 text-xs text-text-muted">Your wallet balance doesn&apos;t cover this visit. Top up in Wallet, or pay by card, transfer or USSD.</p>
+                )}
+                {livePay === "paystack" && <p className="mt-2 text-xs text-text-muted">You&apos;ll pay on a secure Paystack page. We hold this time for you for a few minutes while you pay.</p>}
+              </>
+            ) : null}
             <div className="mt-5">
               <PriceRows rows={[{ label: "Consultation fee", value: feeLabel(fee) }, ...(serviceFee ? [{ label: "Service fee", value: feeLabel(serviceFee) }] : []), { label: "Taxes", value: "Included where applicable" }]} total={feeLabel(total)} />
             </div>
@@ -196,7 +238,6 @@ export function CheckoutScreen({ provider, date, time, slotId }: { provider: Pro
           </Panel>
           <p className="rounded-2xl bg-red-50 px-4 py-3 text-xs text-red-800">Health Aid is not an emergency service. In an emergency, contact local emergency services or go to the nearest hospital.</p>
           {!live && <Alert tone="warning" title="Preview">Payments and real bookings aren&apos;t connected yet. Confirming adds a sample booking to this session only.</Alert>}
-          {paymentUnavailable && <Alert tone="info" title="Paid visits open soon">Online payment isn&apos;t available yet, so this visit can&apos;t be booked here. Free visits can be booked now.</Alert>}
         </aside>
       </Body>
       <StickyAction mobileOnly>{action}</StickyAction>

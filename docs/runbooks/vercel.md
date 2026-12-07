@@ -28,6 +28,7 @@ Node.js 24 is pinned in each app's `package.json` (`engines.node`).
 ## Demo site vs real site
 
 - **Until the API is deployed**, a Vercel site is only useful as a demo: set `NEXT_PUBLIC_DEMO_MODE=true`. `NEXT_PUBLIC_API_BASE_URL` still has to be set for the build, but real sign-in won't work. Every sample screen is labelled as sample data.
+- **Payments:** on the API, set `PAYMENT_RETURN_URL` to the patient app's `/payments/return` page and schedule `payments:process` (roughly every minute). Without the worker, paid bookings never confirm.
 - **For real users**, deploy the API first, then:
   - set `NEXT_PUBLIC_DEMO_MODE=false`;
   - point `NEXT_PUBLIC_API_BASE_URL` at the API;
