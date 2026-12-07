@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { paymentsApi, type Payment } from "@health-aid/types";
+import { isApiError, paymentsApi, walletApi, type Payment, type WalletTopup } from "@health-aid/types";
 import { Alert, Spinner } from "@health-aid/ui";
 import { Body, Screen, primaryButton, secondaryButton } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
 import { useSession } from "@/features/auth";
 import { useBookings } from "@/features/bookings/bookings-provider";
-import { feeLabel } from "@/features/providers/format";
+import { feeLabel, moneyLabel } from "@/features/providers/format";
 import { apiClient } from "@/lib/api";
 import { env } from "@/lib/env";
 
 const payments = paymentsApi(apiClient);
+const wallet = walletApi(apiClient);
 const REFERENCE = /^[A-Za-z0-9_-]{1,150}$/;
 const ATTEMPTS = 20;
 const INTERVAL_MS = 3000;
@@ -21,7 +22,8 @@ const INTERVAL_MS = 3000;
 type View =
   | { state: "checking" }
   | { state: "done"; payment: Payment }
-  | { state: "slow"; payment: Payment | null }
+  | { state: "topup"; topup: WalletTopup }
+  | { state: "slow"; payment: Payment | null; topup?: boolean }
   | { state: "error" };
 
 /**
@@ -44,20 +46,46 @@ export function PaymentReturnScreen() {
     let cancelled = false;
     let timer: number | undefined;
     let last: Payment | null = null;
-    const check = async (attempt: number) => {
+    // Booking payments and wallet top-ups share this return page; the reference tells them apart.
+    let kind: "payment" | "topup" | null = null;
+    let topup: WalletTopup | null = null;
+    const readTopup = async () => {
       try {
-        last = await payments.read(reference);
+        // Asks the server to verify the top-up with Paystack now; it refuses until the payment clears.
+        return await wallet.reconcile(reference);
       } catch {
-        last = null;
+        return wallet.readTopup(reference);
+      }
+    };
+    const check = async (attempt: number) => {
+      if (kind !== "topup") {
+        try {
+          last = await payments.read(reference);
+          kind = "payment";
+        } catch (error) {
+          last = null;
+          if (kind === null && isApiError(error) && error.code === "NOT_FOUND") kind = "topup";
+        }
+      }
+      if (kind === "topup") {
+        try {
+          topup = await readTopup();
+        } catch {
+          topup = null;
+        }
       }
       if (cancelled) return;
+      if (topup && topup.status !== "pending") {
+        setView({ state: "topup", topup });
+        return;
+      }
       if (last && last.status !== "pending") {
         setView({ state: "done", payment: last });
         void reload();
         return;
       }
       if (attempt + 1 >= ATTEMPTS) {
-        setView(last ? { state: "slow", payment: last } : { state: "error" });
+        setView(topup ? { state: "slow", payment: null, topup: true } : last ? { state: "slow", payment: last } : { state: "error" });
         return;
       }
       timer = window.setTimeout(() => void check(attempt + 1), INTERVAL_MS);
@@ -90,14 +118,16 @@ export function PaymentReturnScreen() {
           </div>
         ) : view.state === "done" ? (
           <Outcome payment={view.payment} />
+        ) : view.state === "topup" ? (
+          <TopupOutcome topup={view.topup} />
         ) : view.state === "slow" ? (
           <div className="space-y-4">
             <Alert tone="info" title="Still confirming your payment">
-              We haven&apos;t received confirmation from the payment provider yet. If you paid, your booking will update automatically, usually within a few minutes. You won&apos;t be charged twice.
+              We haven&apos;t received confirmation from the payment provider yet. If you paid, your {view.topup ? "wallet" : "booking"} will update automatically, usually within a few minutes. You won&apos;t be charged twice.
             </Alert>
             <div className="grid gap-2 sm:grid-cols-2">
               <button type="button" onClick={again} className={primaryButton}>Check again</button>
-              <Link href="/bookings" className={secondaryButton}>Go to bookings</Link>
+              {view.topup ? <Link href="/wallet" className={secondaryButton}>Go to wallet</Link> : <Link href="/bookings" className={secondaryButton}>Go to bookings</Link>}
             </div>
           </div>
         ) : (
@@ -143,6 +173,25 @@ function Outcome({ payment }: { payment: Payment }) {
     <div className="space-y-4">
       <Alert tone="warning" title="We're checking this payment">
         Something about this payment needs a manual check, so the booking isn&apos;t confirmed yet. Our team will review it. You won&apos;t be charged twice.
+      </Alert>
+      <Link href="/support" className={secondaryButton}>Contact support</Link>
+    </div>
+  );
+}
+
+function TopupOutcome({ topup }: { topup: WalletTopup }) {
+  if (topup.status === "credited") {
+    return (
+      <div className="space-y-4">
+        <Alert tone="success" title="Wallet topped up">We added {moneyLabel(topup.amount_minor)} to your wallet.</Alert>
+        <Link href="/wallet" className={primaryButton}>Go to wallet</Link>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      <Alert tone="warning" title="We're checking this top-up">
+        Something about this payment needs a manual check, so your wallet is paused for now. Your money is safe and our team will review it.
       </Alert>
       <Link href="/support" className={secondaryButton}>Contact support</Link>
     </div>
