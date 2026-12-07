@@ -18,13 +18,12 @@ import {
   VideoIcon,
 } from "@/components/app/icons";
 import type { Booking } from "@/features/bookings/bookings-provider";
-import { sampleProviders } from "@/features/providers/api";
 import { dayParts, formatLabels, timeLabel } from "@/features/providers/format";
 import { env } from "@/lib/env";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement> & { className?: string }>;
 
-const providerFor = (booking: Booking) => sampleProviders.find((item) => item.id === booking.providerId);
+const providerFor = (booking: Booking) => booking.provider;
 export const byDateTime = (a: Booking, b: Booking) => (a.date + a.time).localeCompare(b.date + b.time);
 
 /** Today's date in Lagos as YYYY-MM-DD. */

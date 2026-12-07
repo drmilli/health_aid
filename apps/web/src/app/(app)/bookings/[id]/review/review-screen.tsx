@@ -8,7 +8,6 @@ import { StarIcon } from "@/components/app/icons";
 import { Body, ChoiceChips, Field, Panel, Screen, StickyAction, inputClass, primaryButton } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
 import { useBookings } from "@/features/bookings/bookings-provider";
-import { sampleProviders } from "@/features/providers/api";
 
 const tags = ["Listened well", "Clear explanation", "On time", "Felt respected", "Easy to connect"];
 
@@ -16,7 +15,7 @@ export function ReviewScreen({ id }: { id: string }) {
   const router = useRouter();
   const { bookings, markReviewed } = useBookings();
   const booking = bookings.find((item) => item.id === id);
-  const provider = booking && sampleProviders.find((item) => item.id === booking.providerId);
+  const provider = booking?.provider;
   const [rating, setRating] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [text, setText] = useState("");

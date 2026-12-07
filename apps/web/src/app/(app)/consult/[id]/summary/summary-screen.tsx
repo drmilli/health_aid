@@ -19,7 +19,8 @@ export function SummaryScreen({ id }: { id: string }) {
   const { bookings } = useBookings();
   const { addToCart } = useStore();
   const booking = bookings.find((item) => item.id === id);
-  const provider = booking ? sampleProviders.find((item) => item.id === booking.providerId) : sampleProviders[0];
+  const sample = sampleProviders[0];
+  const provider = booking ? { ...booking.provider, id: booking.providerId } : sample && { name: sample.name, id: sample.id };
 
   function orderMedicine() {
     addToCart("m1");
@@ -71,7 +72,7 @@ export function SummaryScreen({ id }: { id: string }) {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <CalendarIcon className="size-[22px] shrink-0 text-brand-700" />
             <p className="flex-1 text-sm text-text">Your clinician suggested a follow-up in about two weeks.</p>
-            {provider && <Link href={`/providers/${provider.id}`} className={smallPrimary}>Book follow-up</Link>}
+            {provider?.id && <Link href={`/providers/${provider.id}`} className={smallPrimary}>Book follow-up</Link>}
           </div>
         </Panel>
 

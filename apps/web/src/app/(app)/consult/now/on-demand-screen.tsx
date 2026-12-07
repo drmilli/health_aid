@@ -7,7 +7,7 @@ import { ClockIcon, VideoIcon } from "@/components/app/icons";
 import { Body, ChoiceChips, Field, Panel, Screen, StickyAction, inputClass, primaryButton } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
 import { useBookings } from "@/features/bookings/bookings-provider";
-import { lagosToday } from "@/features/providers/api";
+import { lagosToday, sampleProviders } from "@/features/providers/api";
 import type { ConsultFormat } from "@/features/providers/types";
 
 const queues = [
@@ -25,8 +25,9 @@ export function OnDemandScreen() {
 
   function start() {
     const now = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" }).format(new Date());
-    const booking = addBooking({ providerId: queue, date: lagosToday(), time: now, format, reason: reason.trim() });
-    router.push(`/consult/${booking.id}`);
+    const sample = sampleProviders.find((item) => item.id === queue);
+    const provider = { name: sample?.name ?? "Clinician", specialtyLabel: sample?.specialtyLabel ?? "Consultation", photo: sample?.photo ?? null };
+    void addBooking({ providerId: queue, provider, date: lagosToday(), time: now, format, reason: reason.trim() }).then((booking) => router.push(`/consult/${booking.id}`));
   }
 
   return (

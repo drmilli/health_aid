@@ -21,7 +21,6 @@ import {
 } from "@/components/app/icons";
 import { useSession } from "@/features/auth";
 import { useBookings } from "@/features/bookings/bookings-provider";
-import { sampleProviders } from "@/features/providers/api";
 import { dayParts, formatLabels, timeLabel } from "@/features/providers/format";
 
 type Phase = "waiting" | "live";
@@ -41,7 +40,7 @@ export function ConsultRoom({ id }: { id: string }) {
   const { bookings } = useBookings();
   const { session } = useSession();
   const booking = bookings.find((item) => item.id === id);
-  const provider = booking && sampleProviders.find((item) => item.id === booking.providerId);
+  const provider = booking?.provider;
   const myName = session.status === "authenticated" && session.user.profile ? session.user.profile.firstName : "You";
 
   const [phase, setPhase] = useState<Phase>("waiting");

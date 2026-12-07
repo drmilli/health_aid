@@ -3,17 +3,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { Alert, cn, EmptyState } from "@health-aid/ui";
+import { useEffect, useState } from "react";
+import { Alert, cn, EmptyState, Spinner } from "@health-aid/ui";
 import { ClockIcon, HomeIcon, MapPinIcon, StarIcon, VideoIcon } from "@/components/app/icons";
 import { Badge, Body, Screen, Segmented, secondaryButton, smallPrimary } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
-import { useBookings, type Booking } from "@/features/bookings/bookings-provider";
+import { bookingErrorMessage, useBookings, type Booking } from "@/features/bookings/bookings-provider";
 import { facilityById, serviceById, serviceKindLabel } from "@/features/commerce/catalog";
 import { sampleSlots } from "@/features/commerce/slots";
 import { useStore, type ServiceBooking } from "@/features/commerce/store-provider";
 import { ServiceArt } from "@/features/commerce/visuals";
-import { sampleProviders } from "@/features/providers/api";
+import { serviceSlots } from "@/features/providers/api";
+import type { DaySlots } from "@/features/providers/types";
 import { dayParts, feeLabel, formatLabels, timeLabel } from "@/features/providers/format";
 import { env } from "@/lib/env";
 
@@ -23,12 +24,46 @@ const statusTone = { upcoming: "brand", completed: "success", cancelled: "muted"
 
 function Reschedule({ booking, onDone }: { booking: Booking; onDone: () => void }) {
   const { reschedule } = useBookings();
-  const slots = sampleSlots(booking.providerId, 6);
-  const [date, setDate] = useState(slots[0]!.date);
-  const day = slots.find((item) => item.date === date)!;
+  const serviceId = booking.live?.serviceId;
+  // Live bookings can only move to another open slot of the same service.
+  const [slots, setSlots] = useState<DaySlots[] | null>(() => (serviceId ? null : sampleSlots(booking.providerId, 6)));
+  const [date, setDate] = useState(slots?.[0]?.date ?? "");
+  const [error, setError] = useState<string>();
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!serviceId) return;
+    let cancelled = false;
+    serviceSlots(serviceId, 6)
+      .then((days) => {
+        if (cancelled) return;
+        setSlots(days);
+        setDate(days[0]?.date ?? "");
+      })
+      .catch((caught) => !cancelled && (setSlots([]), setError(bookingErrorMessage(caught))));
+    return () => {
+      cancelled = true;
+    };
+  }, [serviceId]);
+
+  async function pick(time: string, slotId?: string) {
+    setSaving(true);
+    setError(undefined);
+    try {
+      await reschedule(booking.id, date, time, slotId);
+      onDone();
+    } catch (caught) {
+      setError(bookingErrorMessage(caught));
+      setSaving(false);
+    }
+  }
+
+  if (!slots) return <div className="mt-3 flex justify-center rounded-2xl bg-surface-muted p-4"><Spinner size="sm" label="Loading times" /></div>;
+  const day = slots.find((item) => item.date === date);
+  if (!day) return <p className="mt-3 rounded-2xl bg-surface-muted p-3 text-sm text-text-muted">{error ?? "No other times are open right now. Please check again later."}</p>;
   return (
     <div className="mt-3 rounded-2xl bg-surface-muted p-3">
       <p className="mb-2 text-sm font-medium">Pick a new time</p>
+      {error && <div className="mb-2"><Alert tone="danger">{error}</Alert></div>}
       <div className="no-scrollbar flex gap-2 overflow-x-auto">
         {slots.map((item) => (
           <button key={item.date} type="button" onClick={() => setDate(item.date)} className={cn("shrink-0 rounded-full px-3 py-1.5 text-xs font-medium", item.date === date ? "bg-brand-600 text-white" : "bg-surface text-brand-700 ring-1 ring-border")}>
@@ -38,7 +73,7 @@ function Reschedule({ booking, onDone }: { booking: Booking; onDone: () => void 
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
         {day.times.filter((slot) => slot.available).map((slot) => (
-          <button key={slot.time} type="button" onClick={() => { reschedule(booking.id, date, slot.time); onDone(); }} className="rounded-full bg-surface px-3 py-1.5 text-xs text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
+          <button key={slot.slotId ?? slot.time} type="button" disabled={saving} onClick={() => void pick(slot.time, slot.slotId)} className="rounded-full disabled:opacity-50 bg-surface px-3 py-1.5 text-xs text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
             {timeLabel(slot.time)}
           </button>
         ))}
@@ -47,10 +82,22 @@ function Reschedule({ booking, onDone }: { booking: Booking; onDone: () => void 
   );
 }
 
-function BookingCard({ booking, onCancel }: { booking: Booking; onCancel: () => void }) {
+function BookingCard({ booking, onCancel }: { booking: Booking; onCancel: () => Promise<void> }) {
   const [rescheduling, setRescheduling] = useState(false);
-  const provider = sampleProviders.find((item) => item.id === booking.providerId);
-  if (!provider) return null;
+  const [cancelling, setCancelling] = useState(false);
+  const [error, setError] = useState<string>();
+  const provider = booking.provider;
+  async function cancel() {
+    setCancelling(true);
+    setError(undefined);
+    try {
+      await onCancel();
+    } catch (caught) {
+      setError(bookingErrorMessage(caught));
+    } finally {
+      setCancelling(false);
+    }
+  }
   const day = dayParts(booking.date);
   return (
     <li className="rounded-3xl bg-surface p-4 ring-1 ring-border">
@@ -71,10 +118,11 @@ function BookingCard({ booking, onCancel }: { booking: Booking; onCancel: () => 
       {booking.status === "upcoming" && (
         <>
           <div className="mt-3 grid grid-cols-3 gap-2">
-            <button type="button" onClick={onCancel} className="rounded-full border border-border py-2.5 text-sm font-medium text-text hover:bg-surface-muted">Cancel</button>
+            <button type="button" onClick={() => void cancel()} disabled={cancelling} className="rounded-full border border-border py-2.5 text-sm font-medium text-text hover:bg-surface-muted disabled:opacity-50">{cancelling ? "Cancelling…" : "Cancel"}</button>
             <button type="button" onClick={() => setRescheduling((value) => !value)} aria-expanded={rescheduling} className="rounded-full border border-brand-200 py-2.5 text-sm font-medium text-brand-700 hover:bg-brand-50">Reschedule</button>
             <Link href={`/consult/${booking.id}`} className="rounded-full bg-brand-600 py-2.5 text-center text-sm font-semibold text-white hover:bg-brand-700">Join</Link>
           </div>
+          {error && <div className="mt-3"><Alert tone="danger">{error}</Alert></div>}
           {rescheduling && <Reschedule booking={booking} onDone={() => setRescheduling(false)} />}
           <p className="mt-2 text-xs text-text-muted">Free cancellation up to 24 hours before. Refunds go to your original payment method or wallet.</p>
         </>
@@ -127,7 +175,7 @@ function ServiceBookingCard({ booking, onCancel }: { booking: ServiceBooking; on
 }
 
 export function BookingsScreen() {
-  const { bookings, cancelBooking } = useBookings();
+  const { bookings, cancelBooking, loading, loadFailed, reload } = useBookings();
   const { serviceBookings, cancelService } = useStore();
   const params = useSearchParams();
   const confirmed = params.get("confirmed");
@@ -147,7 +195,15 @@ export function BookingsScreen() {
       <ScreenHeader title="Bookings" actions={<Link href="/search" className={smallPrimary}>Book</Link>} />
       <Body>
         {confirmed && bookings.some((item) => item.id === confirmed) && (
-          <Alert tone="success" title="Booking confirmed">Sample booking added. You&apos;ll get a reminder before it starts.</Alert>
+          <Alert tone="success" title="Booking confirmed">
+            {env.demoMode ? "Sample booking added. You'll get a reminder before it starts." : "Your visit is booked. You'll find it here under Upcoming."}
+          </Alert>
+        )}
+        {loadFailed && (
+          <Alert tone="danger" title="Couldn't load your bookings">
+            Check your connection.{" "}
+            <button type="button" onClick={() => void reload()} className="font-semibold underline">Try again</button>
+          </Alert>
         )}
         <Segmented label="Bookings" items={tabs} value={tab} onChange={setTab} />
         {tab === "services" ? (
@@ -156,6 +212,8 @@ export function BookingsScreen() {
           ) : (
             <EmptyState title="No tests or services booked" description="Lab tests, imaging, vaccinations and home visits appear here." action={<Link href="/labs" className="font-semibold text-brand-600">Browse labs</Link>} />
           )
+        ) : loading ? (
+          <div className="flex justify-center py-12"><Spinner label="Loading bookings" /></div>
         ) : visible.length ? (
           <ul className="space-y-3">
             {visible.map((booking) => <BookingCard key={booking.id} booking={booking} onCancel={() => cancelBooking(booking.id)} />)}

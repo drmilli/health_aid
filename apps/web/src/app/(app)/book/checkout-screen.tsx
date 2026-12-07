@@ -8,13 +8,14 @@ import { AlertIcon, CalendarIcon, CameraIcon, ClockIcon, EyeOffIcon, LockIcon, S
 import { Body, ChoiceChips, Field, Panel, PriceRows, Screen, StickyAction, Toggle, inputClass, primaryButton } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
 import { useSession } from "@/features/auth";
-import { useBookings } from "@/features/bookings/bookings-provider";
+import { bookingErrorMessage, useBookings } from "@/features/bookings/bookings-provider";
 import { specialtyBySlug } from "@/features/catalog/specialties";
 import { SERVICE_FEE_KOBO } from "@/features/commerce/pricing";
 import { useStore } from "@/features/commerce/store-provider";
 import { EMERGENCY_TEXT } from "@/features/assistant/engine";
 import { dayParts, feeLabel, formatLabels, timeLabel } from "@/features/providers/format";
 import type { ConsultFormat, Provider } from "@/features/providers/types";
+import { env } from "@/lib/env";
 
 /** Specialties that take photos for assessment (PRD TEL-9). */
 const PHOTO_SPECIALTIES = new Set(["dental", "eye-care", "ent", "dermatology"]);
@@ -23,9 +24,14 @@ const SCREENED_SPECIALTIES = new Set(["counselling", "psychiatry"]);
 
 type Pay = "card" | "transfer" | "mobile_money" | "wallet";
 
-export function CheckoutScreen({ provider, date, time }: { provider: Provider; date: string; time: string }) {
+export function CheckoutScreen({ provider, date, time, slotId }: { provider: Provider; date: string; time: string; slotId?: string }) {
+  const live = !env.demoMode;
   const fee = provider.feeKobo ?? 0;
-  const total = fee + SERVICE_FEE_KOBO;
+  // Live prices come from the server, which doesn't add a separate service fee.
+  const serviceFee = live ? 0 : SERVICE_FEE_KOBO;
+  const total = fee + serviceFee;
+  // The bookings API confirms free visits only until verified online payment is built.
+  const paymentUnavailable = live && total > 0;
   const router = useRouter();
   const { session } = useSession();
   const { addBooking } = useBookings();
@@ -46,20 +52,43 @@ export function CheckoutScreen({ provider, date, time }: { provider: Provider; d
   const [consent, setConsent] = useState(false);
   const [pay, setPay] = useState<Pay>("card");
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string>();
   const day = dayParts(date);
 
   const forName = forWho === "self" ? selfName : (dependants.find((item) => item.id === forWho)?.name ?? selfName);
-  const ready = reason.trim().length >= 3 && consent && (!screened || risk !== "") && !submitting;
+  const ready = reason.trim().length >= 3 && consent && (!screened || risk !== "") && !submitting && !paymentUnavailable;
 
-  function confirm() {
+  async function confirm() {
     setSubmitting(true);
-    const booking = addBooking({ providerId: provider.id, date, time, format, forName, reason: reason.trim() });
-    router.push(`/bookings?confirmed=${booking.id}`);
+    setError(undefined);
+    try {
+      const booking = await addBooking({
+        providerId: provider.id,
+        provider: { name: provider.name, specialtyLabel: provider.specialtyLabel, photo: provider.photo },
+        date,
+        time,
+        format,
+        forName,
+        reason: reason.trim(),
+        slotId,
+      });
+      router.push(`/bookings?confirmed=${booking.id}`);
+    } catch (caught) {
+      setError(bookingErrorMessage(caught));
+      setSubmitting(false);
+    }
   }
 
+  const label = paymentUnavailable
+    ? "Online payment coming soon"
+    : !consent
+      ? "Complete the form to continue"
+      : total === 0
+        ? "Confirm booking · Free"
+        : `Pay & confirm · ${feeLabel(total)}`;
   const action = (
     <button type="button" onClick={confirm} disabled={!ready} className={primaryButton}>
-      {consent ? `Pay & confirm · ${feeLabel(total)}` : "Complete the form to continue"}
+      {label}
     </button>
   );
 
@@ -158,14 +187,16 @@ export function CheckoutScreen({ provider, date, time }: { provider: Provider; d
           <Panel title="Payment">
             <ChoiceChips name="pay" value={pay} onChange={setPay} options={[{ value: "card", label: "Card" }, { value: "transfer", label: "Bank transfer" }, { value: "mobile_money", label: "Mobile money" }, { value: "wallet", label: "Wallet" }]} />
             <div className="mt-5">
-              <PriceRows rows={[{ label: "Consultation fee", value: feeLabel(fee) }, { label: "Service fee", value: feeLabel(SERVICE_FEE_KOBO) }, { label: "Taxes", value: "Included where applicable" }]} total={feeLabel(total)} />
+              <PriceRows rows={[{ label: "Consultation fee", value: feeLabel(fee) }, ...(serviceFee ? [{ label: "Service fee", value: feeLabel(serviceFee) }] : []), { label: "Taxes", value: "Included where applicable" }]} total={feeLabel(total)} />
             </div>
             <p className="mt-3 text-xs text-text-muted">Free cancellation up to 24 hours before. Refunds follow the provider&apos;s policy.</p>
             <p className={cn("mt-2 flex items-center gap-1.5 text-xs text-text-muted")}><LockIcon className="size-3.5" />Processed by a certified payment gateway.</p>
+            {error && <div className="mt-4"><Alert tone="danger">{error}</Alert></div>}
             <div className="mt-5 hidden lg:block">{action}</div>
           </Panel>
           <p className="rounded-2xl bg-red-50 px-4 py-3 text-xs text-red-800">Health Aid is not an emergency service. In an emergency, contact local emergency services or go to the nearest hospital.</p>
-          <Alert tone="warning" title="Preview">Payments and real bookings aren&apos;t connected yet. Confirming adds a sample booking to this session only.</Alert>
+          {!live && <Alert tone="warning" title="Preview">Payments and real bookings aren&apos;t connected yet. Confirming adds a sample booking to this session only.</Alert>}
+          {paymentUnavailable && <Alert tone="info" title="Paid visits open soon">Online payment isn&apos;t available yet, so this visit can&apos;t be booked here. Free visits can be booked now.</Alert>}
         </aside>
       </Body>
       <StickyAction mobileOnly>{action}</StickyAction>

@@ -25,10 +25,13 @@ export interface Provider {
   formats: ConsultFormat[];
   about: string;
   source: "sample" | "directory";
+  /** Live providers: the bookable service used for fee, formats and slots. */
+  serviceId?: string | null;
 }
 
 export interface DaySlots {
   /** Local calendar date in Africa/Lagos, YYYY-MM-DD. */
   date: string;
-  times: { time: string; available: boolean }[];
+  /** `slotId` is set for live slots; booking reserves that exact slot. */
+  times: { time: string; available: boolean; slotId?: string }[];
 }

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { cn, Logo } from "@health-aid/ui";
 import { useSession } from "@/features/auth";
+import { env } from "@/lib/env";
 import { InitialsAvatar } from "./avatar";
 import { ChevronRight, PlusIcon } from "./icons";
 import { immersivePrefixes, isActive, sidebarGroups, tabItems } from "./nav-items";
@@ -121,7 +122,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh bg-surface-muted">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <PreviewBanner />
+        {env.demoMode && <PreviewBanner />}
         <main id="main" className={cn("flex-1", !immersive && "pb-28 lg:pb-0")}>
           {children}
         </main>

@@ -43,6 +43,11 @@ export interface ServiceListing extends ServiceProfile {
   languages: string[];
   city: string;
   state: string;
+  /** Formats allowed by the service's specialty, when it is tied to one. */
+  allowed_modes?: ("video" | "audio" | "chat" | "in_person")[] | null;
+  /** Published verified reviews only (migration 0012). */
+  rating_count?: number;
+  rating_average?: number | null;
 }
 export interface SearchInput {
   q?: string;
@@ -54,6 +59,8 @@ export interface SearchInput {
   minPriceMinor?: number;
   maxPriceMinor?: number;
   available?: "true" | "false";
+  sort?: "name" | "rating";
+  minRating?: number;
   offset?: number;
 }
 export interface AppointmentSlot {

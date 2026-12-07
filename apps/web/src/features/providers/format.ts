@@ -9,6 +9,7 @@ export const formatLabels: Record<ConsultFormat, string> = {
 };
 
 export function feeLabel(kobo: number): string {
+  if (kobo === 0) return "Free";
   return formatNaira(kobo).replace(/\.00$/, "");
 }
 
