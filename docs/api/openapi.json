@@ -13,7 +13,8 @@
         "summary": "Process liveness (does not assert database readiness)",
         "tags": [
           "health"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/health/ready": {
@@ -28,7 +29,8 @@
         "summary": "Database connectivity readiness; not a full launch-readiness check",
         "tags": [
           "health"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/specialties": {
@@ -56,7 +58,8 @@
         },
         "tags": [
           "Specialties"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/specialties/admin/templates": {
@@ -70,6 +73,11 @@
         },
         "tags": [
           "Specialties"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -94,6 +102,11 @@
         },
         "tags": [
           "Specialties"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -127,6 +140,11 @@
         },
         "tags": [
           "Specialties"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -160,6 +178,11 @@
         },
         "tags": [
           "Specialties"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -188,7 +211,8 @@
         },
         "tags": [
           "Equipment"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/equipment/admin/products/{id}/review": {
@@ -221,6 +245,11 @@
         },
         "tags": [
           "Equipment"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -245,6 +274,11 @@
         },
         "tags": [
           "Equipment"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       },
       "get": {
@@ -271,6 +305,11 @@
         },
         "tags": [
           "Equipment"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -294,6 +333,11 @@
         },
         "tags": [
           "Equipment"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -327,6 +371,11 @@
         },
         "tags": [
           "Equipment"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -360,6 +409,11 @@
         },
         "tags": [
           "EquipmentPartner"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -401,6 +455,11 @@
         },
         "tags": [
           "EquipmentPartner"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -437,6 +496,11 @@
         },
         "tags": [
           "EquipmentPartner"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -468,6 +532,11 @@
         },
         "tags": [
           "EquipmentPartner"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -509,6 +578,11 @@
         },
         "tags": [
           "EquipmentPartner"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -535,11 +609,7 @@
             "description": ""
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": [
           "directory"
         ]
@@ -563,11 +633,7 @@
             "description": ""
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": [
           "directory"
         ]
@@ -796,11 +862,7 @@
             "description": ""
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": [
           "directory"
         ]
@@ -824,11 +886,7 @@
             "description": ""
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": [
           "directory"
         ]
@@ -1461,11 +1519,7 @@
             "description": ""
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": [
           "directory"
         ]
@@ -1489,11 +1543,7 @@
             "description": ""
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": [
           "directory"
         ]
@@ -1644,7 +1694,8 @@
         },
         "tags": [
           "auth"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/auth/email/verify-otp": {
@@ -1668,7 +1719,8 @@
         },
         "tags": [
           "auth"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/auth/refresh": {
@@ -1682,7 +1734,8 @@
         },
         "tags": [
           "auth"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/auth/logout": {
@@ -1696,6 +1749,11 @@
         },
         "tags": [
           "auth"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2026,6 +2084,11 @@
         },
         "tags": [
           "Notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2049,6 +2112,11 @@
         },
         "tags": [
           "Notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2063,6 +2131,11 @@
         },
         "tags": [
           "Notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       },
       "put": {
@@ -2085,6 +2158,11 @@
         },
         "tags": [
           "Notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2109,6 +2187,11 @@
         },
         "tags": [
           "Notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2132,6 +2215,11 @@
         },
         "tags": [
           "Notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2155,6 +2243,11 @@
         },
         "tags": [
           "Notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2183,6 +2276,11 @@
         },
         "tags": [
           "Notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2219,7 +2317,8 @@
         },
         "tags": [
           "Reviews"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/reviews/products/{id}": {
@@ -2255,7 +2354,8 @@
         },
         "tags": [
           "Reviews"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/reviews": {
@@ -2279,6 +2379,11 @@
         },
         "tags": [
           "Reviews"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2307,6 +2412,11 @@
         },
         "tags": [
           "Reviews"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2340,6 +2450,11 @@
         },
         "tags": [
           "Reviews"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2373,6 +2488,11 @@
         },
         "tags": [
           "Reviews"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2401,6 +2521,11 @@
         },
         "tags": [
           "Reviews"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2434,6 +2559,11 @@
         },
         "tags": [
           "Reviews"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2525,11 +2655,7 @@
             "description": ""
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": [
           "bookings"
         ]
@@ -2760,6 +2886,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       },
       "get": {
@@ -2786,6 +2917,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2819,6 +2955,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2852,6 +2993,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2888,6 +3034,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2912,6 +3063,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       },
       "get": {
@@ -2938,6 +3094,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -2974,6 +3135,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3002,7 +3168,8 @@
         },
         "tags": [
           "Scale"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/scale/memberships": {
@@ -3030,6 +3197,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3053,6 +3225,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3081,6 +3258,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3114,6 +3296,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3138,6 +3325,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3162,6 +3354,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3176,6 +3373,11 @@
         },
         "tags": [
           "Scale"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3190,6 +3392,11 @@
         },
         "tags": [
           "Ai"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3214,6 +3421,11 @@
         },
         "tags": [
           "Ai"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3238,6 +3450,11 @@
         },
         "tags": [
           "Ai"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3262,6 +3479,11 @@
         },
         "tags": [
           "Ai"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3286,6 +3508,11 @@
         },
         "tags": [
           "Ai"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3309,6 +3536,11 @@
         },
         "tags": [
           "Ai"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3333,6 +3565,11 @@
         },
         "tags": [
           "Ai"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3357,6 +3594,11 @@
         },
         "tags": [
           "Ai"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3371,6 +3613,11 @@
         },
         "tags": [
           "Ai"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3399,6 +3646,11 @@
         },
         "tags": [
           "Support"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       },
       "post": {
@@ -3421,6 +3673,11 @@
         },
         "tags": [
           "Support"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3457,6 +3714,11 @@
         },
         "tags": [
           "Support"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       },
       "post": {
@@ -3488,6 +3750,11 @@
         },
         "tags": [
           "Support"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3521,6 +3788,11 @@
         },
         "tags": [
           "Support"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3549,6 +3821,11 @@
         },
         "tags": [
           "SupportAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3585,6 +3862,11 @@
         },
         "tags": [
           "SupportAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       },
       "post": {
@@ -3616,6 +3898,11 @@
         },
         "tags": [
           "SupportAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3649,6 +3936,11 @@
         },
         "tags": [
           "SupportAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3673,6 +3965,11 @@
         },
         "tags": [
           "SupportAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3706,6 +4003,11 @@
         },
         "tags": [
           "SupportAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -3734,7 +4036,8 @@
         },
         "tags": [
           "Help"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/telehealth/intake-forms": {
@@ -4378,6 +4681,11 @@
         },
         "tags": [
           "Records"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4414,6 +4722,11 @@
         },
         "tags": [
           "Records"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4447,6 +4760,11 @@
         },
         "tags": [
           "Records"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4478,6 +4796,11 @@
         },
         "tags": [
           "Records"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       },
       "delete": {
@@ -4507,6 +4830,11 @@
         },
         "tags": [
           "Records"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4531,6 +4859,11 @@
         },
         "tags": [
           "Safeguards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4554,6 +4887,11 @@
         },
         "tags": [
           "Safeguards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4587,6 +4925,11 @@
         },
         "tags": [
           "Safeguards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       },
       "get": {
@@ -4608,6 +4951,11 @@
         },
         "tags": [
           "Safeguards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4649,6 +4997,11 @@
         },
         "tags": [
           "Safeguards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4673,6 +5026,11 @@
         },
         "tags": [
           "Payments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4696,6 +5054,11 @@
         },
         "tags": [
           "Payments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4719,6 +5082,11 @@
         },
         "tags": [
           "Payments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4742,7 +5110,8 @@
         },
         "tags": [
           "Payments"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/admin/finance/policies": {
@@ -4766,6 +5135,11 @@
         },
         "tags": [
           "Finance"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4789,6 +5163,11 @@
         },
         "tags": [
           "Finance"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4817,6 +5196,11 @@
         },
         "tags": [
           "Finance"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4850,6 +5234,11 @@
         },
         "tags": [
           "Finance"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4878,6 +5267,11 @@
         },
         "tags": [
           "Finance"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4911,6 +5305,11 @@
         },
         "tags": [
           "Finance"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4947,6 +5346,11 @@
         },
         "tags": [
           "PartnerSettlements"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -4975,7 +5379,8 @@
         },
         "tags": [
           "Pharmacy"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/pharmacy/orders": {
@@ -4999,6 +5404,11 @@
         },
         "tags": [
           "Pharmacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       },
       "get": {
@@ -5025,6 +5435,11 @@
         },
         "tags": [
           "Pharmacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5048,6 +5463,11 @@
         },
         "tags": [
           "Pharmacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5081,6 +5501,11 @@
         },
         "tags": [
           "Pharmacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5114,6 +5539,11 @@
         },
         "tags": [
           "Pharmacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5147,6 +5577,11 @@
         },
         "tags": [
           "PharmacyPartner"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5188,6 +5623,11 @@
         },
         "tags": [
           "PharmacyPartner"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5224,6 +5664,11 @@
         },
         "tags": [
           "PharmacyPartner"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5255,6 +5700,11 @@
         },
         "tags": [
           "PharmacyPartner"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5296,6 +5746,11 @@
         },
         "tags": [
           "PharmacyPartner"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5337,6 +5792,11 @@
         },
         "tags": [
           "PharmacyPartner"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5365,6 +5825,11 @@
         },
         "tags": [
           "Admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5398,6 +5863,11 @@
         },
         "tags": [
           "Admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5426,6 +5896,11 @@
         },
         "tags": [
           "Admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5454,7 +5929,8 @@
         },
         "tags": [
           "Diagnostics"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/diagnostics/admin/offerings": {
@@ -5478,6 +5954,11 @@
         },
         "tags": [
           "Diagnostics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5502,6 +5983,11 @@
         },
         "tags": [
           "Diagnostics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       },
       "get": {
@@ -5528,6 +6014,11 @@
         },
         "tags": [
           "Diagnostics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5556,6 +6047,11 @@
         },
         "tags": [
           "Diagnostics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5584,6 +6080,11 @@
         },
         "tags": [
           "Diagnostics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5607,6 +6108,11 @@
         },
         "tags": [
           "Diagnostics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5640,6 +6146,11 @@
         },
         "tags": [
           "Diagnostics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5673,6 +6184,11 @@
         },
         "tags": [
           "Diagnostics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5704,6 +6220,11 @@
         },
         "tags": [
           "Diagnostics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5737,6 +6258,11 @@
         },
         "tags": [
           "Diagnostics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5770,6 +6296,11 @@
         },
         "tags": [
           "Diagnostics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5811,6 +6342,11 @@
         },
         "tags": [
           "Diagnostics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5839,7 +6375,8 @@
         },
         "tags": [
           "Preventive"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/preventive/wellness": {
@@ -5867,7 +6404,8 @@
         },
         "tags": [
           "Preventive"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/preventive/records": {
@@ -5891,6 +6429,11 @@
         },
         "tags": [
           "Preventive"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       },
       "get": {
@@ -5917,6 +6460,11 @@
         },
         "tags": [
           "Preventive"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5945,6 +6493,11 @@
         },
         "tags": [
           "Wallet"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5969,6 +6522,11 @@
         },
         "tags": [
           "Wallet"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -5992,6 +6550,11 @@
         },
         "tags": [
           "Wallet"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6015,6 +6578,11 @@
         },
         "tags": [
           "Wallet"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6039,6 +6607,11 @@
         },
         "tags": [
           "Wallet"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6062,6 +6635,11 @@
         },
         "tags": [
           "Wallet"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6090,6 +6668,11 @@
         },
         "tags": [
           "WalletAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6114,6 +6697,11 @@
         },
         "tags": [
           "WalletAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6138,6 +6726,11 @@
         },
         "tags": [
           "WalletAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6161,6 +6754,11 @@
         },
         "tags": [
           "WalletAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6194,6 +6792,11 @@
         },
         "tags": [
           "WalletAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6218,6 +6821,11 @@
         },
         "tags": [
           "Logistics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6246,6 +6854,11 @@
         },
         "tags": [
           "Logistics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6269,6 +6882,11 @@
         },
         "tags": [
           "Logistics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6302,6 +6920,11 @@
         },
         "tags": [
           "Logistics"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6330,6 +6953,11 @@
         },
         "tags": [
           "LogisticsAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       },
       "put": {
@@ -6352,6 +6980,11 @@
         },
         "tags": [
           "LogisticsAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6385,6 +7018,11 @@
         },
         "tags": [
           "LogisticsAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6413,6 +7051,11 @@
         },
         "tags": [
           "LogisticsAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     },
@@ -6446,6 +7089,11 @@
         },
         "tags": [
           "LogisticsAdmin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
         ]
       }
     }

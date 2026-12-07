@@ -10,5 +10,13 @@ const app = await NestFactory.create(AppModule, { logger: false });
 try {
   app.setGlobalPrefix('v1');
   const config = new DocumentBuilder().setTitle('Health Aid API').setVersion('1').addBearerAuth().build();
-  await writeFile(new URL('../../../docs/api/openapi.json', import.meta.url), JSON.stringify(SwaggerModule.createDocument(app, config), null, 2) + '\n');
+  const document = SwaggerModule.createDocument(app, config);
+  // The global auth guard protects every route except @Public() ones; say so per operation,
+  // whether or not the controller carries @ApiBearerAuth().
+  for (const ops of Object.values(document.paths)) for (const op of Object.values(ops)) {
+    if (!op || typeof op !== 'object' || !op.responses) continue;
+    op.security = op['x-public'] ? [] : [{ bearer: [] }];
+    delete op['x-public'];
+  }
+  await writeFile(new URL('../../../docs/api/openapi.json', import.meta.url), JSON.stringify(document, null, 2) + '\n');
 } finally { await app.close(); }
