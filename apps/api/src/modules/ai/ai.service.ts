@@ -54,6 +54,37 @@ export class AiService {
       return r;
     });
   }
+  /** What the patient app needs to decide between live AI, an opt-in prompt and example answers. */
+  status(actor: string) {
+    return transaction(this.db, async (c) => {
+      const p = (
+        await c.query(
+          "SELECT enabled,model,consent_version FROM ai_policies ORDER BY created_at DESC,id DESC LIMIT 1",
+        )
+      ).rows[0];
+      const available = Boolean(
+        this.env.AI_PROVIDER === "nvidia" &&
+        this.env.AI_REAL_DATA_ENABLED === "true" &&
+        p?.enabled &&
+        p.model === this.env.NVIDIA_MODEL,
+      );
+      if (!available)
+        return { available: false, consentVersion: null, consented: false };
+      const consent = (
+        await c.query(
+          "SELECT version,active FROM ai_consents WHERE user_id=$1",
+          [actor],
+        )
+      ).rows[0];
+      return {
+        available: true,
+        consentVersion: p.consent_version as string,
+        consented: Boolean(
+          consent?.active && consent.version === p.consent_version,
+        ),
+      };
+    });
+  }
   consent(actor: string, d: AiConsentDto) {
     return transaction(this.db, async (c) => {
       if (d.active) {

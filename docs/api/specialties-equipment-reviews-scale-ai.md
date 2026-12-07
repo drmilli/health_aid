@@ -81,6 +81,7 @@ Every AI route returns `503` unless all of the following are true:
 Each user may make 20 requests an hour. Calls are audited without their content, and no prompt or answer is stored.
 
 - `POST /v1/ai/admin/policies` (`admin:operations:manage`): `{enabled,model,consentVersion,emergencyInstructions,evidenceReference}`.
+- `GET /v1/ai/status` (signed-in user): `{available, consentVersion, consented}`. The patient app uses it to choose between live AI, an opt-in prompt and its labelled example answers. `consentVersion` is `null` while the AI is unavailable.
 - `PUT /v1/ai/consent`: `{version,active}`. Opts the caller in or out.
 - `POST /v1/ai/search`: `{question}`. Returns up to five bookable services, chosen by the model from Health Aid's own catalogue.
 - `POST /v1/ai/guidance`: `{question,emergency}`. Returns up to three specialties, marked `notDiagnosis: true`, along with the emergency instructions.

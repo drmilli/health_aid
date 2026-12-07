@@ -792,6 +792,11 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
       async () => {
         await fail("/ai/support", "POST", { question: "How do I get help?" });
         assert.equal(aiCalls.length, 0);
+        assert.deepEqual(await ok("/ai/status", "GET"), {
+          available: false,
+          consentVersion: null,
+          consented: false,
+        });
         await ok(
           "/ai/admin/policies",
           "POST",
@@ -806,7 +811,13 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
         );
         await fail("/ai/support", "POST", { question: "Help" });
         assert.equal(aiCalls.length, 0);
+        assert.deepEqual(await ok("/ai/status", "GET"), {
+          available: true,
+          consentVersion: "ai-test-v1",
+          consented: false,
+        });
         await ok("/ai/consent", "PUT", { version: "ai-test-v1", active: true });
+        assert.equal((await ok("/ai/status", "GET")).consented, true);
         const article = await ok(
           "/admin/support/articles",
           "POST",
@@ -863,7 +874,10 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
           emergency: false,
         });
         assert.equal(guided.route, "emergency");
-        assert.equal(guided.instructions, "Synthetic approved emergency pathway.");
+        assert.equal(
+          guided.instructions,
+          "Synthetic approved emergency pathway.",
+        );
         const searched = await ok("/ai/search", "POST", {
           question: "my baby is not breathing properly",
         });
@@ -878,7 +892,8 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
         // Contact details never reach the model.
         aiOutput = { ids: [serviceId] };
         await ok("/ai/search", "POST", {
-          question: "General consultation, call me on +234 801 234 5678 or a@b.example",
+          question:
+            "General consultation, call me on +234 801 234 5678 or a@b.example",
         });
         const sent = aiCalls.at(-1).input.question;
         assert.equal(sent.includes("801"), false);
@@ -977,7 +992,8 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
           "INSERT INTO verified_reviews(patient_user_id,booking_id,service_id,rating,body,state) VALUES($1,$2,$3,4,'Synthetic',$4)",
           [actors.other.userId, booking, serviceId, "published"],
         );
-        const byName = (await ok("/directory/search?category=clinical", "GET")).items;
+        const byName = (await ok("/directory/search?category=clinical", "GET"))
+          .items;
         const rated = byName.find((x) => x.id === serviceId);
         assert.equal(rated.rating_count, 1);
         assert.equal(rated.rating_average, 4);
@@ -991,7 +1007,10 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
         const filtered = (
           await ok("/directory/search?category=clinical&minRating=4", "GET")
         ).items;
-        assert.deepEqual(filtered.map((x) => x.id), [serviceId]);
+        assert.deepEqual(
+          filtered.map((x) => x.id),
+          [serviceId],
+        );
         await fail("/directory/search?minRating=6", "GET");
         await fail("/directory/search?sort=price", "GET");
       },
@@ -1027,7 +1046,12 @@ test("AI safeguards: red flags, minimisation and full-catalogue shortlist", () =
   const cleaned = minimise(
     "Email me at someone@example.com or 08012345678, born 01/02/1990, see https://x.test/a",
   );
-  for (const leak of ["someone@example.com", "08012345678", "01/02/1990", "https://"])
+  for (const leak of [
+    "someone@example.com",
+    "08012345678",
+    "01/02/1990",
+    "https://",
+  ])
     assert.equal(cleaned.includes(leak), false, leak);
   // A match deep in a large catalogue is still found, and the shortlist stays bounded.
   const items = Array.from({ length: 300 }, (_, i) => ({
@@ -1043,7 +1067,13 @@ test("AI safeguards: red flags, minimisation and full-catalogue shortlist", () =
   );
   assert.equal(picked[0].id, 250);
   assert.ok(picked.length <= 40);
-  const spread = shortlist("zzz", items, (x) => x.name, (x) => x.specialty, 40);
+  const spread = shortlist(
+    "zzz",
+    items,
+    (x) => x.name,
+    (x) => x.specialty,
+    40,
+  );
   assert.equal(new Set(spread.map((x) => x.specialty)).size, spread.length);
 });
 

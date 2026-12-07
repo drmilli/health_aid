@@ -7,10 +7,48 @@ import { AlertIcon, ChevronLeft, PlusIcon, SendIcon, AssistantIcon } from "@/com
 import { useSession } from "@/features/auth";
 import { AiOrb } from "@/features/assistant/ai-orb";
 import { reply, starterPrompts, type AssistantReply } from "@/features/assistant/engine";
+import { ai, AiConsentNeededError, liveReply } from "@/features/assistant/live";
+import { env } from "@/lib/env";
 
-type Message = { id: number; role: "user"; text: string } | { id: number; role: "assistant"; reply: AssistantReply };
+type Message =
+  | { id: number; role: "user"; text: string }
+  | { id: number; role: "assistant"; reply: AssistantReply; live: boolean };
 
-function AssistantBubble({ data }: { data: AssistantReply }) {
+/**
+ * "preview": pre-written example answers in the browser (demo mode, or the AI isn't switched on).
+ * "consent": the AI is on but this patient hasn't opted in. "live": answers come from the AI API.
+ */
+type Mode = "checking" | "preview" | "consent" | "live";
+
+function ConsentCard({ version, onDone }: { version: string; onDone: () => void }) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
+  async function accept() {
+    setSaving(true);
+    setError(false);
+    try {
+      await ai.consent(version, true);
+      onDone();
+    } catch {
+      setError(true);
+      setSaving(false);
+    }
+  }
+  return (
+    <section aria-labelledby="ai-consent-title" className="mb-3 rounded-3xl bg-surface p-4 text-left text-sm ring-1 ring-border">
+      <h2 id="ai-consent-title" className="font-semibold text-text">Turn on AI help?</h2>
+      <p className="mt-1.5 leading-relaxed text-text-muted">
+        To suggest the right kind of care, your message is sent to our AI service with contact details removed. It isn&apos;t saved, and it never replaces a clinician. You can turn this off any time.
+      </p>
+      {error && <p className="mt-2 text-danger-600">That didn&apos;t work. Please try again.</p>}
+      <button type="button" onClick={() => void accept()} disabled={saving} className="mt-3 inline-flex h-10 items-center rounded-full bg-brand-900 px-4 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50">
+        {saving ? "Turning on…" : "Turn on AI help"}
+      </button>
+    </section>
+  );
+}
+
+function AssistantBubble({ data, live }: { data: AssistantReply; live: boolean }) {
   if (data.kind === "emergency") {
     return (
       <div role="alert" className="rounded-3xl rounded-tl-lg border border-danger-600/20 bg-danger-50 p-4 text-sm text-danger-600">
@@ -22,7 +60,7 @@ function AssistantBubble({ data }: { data: AssistantReply }) {
   return (
     <div className="rounded-3xl rounded-tl-lg bg-surface p-4 text-sm text-text ring-1 ring-border">
       <p className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-600">
-        <AssistantIcon className="size-3.5" /> Assistant preview · Not a diagnosis
+        <AssistantIcon className="size-3.5" /> {live ? "AI suggestion" : "Example answer"} · Not a diagnosis
       </p>
       <p className="mt-1.5 leading-relaxed">{data.text}</p>
       {"suggestions" in data && data.suggestions.length > 0 && (
@@ -59,6 +97,25 @@ export function AssistantScreen() {
   const [thinking, setThinking] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
+  const signedIn = session.status === "authenticated";
+  const [mode, setMode] = useState<Mode>(env.demoMode ? "preview" : "checking");
+  const [consentVersion, setConsentVersion] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (env.demoMode || !signedIn) return;
+    let cancelled = false;
+    ai.status().then(
+      (status) => {
+        if (cancelled) return;
+        setConsentVersion(status.consentVersion);
+        setMode(!status.available ? "preview" : status.consented ? "live" : "consent");
+      },
+      () => !cancelled && setMode("preview"),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -70,10 +127,22 @@ export function AssistantScreen() {
     setMessages((current) => [...current, { id: nextId.current++, role: "user", text: value }]);
     setDraft("");
     setThinking(true);
-    window.setTimeout(() => {
-      setMessages((current) => [...current, { id: nextId.current++, role: "assistant", reply: reply(value) }]);
+    const add = (answer: AssistantReply, live: boolean) => {
+      setMessages((current) => [...current, { id: nextId.current++, role: "assistant", reply: answer, live }]);
       setThinking(false);
-    }, 700);
+    };
+    if (mode !== "live") {
+      window.setTimeout(() => add(reply(value), false), 700);
+      return;
+    }
+    liveReply(value).then(
+      (answer) => add(answer, true),
+      (error) => {
+        if (error instanceof AiConsentNeededError) setMode("consent");
+        // Fall back to the example answer, clearly labelled, rather than leaving the question unanswered.
+        add(reply(value), false);
+      },
+    );
   }
 
   function onSubmit(event: FormEvent) {
@@ -124,7 +193,7 @@ export function AssistantScreen() {
                 <li key={message.id} className="flex items-start gap-2.5">
                   <AiOrb size="sm" className="mt-1" />
                   <div className="max-w-[85%]">
-                    <AssistantBubble data={message.reply} />
+                    <AssistantBubble data={message.reply} live={message.live} />
                   </div>
                 </li>
               ),
@@ -144,6 +213,7 @@ export function AssistantScreen() {
         )}
 
         <div className="sticky bottom-0 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2">
+          {mode === "consent" && consentVersion && <ConsentCard version={consentVersion} onDone={() => setMode("live")} />}
           {empty && (
             <ul className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 sm:flex-wrap sm:justify-center">
               {starterPrompts.map((prompt) => (
@@ -161,8 +231,17 @@ export function AssistantScreen() {
           )}
           <form onSubmit={onSubmit} className="rounded-[28px] bg-surface p-1.5 ring-1 ring-border">
             <div className="flex items-center justify-between px-3 pb-1.5 pt-1 text-[11px] text-text-muted">
-              <span>Preview: replies are pre-written examples</span>
-              <span>Nothing you type is sent or stored</span>
+              {mode === "live" ? (
+                <>
+                  <span>AI suggestions · contact details removed</span>
+                  <span>Nothing you type is stored</span>
+                </>
+              ) : (
+                <>
+                  <span>Example answers, written in advance</span>
+                  <span>Nothing you type is sent or stored</span>
+                </>
+              )}
             </div>
             <div className="flex items-end gap-2 rounded-[22px] bg-white p-2">
               <label htmlFor="assistant-input" className="sr-only">Message the assistant</label>

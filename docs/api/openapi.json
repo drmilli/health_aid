@@ -3179,6 +3179,20 @@
         ]
       }
     },
+    "/v1/ai/status": {
+      "get": {
+        "operationId": "AiController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Ai"
+        ]
+      }
+    },
     "/v1/ai/consent": {
       "put": {
         "operationId": "AiController_consent",
