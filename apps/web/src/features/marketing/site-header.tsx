@@ -35,7 +35,7 @@ export function SiteHeader({ variant = "solid" }: { variant?: "overlay" | "solid
           <Link
             href="/sign-in"
             className={cn(
-              "group inline-flex items-center gap-3 rounded-full py-1.5 pl-4 sm:pl-5 pr-1.5 text-sm font-medium shadow-sm transition",
+              "group inline-flex items-center gap-3 rounded-full py-1.5 pl-4 sm:pl-5 pr-1.5 text-sm font-medium transition",
               overlay ? "bg-white text-brand-900 hover:bg-brand-50" : "bg-brand-600 text-white hover:bg-brand-700",
             )}
           >
@@ -57,12 +57,12 @@ export function SiteHeader({ variant = "solid" }: { variant?: "overlay" | "solid
               aria-label="Menu"
               className={cn(
                 "grid size-10 cursor-pointer list-none place-items-center rounded-full [&::-webkit-details-marker]:hidden",
-                overlay ? "bg-white/15 text-white backdrop-blur" : "bg-surface-muted text-text",
+                overlay ? "bg-brand-900/70 text-white ring-1 ring-white/15" : "bg-surface-muted text-text",
               )}
             >
               <Menu className="size-5" />
             </summary>
-            <nav aria-label="Mobile" className="absolute right-0 top-12 w-56 rounded-2xl border border-border bg-surface p-2 shadow-xl">
+            <nav aria-label="Mobile" className="absolute right-0 top-12 w-56 rounded-2xl bg-surface p-2 shadow-lg ring-1 ring-border">
               <ul>
                 {nav.map((item) => (
                   <li key={item.href}>
