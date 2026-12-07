@@ -18,6 +18,10 @@ import { SupportService } from "../support/support.service";
 import { TelehealthService } from "../telehealth";
 import type { Identity } from "../auth/auth.types";
 import { AiPolicyDto, AiConsentDto } from "./ai.dto";
+import { hasRedFlag, minimise, shortlist } from "./ai-safety";
+
+/** Upper bound on catalogue rows read per request; the model still sees at most a shortlist. */
+const MAX_CANDIDATES = 2000;
 @Injectable()
 export class AiService {
   constructor(
@@ -112,6 +116,23 @@ export class AiService {
   private async recheck(owner: string) {
     return transaction(this.db, (c) => this.gate(c, owner));
   }
+  /** Reads every page of a 50-row listing, up to MAX_CANDIDATES rows. */
+  private async all<T>(page: (offset: number) => Promise<{ items: T[] }>) {
+    const rows: T[] = [];
+    for (let offset = 0; offset < MAX_CANDIDATES; offset += 50) {
+      const { items } = await page(offset);
+      rows.push(...items);
+      if (items.length < 50) break;
+    }
+    return rows;
+  }
+  private emergency(policy: { emergency_instructions: string }) {
+    return {
+      aiAssisted: false,
+      route: "emergency" as const,
+      instructions: policy.emergency_instructions,
+    };
+  }
   private parse(text: string) {
     try {
       return JSON.parse(text);
@@ -120,12 +141,24 @@ export class AiService {
     }
   }
   async supportAnswer(actor: string, question: string) {
-    await this.authorize(actor);
-    const articles = (await this.support.articles(0)).items.slice(0, 20);
+    const policy = await this.authorize(actor);
+    if (hasRedFlag(question))
+      return {
+        ...this.emergency(policy),
+        article: null,
+        requiresHumanSupport: true,
+      };
+    const articles = shortlist(
+      question,
+      await this.all((offset) => this.support.articles(offset)),
+      (x) => `${x.title} ${x.body}`,
+      (x) => x.id,
+      20,
+    );
     const raw = await this.model.generate(
       'Select one relevant approved FAQ. Return {"id": UUID or null}. Do not create answers.',
       {
-        question,
+        question: minimise(question),
         articles: articles.map((x) => ({ id: x.id, title: x.title })),
       },
     );
@@ -135,7 +168,9 @@ export class AiService {
       .safeParse(this.parse(raw));
     if (!result.success) throw new ServiceUnavailableException();
     await this.recheck(actor);
-    const current = (await this.support.articles(0)).items.find(
+    const current = (
+      await this.all((offset) => this.support.articles(offset))
+    ).find(
       (x) =>
         x.id === result.data.id &&
         articles.some((y) => y.id === x.id && y.version === x.version),
@@ -147,14 +182,21 @@ export class AiService {
     };
   }
   async search(actor: string, question: string) {
-    await this.authorize(actor);
-    const items = (
-      await this.directory.search({ offset: 0, category: "clinical" })
-    ).items.slice(0, 20);
+    const policy = await this.authorize(actor);
+    if (hasRedFlag(question)) return { ...this.emergency(policy), items: [] };
+    const catalogue = await this.all((offset) =>
+      this.directory.search({ offset, category: "clinical" }),
+    );
+    const items = shortlist(
+      question,
+      catalogue,
+      (x) => `${x.name} ${x.specialty} ${x.description ?? ""} ${x.city ?? ""}`,
+      (x) => String(x.specialty),
+    );
     const raw = await this.model.generate(
       'Select up to five relevant service IDs from the supplied catalogue. Return {"ids": [UUID]}. Only use listed IDs.',
       {
-        question,
+        question: minimise(question),
         services: items.map((x) => ({
           id: x.id,
           name: x.name,
@@ -182,19 +224,22 @@ export class AiService {
   }
   async guidance(actor: string, question: string, emergency: boolean) {
     const policy = await this.authorize(actor);
-    if (emergency)
-      return {
-        aiAssisted: false,
-        route: "emergency",
-        instructions: policy.emergency_instructions,
-        specialties: [],
-      };
-    const options = (await this.specialties.list(0)).items.filter(
-      (x) => x.category === "clinical",
-    );
+    // The client flag is honoured, but the server checks the text itself as well.
+    if (emergency || hasRedFlag(question))
+      return { ...this.emergency(policy), specialties: [] };
+    const options = (
+      await this.all((offset) => this.specialties.list(offset))
+    ).filter((x) => x.category === "clinical");
     const raw = await this.model.generate(
       'Select up to three specialties for navigation only, never diagnose. Return {"ids": [UUID]}. Use only supplied options; use [] if unsure.',
-      { question, options },
+      {
+        question: minimise(question),
+        options: options.map((x) => ({
+          id: x.id,
+          name: x.name,
+          scope: x.scope_description,
+        })),
+      },
     );
     const result = z
       .object({ ids: z.array(z.uuid()).max(3) })
@@ -206,9 +251,9 @@ export class AiService {
     )
       throw new ServiceUnavailableException();
     await this.recheck(actor);
-    const current = (await this.specialties.list(0)).items.filter((x) =>
-      result.data.ids.includes(x.id),
-    );
+    const current = (
+      await this.all((offset) => this.specialties.list(offset))
+    ).filter((x) => result.data.ids.includes(x.id));
     return {
       aiAssisted: true,
       notDiagnosis: true,

@@ -21,6 +21,11 @@ import { DatabaseService } from "../dist/database/database.service.js";
 import { ENVIRONMENT, parseEnvironment } from "../dist/config/environment.js";
 import { configureApplication } from "../dist/bootstrap.js";
 import { VIDEO } from "../dist/integrations/video/video.adapter.js";
+import {
+  hasRedFlag,
+  minimise,
+  shortlist,
+} from "../dist/modules/ai/ai-safety.js";
 test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => {
   let aiOutput = { text: "Synthetic evaluation" };
   const aiCalls = [];
@@ -44,6 +49,7 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
     "0009_operations_pharmacy.sql",
     "0010_care_wallet_logistics.sql",
     "0011_specialties_equipment_scale_ai.sql",
+    "0012_service_ratings.sql",
   ])
     await db.exec(
       await readFile(
@@ -851,6 +857,33 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
           "emergency",
         );
         assert.equal(aiCalls.length, before);
+        // The server spots emergencies itself, whatever the client flag says.
+        const guided = await ok("/ai/guidance", "POST", {
+          question: "I have crushing chest pain and my left arm is numb",
+          emergency: false,
+        });
+        assert.equal(guided.route, "emergency");
+        assert.equal(guided.instructions, "Synthetic approved emergency pathway.");
+        const searched = await ok("/ai/search", "POST", {
+          question: "my baby is not breathing properly",
+        });
+        assert.equal(searched.route, "emergency");
+        assert.deepEqual(searched.items, []);
+        const supported = await ok("/ai/support", "POST", {
+          question: "I want to kill myself",
+        });
+        assert.equal(supported.route, "emergency");
+        assert.equal(supported.requiresHumanSupport, true);
+        assert.equal(aiCalls.length, before);
+        // Contact details never reach the model.
+        aiOutput = { ids: [serviceId] };
+        await ok("/ai/search", "POST", {
+          question: "General consultation, call me on +234 801 234 5678 or a@b.example",
+        });
+        const sent = aiCalls.at(-1).input.question;
+        assert.equal(sent.includes("801"), false);
+        assert.equal(sent.includes("a@b.example"), false);
+        assert.match(sent, /General consultation/);
         aiOutput = { text: "Synthetic draft only." };
         const summary = await ok(
           `/ai/consultations/${consultation.id}/summary`,
@@ -920,10 +953,98 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
         );
       },
     );
+    await t.test(
+      "search returns published ratings and can sort by them",
+      async () => {
+        const unrated = randomUUID();
+        await db.query(
+          `INSERT INTO directory_services(id,provider_id,organization_id,name,description,preparation,mode,category,price_minor,currency,duration_minutes,hold_minutes,cancellation_notice_minutes,reschedule_notice_minutes,active) VALUES($1,$2,$3,'Another synthetic care','Synthetic scope','No preparation','telehealth','clinical',0,'NGN',30,30,0,0,true)`,
+          [unrated, provider, org],
+        );
+        const slot = (
+          await db.query(
+            "INSERT INTO appointment_slots(service_id,provider_id,starts_at,ends_at) VALUES($1,$2,now()-interval '2 days',now()-interval '2 days'+interval '30 minutes') RETURNING id",
+            [serviceId, provider],
+          )
+        ).rows[0].id;
+        const booking = (
+          await db.query(
+            "INSERT INTO bookings(patient_user_id,slot_id,idempotency_key,status,hold_expires_at,price_minor,currency,cancellation_notice_minutes,reschedule_notice_minutes) VALUES($1,$2,$3,'confirmed',now(),0,'NGN',0,0) RETURNING id",
+            [actors.other.userId, slot, randomUUID()],
+          )
+        ).rows[0].id;
+        await db.query(
+          "INSERT INTO verified_reviews(patient_user_id,booking_id,service_id,rating,body,state) VALUES($1,$2,$3,4,'Synthetic',$4)",
+          [actors.other.userId, booking, serviceId, "published"],
+        );
+        const byName = (await ok("/directory/search?category=clinical", "GET")).items;
+        const rated = byName.find((x) => x.id === serviceId);
+        assert.equal(rated.rating_count, 1);
+        assert.equal(rated.rating_average, 4);
+        assert.equal(byName.find((x) => x.id === unrated).rating_count, 0);
+        assert.equal(byName.find((x) => x.id === unrated).rating_average, null);
+        assert.equal(byName[0].id, unrated);
+        const byRating = (
+          await ok("/directory/search?category=clinical&sort=rating", "GET")
+        ).items;
+        assert.equal(byRating[0].id, serviceId);
+        const filtered = (
+          await ok("/directory/search?category=clinical&minRating=4", "GET")
+        ).items;
+        assert.deepEqual(filtered.map((x) => x.id), [serviceId]);
+        await fail("/directory/search?minRating=6", "GET");
+        await fail("/directory/search?sort=price", "GET");
+      },
+    );
   } finally {
     await app.close();
     await db.close();
   }
+});
+
+test("AI safeguards: red flags, minimisation and full-catalogue shortlist", () => {
+  for (const text of [
+    "I can't breathe",
+    "Chest pain since this morning",
+    "her face is drooping and she has slurred speech",
+    "he collapsed and is unresponsive",
+    "I took an overdose",
+    "I am pregnant and bleeding heavily",
+    "thinking about suicide",
+    "he is convulsing",
+    "feeling suicidal",
+    "I want to hurt myself",
+  ])
+    assert.equal(hasRedFlag(text), true, text);
+  for (const text of [
+    "Book a chest X-ray",
+    "itchy rash on my arm",
+    "children's doctor on Saturday",
+    "how do I reschedule?",
+    "breathing exercises for anxiety",
+  ])
+    assert.equal(hasRedFlag(text), false, text);
+  const cleaned = minimise(
+    "Email me at someone@example.com or 08012345678, born 01/02/1990, see https://x.test/a",
+  );
+  for (const leak of ["someone@example.com", "08012345678", "01/02/1990", "https://"])
+    assert.equal(cleaned.includes(leak), false, leak);
+  // A match deep in a large catalogue is still found, and the shortlist stays bounded.
+  const items = Array.from({ length: 300 }, (_, i) => ({
+    id: i,
+    name: i === 250 ? "Eye examination" : `General visit ${i}`,
+    specialty: i === 250 ? "Eyes" : `Group ${i % 30}`,
+  }));
+  const picked = shortlist(
+    "blurry vision, need an eye examination",
+    items,
+    (x) => `${x.name} ${x.specialty}`,
+    (x) => x.specialty,
+  );
+  assert.equal(picked[0].id, 250);
+  assert.ok(picked.length <= 40);
+  const spread = shortlist("zzz", items, (x) => x.name, (x) => x.specialty, 40);
+  assert.equal(new Set(spread.map((x) => x.specialty)).size, spread.length);
 });
 
 test("NVIDIA adapter pins the endpoint, bounds responses and never exposes provider errors", async () => {

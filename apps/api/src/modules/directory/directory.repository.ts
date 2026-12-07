@@ -456,9 +456,14 @@ export class DirectoryRepository {
       where.push(`EXISTS(SELECT 1 FROM appointment_slots sl JOIN provider_profiles pr ON pr.id=sl.provider_id JOIN partner_profiles pa ON pa.organization_id=bookable_services.organization_id
      WHERE sl.service_id=bookable_services.id AND sl.enabled AND sl.starts_at>now() AND sl.ends_at<=LEAST(pr.verification_expires_at,pr.licence_expires_on::timestamptz,pa.verification_expires_at)
      AND NOT EXISTS(SELECT 1 FROM bookings b WHERE b.slot_id=sl.id AND (b.status='confirmed' OR (b.status='held' AND b.hold_expires_at>now()))))`);
+    if (q.minRating !== undefined) add("rating_average>=?", q.minRating);
+    const order =
+      q.sort === "rating"
+        ? "rating_average DESC NULLS LAST,rating_count DESC,name,id"
+        : "name,id";
     values.push(q.offset);
     const result = await this.database.pool.query(
-      `SELECT * FROM bookable_services ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY name,id LIMIT 50 OFFSET $${values.length}`,
+      `SELECT * FROM bookable_services ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY ${order} LIMIT 50 OFFSET $${values.length}`,
       values,
     );
     return { items: result.rows, offset: q.offset, limit: 50 };
