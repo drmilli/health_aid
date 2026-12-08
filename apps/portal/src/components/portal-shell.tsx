@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { cn, Logo } from "@health-aid/ui";
 import * as Icons from "@health-aid/ui/icons";
+import { useStaffSession } from "@/features/auth/staff-session";
 import { BellIcon, LogoutIcon, SearchIcon } from "@health-aid/ui/icons";
 
 /** Icon names, so server layouts can describe nav items without passing functions. */
@@ -43,6 +44,7 @@ function WorkspaceCard({ workspace, org }: { workspace: string; org: string }) {
  */
 export function PortalShell({ workspace, root, org, items, children }: { workspace: string; root: string; org: string; items: PortalNavItem[]; children: ReactNode }) {
   const pathname = usePathname();
+  const { session, signOut } = useStaffSession();
   return (
     <div className="flex min-h-dvh bg-surface-muted">
       <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-border bg-surface lg:flex">
@@ -68,14 +70,14 @@ export function PortalShell({ workspace, root, org, items, children }: { workspa
           </ul>
         </nav>
         <div className="border-t border-border p-3">
-          <Link href="/sign-in" className="flex items-center gap-3 rounded-xl p-2 text-sm hover:bg-surface-muted">
+          <button type="button" onClick={() => void signOut()} className="flex w-full items-center gap-3 rounded-xl p-2 text-left text-sm hover:bg-surface-muted">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800" aria-hidden="true">{workspace.slice(0, 2).toUpperCase()}</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium text-text">Staff account</span>
+              <span className="block truncate font-medium text-text">{session.me?.email ?? "Staff account"}</span>
               <span className="block text-xs text-text-muted">Sign out</span>
             </span>
             <LogoutIcon className="size-4 shrink-0 text-text-muted" />
-          </Link>
+          </button>
         </div>
       </aside>
 

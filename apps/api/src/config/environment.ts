@@ -51,6 +51,13 @@ export const environmentSchema = z
       (value) => (typeof value === "string" ? value.replace(/\s+/g, "") || undefined : value),
       z.string().length(16).optional(),
     ),
+    /**
+     * Staff passkeys. WEBAUTHN_RP_ID is the domain passkeys belong to (e.g. "example.com"; the portal
+     * must be on it or a subdomain). WEBAUTHN_ORIGINS lists the portal origin(s) allowed to use them.
+     * Staff sign-in is unavailable until both are set.
+     */
+    WEBAUTHN_RP_ID: optionalSecret,
+    WEBAUTHN_ORIGINS: optionalSecret,
     /** Optional for Gmail: defaults to "Health Aid <GMAIL_USER>". */
     EMAIL_FROM: optionalSecret,
     DATA_PROCESSING_CONSENT_VERSION: optionalSecret,
@@ -237,6 +244,33 @@ export const environmentSchema = z
           message: "Use explicit HTTP origins; HTTPS in production",
         });
       }
+    }
+    if (env.WEBAUTHN_RP_ID || env.WEBAUTHN_ORIGINS) {
+      const rpId = env.WEBAUTHN_RP_ID ?? "";
+      const corsOrigins = env.CORS_ORIGINS.split(",").map((value) => value.trim());
+      const valid =
+        /^[a-z0-9.-]+$/.test(rpId) &&
+        !!env.WEBAUTHN_ORIGINS &&
+        env.WEBAUTHN_ORIGINS.split(",").every((origin) => {
+          try {
+            const url = new URL(origin.trim());
+            return (
+              url.origin === origin.trim() &&
+              corsOrigins.includes(url.origin) &&
+              (url.protocol === "https:" || (env.NODE_ENV !== "production" && url.hostname === "localhost")) &&
+              (url.hostname === rpId || url.hostname.endsWith(`.${rpId}`))
+            );
+          } catch {
+            return false;
+          }
+        });
+      if (!valid)
+        ctx.addIssue({
+          code: "custom",
+          path: ["WEBAUTHN_ORIGINS"],
+          message:
+            "Set WEBAUTHN_RP_ID and WEBAUTHN_ORIGINS together; each origin must be on CORS_ORIGINS, on the RP domain, and HTTPS (localhost allowed outside production)",
+        });
     }
     if (env.PAYMENT_RETURN_URL) {
       try {

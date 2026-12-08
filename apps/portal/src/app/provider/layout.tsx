@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { PortalShell, type PortalNavItem } from "@/components/portal-shell";
+import { StaffGate } from "@/features/auth/staff-gate";
 
 const items: PortalNavItem[] = [
   { href: "/provider", label: "Today", icon: "HomeIcon" },
   { href: "/provider/schedule", label: "Schedule", icon: "CalendarIcon" },
-  { href: "/provider/consult-room", label: "Consult room", icon: "VideoIcon" },
+  { href: "/provider/visits", label: "Online visits", icon: "VideoIcon" },
   { href: "/provider/patients", label: "Patients", icon: "UsersIcon" },
   { href: "/provider/prescriptions", label: "E-prescribing", icon: "PillIcon" },
   { href: "/provider/referrals", label: "Referrals", icon: "MapPinIcon" },
@@ -14,5 +15,9 @@ const items: PortalNavItem[] = [
 ];
 
 export default function ProviderLayout({ children }: { children: ReactNode }) {
-  return <PortalShell workspace="Provider" root="/provider" org="Your practice" items={items}>{children}</PortalShell>;
+  return (
+    <StaffGate role="provider">
+      <PortalShell workspace="Provider" root="/provider" org="Your practice" items={items}>{children}</PortalShell>
+    </StaffGate>
+  );
 }

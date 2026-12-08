@@ -42,23 +42,32 @@ function gmailTransport(user: string, password: string): Transporter {
 /** Who the email is from: EMAIL_FROM if set, otherwise the Gmail account itself. */
 export function senderAddress(env: Environment): string | undefined {
   if (env.EMAIL_FROM) return env.EMAIL_FROM;
-  return env.EMAIL_PROVIDER === "gmail" && env.GMAIL_USER ? `Health Aid <${env.GMAIL_USER}>` : undefined;
+  return env.EMAIL_PROVIDER === "gmail" && env.GMAIL_USER
+    ? `Health Aid <${env.GMAIL_USER}>`
+    : undefined;
 }
 
 /**
  * Sends one plain-text email with the configured provider and returns the provider's message id.
  * Throws a generic error on any failure; callers turn that into a 503 or a retry. Never logs.
  */
-export async function sendEmail(env: Environment, email: OutgoingEmail): Promise<string> {
+export async function sendEmail(
+  env: Environment,
+  email: OutgoingEmail,
+): Promise<string> {
   const from = senderAddress(env);
   if (!from) throw new Error("Email not configured");
   if (env.EMAIL_PROVIDER === "gmail") {
-    if (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD) throw new Error("Email not configured");
+    if (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD)
+      throw new Error("Email not configured");
     const domain = env.GMAIL_USER.split("@")[1] ?? "health-aid.invalid";
     // Gmail has no idempotency header; a Message-ID derived from the key lets mail clients
     // collapse an accidental duplicate.
     const messageId = `<${createHash("sha256").update(email.idempotencyKey).digest("hex").slice(0, 32)}@${domain}>`;
-    const info = await gmailTransport(env.GMAIL_USER, env.GMAIL_APP_PASSWORD).sendMail({
+    const info = await gmailTransport(
+      env.GMAIL_USER,
+      env.GMAIL_APP_PASSWORD,
+    ).sendMail({
       from,
       to: email.to,
       subject: email.subject,
@@ -77,12 +86,18 @@ export async function sendEmail(env: Environment, email: OutgoingEmail): Promise
         "Content-Type": "application/json",
         "Idempotency-Key": email.idempotencyKey,
       },
-      body: JSON.stringify({ from, to: [email.to], subject: email.subject, text: email.text }),
+      body: JSON.stringify({
+        from,
+        to: [email.to],
+        subject: email.subject,
+        text: email.text,
+      }),
       redirect: "error",
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) throw new Error("Rejected");
-    return z.object({ id: z.string().max(200) }).parse(await response.json()).id;
+    return z.object({ id: z.string().max(200) }).parse(await response.json())
+      .id;
   }
   throw new Error("Email not configured");
 }

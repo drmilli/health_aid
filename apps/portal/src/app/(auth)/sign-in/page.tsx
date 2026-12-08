@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { Logo } from "@health-aid/ui";
-import { CheckIcon, InfoIcon, ShieldCheck } from "@health-aid/ui/icons";
+import { CheckIcon } from "@health-aid/ui/icons";
+import { StaffSignIn } from "./staff-sign-in";
 
 export const metadata: Metadata = { title: "Staff sign in" };
 
@@ -10,8 +11,6 @@ const promises = [
   "Patient records open only with the patient's consent",
   "Every staff action is written to the audit log",
 ];
-
-const field = "h-11 w-full rounded-xl border border-border bg-surface px-3.5 text-sm text-text outline-none placeholder:text-text-muted/70 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-surface-muted";
 
 export default function StaffSignInPage() {
   return (
@@ -27,29 +26,7 @@ export default function StaffSignInPage() {
           <h1 className="text-[28px] font-semibold tracking-tight text-text">Sign in to your workspace</h1>
           <p className="mt-2 text-sm text-text-muted">For verified partners, clinicians and Health Aid staff. Patients sign in on the Health Aid app.</p>
 
-          <div className="mt-6 flex gap-2.5 rounded-xl bg-info-50 px-3.5 py-3 text-sm text-info-700">
-            <InfoIcon className="mt-0.5 size-4 shrink-0" />
-            <p><span className="font-medium">Not available yet.</span> Staff sign-in with multi-factor authentication is still being built.</p>
-          </div>
-
-          <form aria-describedby="signin-status" className="mt-6">
-            <fieldset disabled className="space-y-4">
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-text">Work email</span>
-                <input type="email" name="email" autoComplete="username" placeholder="you@organisation.com" className={field} />
-              </label>
-              <label className="block">
-                <span className="mb-1.5 flex items-center justify-between text-sm font-medium text-text">Password<span className="font-normal text-text-muted">Forgot password?</span></span>
-                <input type="password" name="password" autoComplete="current-password" placeholder="••••••••" className={field} />
-              </label>
-              <button type="submit" className="flex h-11 w-full items-center justify-center rounded-xl bg-brand-900 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">
-                Continue
-              </button>
-              <p id="signin-status" className="flex items-center justify-center gap-1.5 text-xs text-text-muted">
-                <ShieldCheck className="size-3.5" />You&apos;ll confirm with a one-time code on every sign-in.
-              </p>
-            </fieldset>
-          </form>
+          <StaffSignIn />
 
         </div>
 
