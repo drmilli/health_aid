@@ -1,21 +1,13 @@
 import { bookingsApi, catalogueApi, directoryApi, type PublicProvider, type ServiceListing } from "@health-aid/types";
 import { specialtyBySlug, specialtyFromApi } from "@/features/catalog/specialties";
 import { apiClient } from "@/lib/api";
-import { env } from "@/lib/env";
-import { sampleProviderRecords } from "./sample-data";
 import type { DaySlots, Provider } from "./types";
 
-// Demo mode reads synthetic sample data; otherwise the live directory, catalogue and slots.
+// Providers, fees and open slots come from the live directory, catalogue and bookings APIs.
 
 const directory = directoryApi(apiClient);
 const catalogue = catalogueApi(apiClient);
 const slots = bookingsApi(apiClient);
-
-export const sampleProviders: Provider[] = sampleProviderRecords.map((record) => ({
-  ...record,
-  specialtyLabel: specialtyBySlug(record.specialty)?.name ?? record.specialty,
-  source: "sample",
-}));
 
 /** Bookable services for one provider. Search finds them by name; results are then matched by ID. */
 async function servicesFor(item: PublicProvider): Promise<ServiceListing[]> {
@@ -85,12 +77,11 @@ function matches(provider: Provider, query: ProviderQuery): boolean {
 
 /** Throws ApiError when the live directory can't be reached. */
 export async function listProviders(query: ProviderQuery = {}): Promise<Provider[]> {
-  const all = env.demoMode ? sampleProviders : (await directory.providers()).items.map((item) => fromDirectory(item));
+  const all = (await directory.providers()).items.map((item) => fromDirectory(item));
   return all.filter((provider) => matches(provider, query));
 }
 
 export async function getProvider(id: string): Promise<Provider | null> {
-  if (env.demoMode) return sampleProviders.find((provider) => provider.id === id) ?? null;
   let item: PublicProvider;
   try {
     item = await directory.provider(id);
@@ -113,7 +104,6 @@ export function addDays(isoDate: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-const TIMES = ["09:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00", "17:00"];
 
 const lagosDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" });
 const lagosTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -137,16 +127,8 @@ export async function serviceSlots(serviceId: string, days = 14): Promise<DaySlo
   return [...byDate.values()];
 }
 
-/** Sample availability in demo mode; real open slots for live providers. */
-export async function getAvailability(provider: Provider, days = 7): Promise<DaySlots[]> {
-  if (provider.source !== "sample") {
-    if (!provider.serviceId) return [];
-    return serviceSlots(provider.serviceId).catch(() => []);
-  }
-  const seed = [...provider.id].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  const today = lagosToday();
-  return Array.from({ length: days }, (_, offset) => ({
-    date: addDays(today, offset),
-    times: TIMES.map((time, index) => ({ time, available: (seed + offset * 3 + index * 5) % 4 !== 0 })),
-  }));
+/** Open slots for the provider's bookable service. */
+export async function getAvailability(provider: Provider): Promise<DaySlots[]> {
+  if (!provider.serviceId) return [];
+  return serviceSlots(provider.serviceId).catch(() => []);
 }

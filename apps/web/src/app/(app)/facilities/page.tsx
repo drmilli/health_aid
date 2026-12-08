@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
+import { ComingSoonScreen } from "@/components/app/coming-soon-screen";
 import { BuildingIcon } from "@/components/app/icons";
-import { PreviewGate } from "@/features/commerce/preview-gate";
-import { FacilitiesScreen } from "./facilities-screen";
 
 export const metadata: Metadata = { title: "Facilities near you" };
 
+// Not connected to the API yet. Hidden from navigation until it is.
 export default function Page() {
-  return (
-    <PreviewGate title="Facilities" icon={BuildingIcon} description="Find verified hospitals, clinics, labs, imaging centres and pharmacies near you, in a list or on a map.">
-      <FacilitiesScreen />
-    </PreviewGate>
-  );
+  return <ComingSoonScreen title="Facilities" icon={BuildingIcon} description="Find verified hospitals, clinics, labs, imaging centres and pharmacies near you, in a list or on a map." />;
 }

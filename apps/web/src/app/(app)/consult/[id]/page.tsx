@@ -1,20 +1,10 @@
 import type { Metadata } from "next";
+import { ComingSoonScreen } from "@/components/app/coming-soon-screen";
 import { VideoIcon } from "@/components/app/icons";
-import { PreviewGate } from "@/features/commerce/preview-gate";
-import { ConsultRoom } from "./consult-room";
 
 export const metadata: Metadata = { title: "Consultation" };
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  return (
-    <PreviewGate
-      title="Consultation"
-      icon={VideoIcon}
-      backHref="/bookings"
-      description="The waiting room, device check and video, audio or chat consultation will open here once a video provider is selected."
-    >
-      <ConsultRoom id={id} />
-    </PreviewGate>
-  );
+// Not connected to the API yet. Hidden from navigation until it is.
+export default function Page() {
+  return <ComingSoonScreen title="Consultation" icon={VideoIcon} backHref="/bookings" description="The waiting room, device check and video, audio or chat consultation will open here once a video provider is selected." />;
 }

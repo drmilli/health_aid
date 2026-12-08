@@ -80,12 +80,6 @@ export interface Testimonial {
 /** Real, consented patient testimonials only. The section is hidden in production while empty. */
 export const testimonials: Testimonial[] = [];
 
-/** Development-only layout samples. Never rendered in production builds. */
-export const sampleTestimonials: Testimonial[] = [
-  { title: "Sample review", quote: "Placeholder text to preview the layout. Replace with a real, consented testimonial.", name: "Sample Patient", role: "Patient" },
-  { title: "Sample review", quote: "Placeholder text to preview the layout.", name: "Sample Caregiver", role: "Caregiver" },
-  { title: "Sample review", quote: "Placeholder text to preview the layout. Replace with a real, consented testimonial.", name: "Sample Patient", role: "Patient" },
-];
 
 export const services = {
   eyebrow: "Services",

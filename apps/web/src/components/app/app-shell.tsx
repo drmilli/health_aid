@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { cn, Logo } from "@health-aid/ui";
 import { useSession } from "@/features/auth";
-import { env } from "@/lib/env";
 import { InitialsAvatar } from "./avatar";
 import { ChevronRight, PlusIcon } from "./icons";
 import { immersivePrefixes, isActive, sidebarGroups, tabItems } from "./nav-items";
@@ -105,16 +104,6 @@ function BottomTabs() {
   );
 }
 
-/** Notice shown while screens run on synthetic sample data instead of real APIs. */
-function PreviewBanner() {
-  const { isDemo } = useSession();
-  return (
-    <p className="bg-warning-50 px-4 py-1.5 text-center text-[11px] font-medium text-warning-700">
-      {isDemo ? "Demo mode · " : ""}Preview: providers and bookings are sample data. Nothing is booked or charged.
-    </p>
-  );
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const immersive = immersivePrefixes.some((prefix) => (prefix.endsWith("/") ? pathname.startsWith(prefix) : isActive(pathname, prefix)));
@@ -122,7 +111,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh bg-surface-muted">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        {env.demoMode && <PreviewBanner />}
         <main id="main" className={cn("flex-1", !immersive && "pb-28 lg:pb-0")}>
           {children}
         </main>

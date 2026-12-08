@@ -8,9 +8,4 @@ if (!configured && process.env.NODE_ENV === "production") {
 
 export const env = {
   apiBaseUrl: configured || fallback,
-  /**
-   * Shows the workspaces with synthetic sample data so they can be explored before staff
-   * sign-in (MFA) and the partner/provider/admin APIs exist. Must stay off for real deployments.
-   */
-  demoMode: process.env.NEXT_PUBLIC_DEMO_MODE === "true",
 } as const;

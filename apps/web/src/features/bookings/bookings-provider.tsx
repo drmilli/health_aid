@@ -4,10 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { bookingsApi, catalogueApi, isApiError, paymentsApi, walletApi, type BookingDetail, type ServiceListing } from "@health-aid/types";
 import { useSession } from "@/features/auth";
 import { specialtyFromApi } from "@/features/catalog/specialties";
-import { addDays, lagosToday, sampleProviders } from "@/features/providers/api";
 import type { ConsultFormat } from "@/features/providers/types";
 import { apiClient } from "@/lib/api";
-import { env } from "@/lib/env";
 
 export interface BookingProvider {
   name: string;
@@ -60,9 +58,9 @@ export class WalletBalanceError extends Error {}
 
 interface BookingsContextValue {
   bookings: Booking[];
-  /** Live mode: true until the first load finishes. */
+  /** True until the first load finishes. */
   loading: boolean;
-  /** Live mode: the last load failed. */
+  /** The last load failed. */
   loadFailed: boolean;
   reload: () => Promise<void>;
   addBooking: (booking: NewBooking, pay?: PayMethod) => Promise<BookingResult>;
@@ -77,21 +75,6 @@ const bookingsClient = bookingsApi(apiClient);
 const catalogue = catalogueApi(apiClient);
 const payments = paymentsApi(apiClient);
 const wallet = walletApi(apiClient);
-
-function sampleProvider(providerId: string): BookingProvider {
-  const provider = sampleProviders.find((item) => item.id === providerId);
-  return { name: provider?.name ?? "Clinician", specialtyLabel: provider?.specialtyLabel ?? "Consultation", photo: provider?.photo ?? null };
-}
-
-/** Synthetic starter bookings so the demo has something to show. */
-function sampleBookings(): Booking[] {
-  if (!env.demoMode) return [];
-  const today = lagosToday();
-  return [
-    { id: "sample-1", providerId: "p1", provider: sampleProvider("p1"), date: addDays(today, 2), time: "10:00", format: "video", status: "upcoming" },
-    { id: "sample-2", providerId: "p4", provider: sampleProvider("p4"), date: addDays(today, -12), time: "15:00", format: "chat", status: "completed" },
-  ];
-}
 
 const lagosDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" });
 const lagosTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -141,24 +124,21 @@ async function loadLive(): Promise<Booking[]> {
 }
 
 /**
- * Consultation bookings. Demo mode keeps synthetic bookings in memory for the session.
- * Otherwise bookings come from the bookings API. A slot is held first. Free visits are then
+ * Consultation bookings, from the bookings API. A slot is held first. Free visits are then
  * confirmed; paid visits are paid from the wallet (confirmed at once) or on the hosted payment
  * page, where the server confirms the booking only after verifying the payment with the provider.
  */
 export function BookingsProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
-  const live = !env.demoMode;
   const signedIn = session.status === "authenticated";
-  const [stored, setBookings] = useState<Booking[]>(sampleBookings);
+  const [stored, setBookings] = useState<Booking[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  // Live bookings belong to the signed-in patient; nothing shows while signed out.
-  const bookings = useMemo(() => (live && !signedIn ? [] : stored), [live, signedIn, stored]);
-  const loading = live && (session.status === "loading" || (signedIn && !loaded));
+  // Bookings belong to the signed-in patient; nothing shows while signed out.
+  const bookings = useMemo(() => (signedIn ? stored : []), [signedIn, stored]);
+  const loading = session.status === "loading" || (signedIn && !loaded);
 
   const reload = useCallback(async () => {
-    if (!live) return;
     try {
       setBookings(await loadLive());
       setLoadFailed(false);
@@ -167,10 +147,10 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoaded(true);
     }
-  }, [live]);
+  }, []);
 
   useEffect(() => {
-    if (!live || !signedIn) return;
+    if (!signedIn) return;
     let cancelled = false;
     loadLive().then(
       (rows) => {
@@ -188,16 +168,11 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [live, signedIn]);
+  }, [signedIn]);
 
   const addBooking = useCallback(
     async (input: NewBooking, pay: PayMethod = "paystack"): Promise<BookingResult> => {
       const { providerId, provider, date, time, format, forName, reason } = input;
-      if (!live) {
-        const booking: Booking = { providerId, provider, date, time, format, forName, reason, id: crypto.randomUUID(), status: "upcoming" };
-        setBookings((current) => [booking, ...current]);
-        return { booking };
-      }
       if (!input.slotId) throw new Error("A slot is required");
       const held = await bookingsClient.hold(input.slotId, crypto.randomUUID());
       const booking = (version: number, awaitingPayment = false): Booking => ({
@@ -238,15 +213,11 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
         throw error;
       }
     },
-    [live, reload],
+    [reload],
   );
 
   const cancelBooking = useCallback(
     async (id: string) => {
-      if (!live) {
-        setBookings((current) => current.map((item) => (item.id === id ? { ...item, status: "cancelled" } : item)));
-        return;
-      }
       const booking = bookings.find((item) => item.id === id);
       if (!booking?.live) throw new Error("Unknown booking");
       try {
@@ -255,15 +226,11 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
         await reload();
       }
     },
-    [live, bookings, reload],
+    [bookings, reload],
   );
 
   const reschedule = useCallback(
     async (id: string, date: string, time: string, slotId?: string) => {
-      if (!live) {
-        setBookings((current) => current.map((item) => (item.id === id ? { ...item, date, time } : item)));
-        return;
-      }
       const booking = bookings.find((item) => item.id === id);
       if (!booking?.live || !slotId) throw new Error("Unknown booking or slot");
       try {
@@ -272,7 +239,7 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
         await reload();
       }
     },
-    [live, bookings, reload],
+    [bookings, reload],
   );
 
   const markReviewed = useCallback((id: string) => {

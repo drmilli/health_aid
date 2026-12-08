@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
 import { InitialsAvatar } from "@/components/app/avatar";
 import { BellIcon, BookIcon, ChevronRight, GlobeIcon, HelpIcon, LockIcon, LogoutIcon, PackageIcon, ReceiptIcon, UserIcon, UsersIcon } from "@/components/app/icons";
+import { isAvailable } from "@/components/app/nav-items";
 import { ScreenHeader } from "@/components/app/screen-header";
 import { useSession } from "@/features/auth";
 
 type Row = { href: string; label: string; detail?: string; icon: ComponentType<SVGProps<SVGSVGElement>> };
 
-const groups: { title: string; rows: Row[] }[] = [
+const allGroups: { title: string; rows: Row[] }[] = [
   {
     title: "Account",
     rows: [
@@ -37,8 +38,10 @@ const groups: { title: string; rows: Row[] }[] = [
   },
 ];
 
+const groups = allGroups.map((group) => ({ ...group, rows: group.rows.filter((row) => isAvailable(row.href)) }));
+
 export function ProfileScreen() {
-  const { session, signOut, isDemo } = useSession();
+  const { session, signOut } = useSession();
   const router = useRouter();
   if (session.status !== "authenticated") return null;
   const { user } = session;
@@ -60,7 +63,6 @@ export function ProfileScreen() {
             <div className="min-w-0">
               <p className="truncate text-xl font-semibold">{name}</p>
               <p className="truncate text-sm text-white/80">{user.email}</p>
-              {isDemo && <p className="mt-1 inline-block rounded-full bg-white/20 px-2 py-0.5 text-[11px]">Demo account</p>}
             </div>
           </div>
           {profile && (

@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
-import { DemoGate, PageHeader, SampleNote } from "@/components/kit";
-import { AuditScreen } from "./audit-screen";
+import { PlaceholderPage } from "@health-aid/ui";
 
 export const metadata: Metadata = { title: "Audit logs" };
 
+// Not connected to the API yet: needs staff sign-in and this workspace's API module.
 export default function Page() {
-  return (
-    <DemoGate title="Audit logs" description="Audit trail." todo="Append-only audit log viewer.">
-      <PageHeader title="Audit logs" description="Append-only record of staff and clinician actions, including every access to patient data." />
-      <AuditScreen />
-      <SampleNote />
-    </DemoGate>
-  );
+  return <PlaceholderPage title="Audit logs" description="Audit trail." todo="Append-only audit log viewer." />;
 }

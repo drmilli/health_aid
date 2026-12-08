@@ -19,7 +19,7 @@ import {
 } from "@/components/app/icons";
 import type { Booking } from "@/features/bookings/bookings-provider";
 import { dayParts, formatLabels, timeLabel } from "@/features/providers/format";
-import { env } from "@/lib/env";
+import { isAvailable } from "@/components/app/nav-items";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement> & { className?: string }>;
 
@@ -95,26 +95,22 @@ export function NextAppointment({ bookings }: { bookings: Booking[] }) {
         <div><dt className="text-[11px] text-white/50">Format</dt><dd className="mt-0.5 text-sm font-medium">{formatLabels[next.format]}</dd></div>
       </dl>
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <Link href="/bookings" className="inline-flex h-11 items-center justify-center rounded-full text-sm font-medium text-white ring-1 ring-white/25 hover:bg-white/10">
-          Manage
-        </Link>
-        <Link href={`/consult/${next.id}`} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-brand-900 hover:bg-brand-50">
-          <VideoIcon className="size-4" />Join
-        </Link>
-      </div>
+      {/* Joining video visits in the app arrives with the telehealth screens. */}
+      <Link href="/bookings" className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-white text-sm font-semibold text-brand-900 hover:bg-brand-50">
+        Manage booking
+      </Link>
     </section>
   );
 }
 
 /* ------------------------------------------------------------ care routes */
 
-type PhotoRoute = { href: string; title: string; sub: string; image: string; position?: string; preview?: boolean };
+type PhotoRoute = { href: string; title: string; sub: string; image: string; position?: string };
 
 const photoRoutes: PhotoRoute[] = [
   { href: "/search", title: "Talk to a doctor", sub: "Video, voice or chat", image: "/images/landing/service-telehealth.jpg", position: "object-[50%_60%]" },
-  { href: "/labs", title: "Lab tests", sub: "Home or lab", image: "/images/landing/service-diagnostics.jpg", position: "object-[50%_25%]", preview: true },
-  { href: "/facilities", title: "Clinics & hospitals", sub: "Verified, near you", image: "/images/landing/values-care.jpg", preview: true },
+  { href: "/labs", title: "Lab tests", sub: "Home or lab", image: "/images/landing/service-diagnostics.jpg", position: "object-[50%_25%]" },
+  { href: "/facilities", title: "Clinics & hospitals", sub: "Verified, near you", image: "/images/landing/values-care.jpg" },
 ];
 
 function PhotoCard({ route, large }: { route: PhotoRoute; large?: boolean }) {
@@ -142,9 +138,10 @@ function PhotoCard({ route, large }: { route: PhotoRoute; large?: boolean }) {
 }
 
 export function CareRoutes() {
-  const routes = photoRoutes.filter((route) => env.demoMode || !route.preview);
+  const routes = photoRoutes.filter((route) => isAvailable(route.href));
   const [first, ...rest] = routes;
-  if (!first) return null;
+  // A lone card would only repeat the "Book a consultation" button above.
+  if (!first || rest.length === 0) return null;
   return (
     <section aria-labelledby="care-heading">
       <SectionHeading id="care-heading" title="Get care" />
@@ -156,23 +153,23 @@ export function CareRoutes() {
   );
 }
 
-type ListRoute = { href: string; title: string; sub: string; icon: Icon; preview?: boolean };
+type ListRoute = { href: string; title: string; sub: string; icon: Icon };
 
 const listRoutes: ListRoute[] = [
-  { href: "/consult/now", title: "See a doctor now", sub: "Join the next available queue", icon: VideoIcon, preview: true },
-  { href: "/pharmacy", title: "Pharmacy", sub: "Medicines delivered or for pickup", icon: PillIcon, preview: true },
-  { href: "/wellness", title: "Preventive & wellness", sub: "Screenings, vaccines, physio", icon: HeartIcon, preview: true },
-  { href: "/shop", title: "Equipment", sub: "Monitors, mobility, supplies", icon: CartIcon, preview: true },
+  { href: "/consult/now", title: "See a doctor now", sub: "Join the next available queue", icon: VideoIcon },
+  { href: "/pharmacy", title: "Pharmacy", sub: "Medicines delivered or for pickup", icon: PillIcon },
+  { href: "/wellness", title: "Preventive & wellness", sub: "Screenings, vaccines, physio", icon: HeartIcon },
+  { href: "/shop", title: "Equipment", sub: "Monitors, mobility, supplies", icon: CartIcon },
   { href: "/private-care", title: "Private care", sub: "Sexual and mental health, discreetly", icon: EyeOffIcon },
-  { href: "/facilities", title: "Find a facility", sub: "Hospitals, labs and pharmacies", icon: BuildingIcon, preview: true },
+  { href: "/facilities", title: "Find a facility", sub: "Hospitals, labs and pharmacies", icon: BuildingIcon },
 ];
 
 export function MoreServices() {
-  const routes = listRoutes.filter((route) => env.demoMode || !route.preview);
+  const routes = listRoutes.filter((route) => isAvailable(route.href));
   return (
     <section aria-labelledby="more-heading">
       <SectionHeading id="more-heading" title="More services" />
-      <ul className="overflow-hidden rounded-3xl bg-surface ring-1 ring-border sm:grid sm:grid-cols-2 sm:gap-px sm:bg-border">
+      <ul className={cn("overflow-hidden rounded-3xl bg-surface ring-1 ring-border", routes.length > 1 && "sm:grid sm:grid-cols-2 sm:gap-px sm:bg-border")}>
         {routes.map(({ href, title, sub, icon: RouteIcon }, index) => (
           <li key={href} className={cn("bg-surface", index > 0 && "border-t border-border sm:border-0")}>
             <Link href={href} className="flex items-center gap-3.5 px-4 py-3.5 hover:bg-surface-muted">
@@ -223,7 +220,7 @@ export function ScheduleList({ bookings }: { bookings: Booking[] }) {
     const day = dayParts(booking.date);
     return (
       <li key={booking.id}>
-        <Link href={booking.status === "completed" ? `/consult/${booking.id}/summary` : "/bookings"} className="flex items-center gap-3.5 px-4 py-3 hover:bg-surface-muted">
+        <Link href="/bookings" className="flex items-center gap-3.5 px-4 py-3 hover:bg-surface-muted">
           <span className={cn("w-11 shrink-0 text-center", muted && "opacity-60")}>
             <span className="block text-[11px] font-medium uppercase tracking-wide text-text-muted">{day.weekday}</span>
             <span className="block text-lg font-semibold leading-tight text-text">{day.day}</span>
@@ -311,7 +308,7 @@ export function SetupCard({ profile, bookings }: { profile: UserProfile | null; 
     { label: "Verify your phone number", done: Boolean(profile?.phoneVerified), href: "/settings/personal" },
     { label: "Book your first consultation", done: bookings.length > 0, href: "/search" },
     { label: "Add a family member", done: false, href: "/family" },
-  ];
+  ].filter((step) => isAvailable(step.href));
   const doneCount = steps.filter((step) => step.done).length;
   if (doneCount === steps.length) return null;
 

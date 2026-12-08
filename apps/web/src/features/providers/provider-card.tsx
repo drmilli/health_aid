@@ -11,7 +11,7 @@ export function RatingBadge({ rating, className }: { rating: number; className?:
     <span className={cn("inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-xs font-medium text-text shadow-sm", className)}>
       <StarIcon className="size-3.5 text-amber-400" />
       {rating.toFixed(1)}
-      <span className="sr-only"> out of 5 (sample)</span>
+      <span className="sr-only"> out of 5</span>
     </span>
   );
 }

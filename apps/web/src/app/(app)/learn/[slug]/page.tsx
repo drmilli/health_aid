@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Body, Screen } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
-import { articleBySlug } from "@/features/commerce/catalog";
+import { articleBySlug } from "@/features/learn/articles";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

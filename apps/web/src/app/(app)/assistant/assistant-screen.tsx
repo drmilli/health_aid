@@ -8,14 +8,13 @@ import { useSession } from "@/features/auth";
 import { AiOrb } from "@/features/assistant/ai-orb";
 import { reply, starterPrompts, type AssistantReply } from "@/features/assistant/engine";
 import { ai, AiConsentNeededError, liveReply } from "@/features/assistant/live";
-import { env } from "@/lib/env";
 
 type Message =
   | { id: number; role: "user"; text: string }
   | { id: number; role: "assistant"; reply: AssistantReply; live: boolean };
 
 /**
- * "preview": pre-written example answers in the browser (demo mode, or the AI isn't switched on).
+ * "preview": pre-written example answers in the browser, used while the AI isn't switched on.
  * "consent": the AI is on but this patient hasn't opted in. "live": answers come from the AI API.
  */
 type Mode = "checking" | "preview" | "consent" | "live";
@@ -98,11 +97,11 @@ export function AssistantScreen() {
   const endRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
   const signedIn = session.status === "authenticated";
-  const [mode, setMode] = useState<Mode>(env.demoMode ? "preview" : "checking");
+  const [mode, setMode] = useState<Mode>("checking");
   const [consentVersion, setConsentVersion] = useState<string | null>(null);
 
   useEffect(() => {
-    if (env.demoMode || !signedIn) return;
+    if (!signedIn) return;
     let cancelled = false;
     ai.status().then(
       (status) => {

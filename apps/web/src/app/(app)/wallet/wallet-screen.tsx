@@ -7,13 +7,12 @@ import { DownloadIcon, FileIcon, PlusIcon, RefreshIcon, WalletIcon, XIcon } from
 import { Badge, Body, ChoiceChips, Panel, Screen, Segmented, secondaryButton, smallPrimary } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
 import { useSession } from "@/features/auth";
-import { useStore, type WalletTxn } from "@/features/commerce/store-provider";
 import { dayParts, moneyLabel } from "@/features/providers/format";
 import { apiClient } from "@/lib/api";
-import { env } from "@/lib/env";
 import { walletErrorMessage } from "./wallet-errors";
 
 type Filter = "all" | "refund" | "payment" | "topup";
+interface WalletTxn { id: string; date: string; label: string; amountKobo: number; kind: "topup" | "payment" | "refund" | "credit"; status: "completed" | "pending" }
 const kindTone = { topup: "brand", payment: "muted", refund: "success", credit: "violet" } as const;
 const kindName = { topup: "Top-up", payment: "Payment", refund: "Refund", credit: "Credit" } as const;
 const amounts = [500000, 1000000, 2000000, 5000000];
@@ -38,7 +37,7 @@ function fromEntry(entry: WalletEntry): WalletTxn {
   };
 }
 
-function Receipt({ txn, sample, onClose }: { txn: WalletTxn; sample: boolean; onClose: () => void }) {
+function Receipt({ txn, onClose }: { txn: WalletTxn; onClose: () => void }) {
   return (
     <div role="dialog" aria-modal="true" aria-label="Receipt" className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-0 sm:place-items-center sm:p-4" onClick={onClose}>
       <div className="w-full max-w-md rounded-t-3xl bg-surface p-6 sm:rounded-3xl" onClick={(event) => event.stopPropagation()}>
@@ -52,7 +51,7 @@ function Receipt({ txn, sample, onClose }: { txn: WalletTxn; sample: boolean; on
           <div className="flex justify-between"><dt className="text-text-muted">Status</dt><dd className="capitalize">{txn.status}</dd></div>
         </dl>
         <p className="mt-4 rounded-2xl bg-amber-50 p-3 text-xs text-amber-800">
-          {sample ? "Sample receipt. Real receipts and invoices are issued by the payments module." : "Payment confirmation, not a tax invoice. PDF receipts are coming soon."}
+          Payment confirmation, not a tax invoice. PDF receipts are coming soon.
         </p>
         <button type="button" disabled className={`${secondaryButton} mt-4 w-full opacity-60`}><DownloadIcon className="size-4" />Download PDF</button>
       </div>
@@ -63,17 +62,14 @@ function Receipt({ txn, sample, onClose }: { txn: WalletTxn; sample: boolean; on
 interface WalletViewProps {
   txns: WalletTxn[];
   balance: number;
-  /** Demo only: pending refunds shown in the sample data. */
-  pending: number;
   frozen: boolean;
-  sample: boolean;
   receipt: string | null;
   onTopUp: (amountKobo: number) => Promise<void>;
   onRefresh?: () => void;
   topUpError?: string;
 }
 
-function WalletView({ txns, balance, pending, frozen, sample, receipt, onTopUp, onRefresh, topUpError }: WalletViewProps) {
+function WalletView({ txns, balance, frozen, receipt, onTopUp, onRefresh, topUpError }: WalletViewProps) {
   const [filter, setFilter] = useState<Filter>("all");
   const [topping, setTopping] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -102,15 +98,14 @@ function WalletView({ txns, balance, pending, frozen, sample, receipt, onTopUp, 
           <div className="relative overflow-hidden rounded-3xl bg-brand-900 p-6 text-white">
             <p className="flex items-center gap-2 text-sm text-white/80"><WalletIcon className="size-4" />Health Aid wallet</p>
             <p className="mt-3 text-4xl font-semibold">{moneyLabel(Math.max(balance, 0))}</p>
-            <p className="mt-1 text-sm text-white/70">Available balance{pending ? ` · ${moneyLabel(pending)} refund pending` : ""}</p>
+            <p className="mt-1 text-sm text-white/70">Available balance</p>
             <div className="relative mt-6 flex flex-wrap gap-2">
               <button type="button" disabled={frozen} onClick={() => setTopping((value) => !value)} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-brand-800 disabled:opacity-60"><PlusIcon className="size-4" />Top up</button>
               <button type="button" disabled className="inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-2.5 text-sm font-semibold opacity-70"><DownloadIcon className="size-4" />Statement</button>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4">
             <Panel><p className="text-xs text-text-muted">Promotional credits</p><p className="mt-1 text-xl font-semibold text-violet-700">{moneyLabel(credits)}</p><p className="mt-1 text-[11px] text-text-muted">Included in your balance</p></Panel>
-            <Panel><p className="text-xs text-text-muted">Refunds pending</p><p className="mt-1 text-xl font-semibold text-success-700">{moneyLabel(pending)}</p><p className="mt-1 text-[11px] text-text-muted">Per partner refund policy</p></Panel>
           </div>
         </div>
 
@@ -118,11 +113,11 @@ function WalletView({ txns, balance, pending, frozen, sample, receipt, onTopUp, 
           <Panel title="Top up your wallet">
             <ChoiceChips name="amount" value={amount} onChange={setAmount} options={amounts.map((value) => ({ value: String(value), label: moneyLabel(value) }))} />
             <p className="mt-3 text-xs text-text-muted">
-              {sample ? "Pay by card, bank transfer or mobile money. Wallet top-ups may need identity verification." : "You'll pay by card, bank transfer or USSD on a secure Paystack page, then come back here."}
+              You&apos;ll pay by card, bank transfer or USSD on a secure Paystack page, then come back here.
             </p>
             {topUpError && <div className="mt-3"><Alert tone="danger">{topUpError}</Alert></div>}
             <button type="button" disabled={busy} onClick={() => void topUp()} className={`${smallPrimary} mt-4 disabled:opacity-50`}>
-              {busy ? "Starting…" : `Top up ${moneyLabel(Number(amount))}${sample ? " (preview)" : ""}`}
+              {busy ? "Starting…" : `Top up ${moneyLabel(Number(amount))}`}
             </button>
           </Panel>
         )}
@@ -151,18 +146,10 @@ function WalletView({ txns, balance, pending, frozen, sample, receipt, onTopUp, 
             </ul>
           )}
         </Panel>
-        {sample && <p className="text-center text-xs text-text-muted">Sample wallet. No real money moves in the preview.</p>}
       </Body>
-      {open && <Receipt txn={open} sample={sample} onClose={() => setOpen(null)} />}
+      {open && <Receipt txn={open} onClose={() => setOpen(null)} />}
     </Screen>
   );
-}
-
-function DemoWallet({ receipt }: { receipt: string | null }) {
-  const { wallet: txns, topUp } = useStore();
-  const balance = txns.filter((item) => item.status === "completed").reduce((sum, item) => sum + item.amountKobo, 0);
-  const pending = txns.filter((item) => item.status === "pending").reduce((sum, item) => sum + item.amountKobo, 0);
-  return <WalletView txns={txns} balance={balance} pending={pending} frozen={false} sample receipt={receipt} onTopUp={async (amount) => topUp(amount)} />;
 }
 
 type LiveState = { status: "loading" } | { status: "error" } | { status: "ready"; txns: WalletTxn[]; balance: number; frozen: boolean };
@@ -243,9 +230,7 @@ function LiveWallet({ receipt }: { receipt: string | null }) {
     <WalletView
       txns={state.txns}
       balance={state.balance}
-      pending={0}
       frozen={state.frozen}
-      sample={false}
       receipt={receipt}
       onTopUp={topUp}
       onRefresh={refresh}
@@ -255,5 +240,5 @@ function LiveWallet({ receipt }: { receipt: string | null }) {
 }
 
 export function WalletScreen({ receipt }: { receipt: string | null }) {
-  return env.demoMode ? <DemoWallet receipt={receipt} /> : <LiveWallet receipt={receipt} />;
+  return <LiveWallet receipt={receipt} />;
 }

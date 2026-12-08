@@ -12,33 +12,25 @@ import { walletApi } from "@health-aid/types";
 import { bookingErrorMessage, useBookings, type PayMethod } from "@/features/bookings/bookings-provider";
 import { apiClient } from "@/lib/api";
 import { specialtyBySlug } from "@/features/catalog/specialties";
-import { SERVICE_FEE_KOBO } from "@/features/commerce/pricing";
-import { useStore } from "@/features/commerce/store-provider";
 import { EMERGENCY_TEXT } from "@/features/assistant/engine";
 import { dayParts, feeLabel, formatLabels, moneyLabel, timeLabel } from "@/features/providers/format";
 import type { ConsultFormat, Provider } from "@/features/providers/types";
-import { env } from "@/lib/env";
 
 /** Specialties that take photos for assessment (PRD TEL-9). */
 const PHOTO_SPECIALTIES = new Set(["dental", "eye-care", "ent", "dermatology"]);
 /** Specialties with mental health risk screening (PRD TEL-7). */
 const SCREENED_SPECIALTIES = new Set(["counselling", "psychiatry"]);
 
-type Pay = "card" | "transfer" | "mobile_money" | "wallet";
-
 const wallet = walletApi(apiClient);
 
 export function CheckoutScreen({ provider, date, time, slotId }: { provider: Provider; date: string; time: string; slotId?: string }) {
-  const live = !env.demoMode;
+  // The price comes from the server, which doesn't add a separate service fee.
   const fee = provider.feeKobo ?? 0;
-  // Live prices come from the server, which doesn't add a separate service fee.
-  const serviceFee = live ? 0 : SERVICE_FEE_KOBO;
-  const total = fee + serviceFee;
+  const total = fee;
   const paid = total > 0;
   const router = useRouter();
   const { session } = useSession();
   const { addBooking } = useBookings();
-  const { dependants } = useStore();
   const profile = session.status === "authenticated" ? session.user.profile : null;
   const selfName = profile ? `${profile.firstName} ${profile.lastName}` : "Myself";
   const specialty = specialtyBySlug(provider.specialty);
@@ -46,19 +38,17 @@ export function CheckoutScreen({ provider, date, time, slotId }: { provider: Pro
   const screened = SCREENED_SPECIALTIES.has(provider.specialty);
 
   const [format, setFormat] = useState<ConsultFormat>(provider.formats[0] ?? "video");
-  const [forWho, setForWho] = useState("self");
   const [reason, setReason] = useState("");
   const [duration, setDuration] = useState("days");
   const [photos, setPhotos] = useState<File[]>([]);
   const [risk, setRisk] = useState<"" | "no" | "yes">("");
   const [shareProfile, setShareProfile] = useState(true);
   const [consent, setConsent] = useState(false);
-  const [pay, setPay] = useState<Pay>("card");
-  // Live: the hosted payment page (card, transfer, USSD) or the wallet balance.
+  // The hosted payment page (card, transfer, USSD) or the wallet balance.
   const [livePay, setLivePay] = useState<PayMethod>("paystack");
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
   useEffect(() => {
-    if (!live || !paid) return;
+    if (!paid) return;
     let cancelled = false;
     wallet.history(0).then(
       (history) => !cancelled && setWalletBalance(history.frozen ? 0 : history.balanceMinor),
@@ -67,14 +57,15 @@ export function CheckoutScreen({ provider, date, time, slotId }: { provider: Pro
     return () => {
       cancelled = true;
     };
-  }, [live, paid]);
+  }, [paid]);
   const walletCovers = walletBalance !== null && walletBalance >= total;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
   const day = dayParts(date);
 
-  const forName = forWho === "self" ? selfName : (dependants.find((item) => item.id === forWho)?.name ?? selfName);
-  const ready = reason.trim().length >= 3 && consent && (!screened || risk !== "") && !submitting && !(live && livePay === "wallet" && !walletCovers);
+  // Booking for family members arrives with the Family screen.
+  const forName = selfName;
+  const ready = reason.trim().length >= 3 && consent && (!screened || risk !== "") && !submitting && !(livePay === "wallet" && !walletCovers);
 
   async function confirm() {
     setSubmitting(true);
@@ -107,7 +98,7 @@ export function CheckoutScreen({ provider, date, time, slotId }: { provider: Pro
     ? "Complete the form to continue"
     : !paid
       ? "Confirm booking · Free"
-      : live && livePay === "paystack"
+      : livePay === "paystack"
         ? `Continue to payment · ${feeLabel(total)}`
         : `Pay & confirm · ${feeLabel(total)}`;
   const action = (
@@ -143,9 +134,7 @@ export function CheckoutScreen({ provider, date, time, slotId }: { provider: Pro
           )}
 
           <Panel title="Consultation">
-            <p className="mb-2 text-sm font-medium text-text">Who is this for?</p>
-            <ChoiceChips name="for" value={forWho} onChange={setForWho} options={[{ value: "self", label: `Me (${profile?.firstName ?? "you"})` }, ...dependants.filter((item) => item.canBook).map((item) => ({ value: item.id, label: `${item.name.split(" ")[0]} · ${item.relationship}` }))]} />
-            <p className="mb-2 mt-5 text-sm font-medium text-text">How would you like to consult?</p>
+            <p className="mb-2 text-sm font-medium text-text">How would you like to consult?</p>
             <ChoiceChips name="format" value={format} onChange={setFormat} options={provider.formats.map((value) => ({ value, label: formatLabels[value] }))} />
             {format === "video" && <p className="mt-2 text-xs text-text-muted">If your connection is weak, you can switch to audio during the call.</p>}
           </Panel>
@@ -209,9 +198,7 @@ export function CheckoutScreen({ provider, date, time, slotId }: { provider: Pro
 
         <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
           <Panel title="Payment">
-            {!live ? (
-              <ChoiceChips name="pay" value={pay} onChange={setPay} options={[{ value: "card", label: "Card" }, { value: "transfer", label: "Bank transfer" }, { value: "mobile_money", label: "Mobile money" }, { value: "wallet", label: "Wallet" }]} />
-            ) : paid ? (
+            {paid ? (
               <>
                 <ChoiceChips
                   name="pay"
@@ -229,7 +216,7 @@ export function CheckoutScreen({ provider, date, time, slotId }: { provider: Pro
               </>
             ) : null}
             <div className="mt-5">
-              <PriceRows rows={[{ label: "Consultation fee", value: feeLabel(fee) }, ...(serviceFee ? [{ label: "Service fee", value: feeLabel(serviceFee) }] : []), { label: "Taxes", value: "Included where applicable" }]} total={feeLabel(total)} />
+              <PriceRows rows={[{ label: "Consultation fee", value: feeLabel(fee) }, { label: "Taxes", value: "Included where applicable" }]} total={feeLabel(total)} />
             </div>
             <p className="mt-3 text-xs text-text-muted">Free cancellation up to 24 hours before. Refunds follow the provider&apos;s policy.</p>
             <p className={cn("mt-2 flex items-center gap-1.5 text-xs text-text-muted")}><LockIcon className="size-3.5" />Processed by a certified payment gateway.</p>
@@ -237,7 +224,6 @@ export function CheckoutScreen({ provider, date, time, slotId }: { provider: Pro
             <div className="mt-5 hidden lg:block">{action}</div>
           </Panel>
           <p className="rounded-2xl bg-red-50 px-4 py-3 text-xs text-red-800">Health Aid is not an emergency service. In an emergency, contact local emergency services or go to the nearest hospital.</p>
-          {!live && <Alert tone="warning" title="Preview">Payments and real bookings aren&apos;t connected yet. Confirming adds a sample booking to this session only.</Alert>}
         </aside>
       </Body>
       <StickyAction mobileOnly>{action}</StickyAction>

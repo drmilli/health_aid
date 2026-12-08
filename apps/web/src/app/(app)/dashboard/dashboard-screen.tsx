@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { EmptyState } from "@health-aid/ui";
 import { InitialsAvatar } from "@/components/app/avatar";
-import { BellIcon, SearchIcon } from "@/components/app/icons";
+import { SearchIcon } from "@/components/app/icons";
 import { useSession } from "@/features/auth";
 import { useBookings } from "@/features/bookings/bookings-provider";
 import { ProviderCard } from "@/features/providers/provider-card";
 import type { Provider } from "@/features/providers/types";
-import { env } from "@/lib/env";
 import { AssistantPrompt, CareRoutes, HealthSnapshot, MoreServices, NextAppointment, ScheduleList, SectionHeading, SetupCard, seeAll } from "./dashboard-widgets";
 
 function greeting(): { hello: string; date: string } {
@@ -39,10 +38,6 @@ export function DashboardScreen({ providers, providersFailed }: { providers: Pro
             {hello}{firstName ? `, ${firstName}` : ""}
           </h1>
         </div>
-        <Link href="/notifications" aria-label="Notifications" className="relative grid size-11 shrink-0 place-items-center rounded-full bg-surface text-text ring-1 ring-border hover:bg-surface-muted">
-          <BellIcon className="size-5" />
-          {env.demoMode && <span className="absolute right-3 top-3 size-2 rounded-full bg-danger-600 ring-2 ring-surface" />}
-        </Link>
         <Link href="/settings" aria-label="Profile" className="shrink-0 lg:hidden">
           <InitialsAvatar name={fullName} />
         </Link>
@@ -51,8 +46,8 @@ export function DashboardScreen({ providers, providersFailed }: { providers: Pro
       <form action="/search" role="search" className="mt-5">
         <label className="flex h-12 items-center gap-3 rounded-2xl bg-surface px-4 ring-1 ring-border focus-within:ring-2 focus-within:ring-brand-500">
           <SearchIcon className="size-5 shrink-0 text-text-muted" />
-          <span className="sr-only">Search doctors, specialties, tests or medicines</span>
-          <input name="q" type="search" placeholder="Doctors, specialties, tests, medicines" className="h-full w-full min-w-0 bg-transparent text-[15px] outline-none placeholder:text-text-muted" />
+          <span className="sr-only">Search doctors and specialties</span>
+          <input name="q" type="search" placeholder="Doctors, specialties" className="h-full w-full min-w-0 bg-transparent text-[15px] outline-none placeholder:text-text-muted" />
         </label>
       </form>
 

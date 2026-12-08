@@ -14,5 +14,5 @@ const items: PortalNavItem[] = [
 ];
 
 export default function ProviderLayout({ children }: { children: ReactNode }) {
-  return <PortalShell workspace="Provider" root="/provider" org="Dr. Adaeze Okonkwo · Primary care" items={items}>{children}</PortalShell>;
+  return <PortalShell workspace="Provider" root="/provider" org="Your practice" items={items}>{children}</PortalShell>;
 }

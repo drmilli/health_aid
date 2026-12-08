@@ -11,7 +11,6 @@ import { useSession } from "@/features/auth";
 import { useBookings } from "@/features/bookings/bookings-provider";
 import { feeLabel, moneyLabel } from "@/features/providers/format";
 import { apiClient } from "@/lib/api";
-import { env } from "@/lib/env";
 
 const payments = paymentsApi(apiClient);
 const wallet = walletApi(apiClient);
@@ -42,7 +41,7 @@ export function PaymentReturnScreen() {
   const [round, setRound] = useState(0);
 
   useEffect(() => {
-    if (!reference || !signedIn || env.demoMode) return;
+    if (!reference || !signedIn) return;
     let cancelled = false;
     let timer: number | undefined;
     let last: Payment | null = null;
@@ -106,9 +105,7 @@ export function PaymentReturnScreen() {
     <Screen>
       <ScreenHeader title="Payment" backHref="/bookings" />
       <Body>
-        {env.demoMode ? (
-          <Alert tone="info" title="Demo mode">Payments aren&apos;t taken in the demo.</Alert>
-        ) : view.state === "checking" ? (
+        {view.state === "checking" ? (
           <div className="flex flex-col items-center gap-4 rounded-3xl bg-surface px-6 py-12 text-center ring-1 ring-border">
             <Spinner label="Checking your payment" />
             <div>
