@@ -191,8 +191,8 @@ export function PharmacyScreen() {
           )}
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
-          <Panel title="Your basket">
+        <aside className={cn("space-y-4 lg:sticky lg:top-6 lg:self-start", lines.length > 0 && "pb-24 lg:pb-0")}>
+          <Panel title="Your basket" id="basket">
             {lines.length === 0 ? (
               <p className="text-sm text-text-muted">Add medicines to start an order.</p>
             ) : (
@@ -238,6 +238,13 @@ export function PharmacyScreen() {
           </Panel>
         </aside>
       </Body>
+      {/* Phones: the basket sits below the list, so keep a shortcut to it above the tab bar. */}
+      {lines.length > 0 && (
+        <a href="#basket" className="fixed inset-x-4 bottom-24 z-30 flex items-center justify-between rounded-full bg-brand-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-brand-600/30 lg:hidden">
+          <span>View basket · {lines.reduce((sum, line) => sum + line.quantity, 0)} item{lines.reduce((sum, line) => sum + line.quantity, 0) === 1 ? "" : "s"}</span>
+          <span>{moneyLabel(total)}</span>
+        </a>
+      )}
     </Screen>
   );
 }
