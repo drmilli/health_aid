@@ -29,7 +29,7 @@ export interface Booking {
   /** Live bookings: the slot is held but not paid for yet. */
   awaitingPayment?: boolean;
   /** Live bookings only: needed for cancel and reschedule. */
-  live?: { version: number; serviceId: string; priceKobo: number };
+  live?: { version: number; serviceId: string; priceKobo: number; startsAt?: string; endsAt?: string; confirmed?: boolean };
 }
 
 export interface NewBooking {
@@ -103,7 +103,7 @@ function fromApi(item: BookingDetail, service: ServiceListing | undefined): Book
     format: service?.mode === "in_person" ? "in_person" : "video",
     status,
     awaitingPayment: holdOpen || undefined,
-    live: { version: item.version, serviceId: item.service_id, priceKobo: item.price_minor },
+    live: { version: item.version, serviceId: item.service_id, priceKobo: item.price_minor, startsAt: item.starts_at, endsAt: item.ends_at, confirmed: item.status === "confirmed" },
   };
 }
 

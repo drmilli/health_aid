@@ -43,6 +43,8 @@ export interface ServiceListing extends ServiceProfile {
   languages: string[];
   city: string;
   state: string;
+  /** The health form this service's specialty requires before an online visit, when one is pinned. */
+  specialty_intake_form_id?: string | null;
   /** Formats allowed by the service's specialty, when it is tied to one. */
   allowed_modes?: ("video" | "audio" | "chat" | "in_person")[] | null;
   /** Published verified reviews only (migration 0012). */

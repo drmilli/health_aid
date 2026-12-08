@@ -9,6 +9,7 @@ import { ClockIcon, StarIcon, VideoIcon } from "@/components/app/icons";
 import { Badge, Body, Screen, Segmented, smallPrimary } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
 import { bookingErrorMessage, useBookings, type Booking } from "@/features/bookings/bookings-provider";
+import { OPENS_BEFORE_MS } from "@/features/consult/consult";
 import { serviceSlots } from "@/features/providers/api";
 import type { DaySlots } from "@/features/providers/types";
 import { dayParts, formatLabels, timeLabel } from "@/features/providers/format";
@@ -82,6 +83,14 @@ function BookingCard({ booking, onCancel }: { booking: Booking; onCancel: () => 
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string>();
   const provider = booking.provider;
+  const online = booking.format !== "in_person" && booking.status === "upcoming" && Boolean(booking.live?.confirmed && booking.live.startsAt);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!online) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [online]);
+  const canJoin = online && now >= new Date(booking.live?.startsAt ?? 0).getTime() - OPENS_BEFORE_MS;
   async function cancel() {
     setCancelling(true);
     setError(undefined);
@@ -123,6 +132,8 @@ function BookingCard({ booking, onCancel }: { booking: Booking; onCancel: () => 
       )}
       {booking.status === "upcoming" && !booking.awaitingPayment && (
         <>
+          {canJoin && <Link href={`/consult/${booking.id}`} className={`${smallPrimary} mt-3 w-full`}><VideoIcon className="size-4" />Join visit</Link>}
+          {online && !canJoin && <p className="mt-3 text-xs text-text-muted">You can join your online visit here from 30 minutes before it starts.</p>}
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => void cancel()} disabled={cancelling} className="rounded-full border border-border py-2.5 text-sm font-medium text-text hover:bg-surface-muted disabled:opacity-50">{cancelling ? "Cancelling…" : "Cancel"}</button>
             <button type="button" onClick={() => setRescheduling((value) => !value)} aria-expanded={rescheduling} className="rounded-full border border-brand-200 py-2.5 text-sm font-medium text-brand-700 hover:bg-brand-50">Reschedule</button>

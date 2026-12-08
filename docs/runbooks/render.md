@@ -27,7 +27,7 @@ Plans: everything is set to `starter`. The free web plan sleeps when idle and ha
    - `DATA_PROCESSING_CONSENT_VERSION` and `TELEHEALTH_CONSENT_VERSION`
 4. **Deploy.** Open `health-aid-api` → **Manual Deploy → Deploy latest commit**. The pre-deploy step applies all migrations; the deploy goes live once `/v1/health/ready` returns 200.
 5. **Custom domains (required for sign-in; see below).** Add `api.YOUR-DOMAIN` to `health-aid-api` under **Settings → Custom Domains**, and the app domains on Vercel.
-6. **Frontends.** On Vercel set `NEXT_PUBLIC_API_BASE_URL=https://api.YOUR-DOMAIN/v1` for both apps, and `NEXT_PUBLIC_DATA_PROCESSING_CONSENT_VERSION` to the same value as the API's, then redeploy them.
+6. **Frontends.** On Vercel set `NEXT_PUBLIC_API_BASE_URL=https://api.YOUR-DOMAIN/v1` for both apps, and `NEXT_PUBLIC_DATA_PROCESSING_CONSENT_VERSION` and `NEXT_PUBLIC_TELEHEALTH_CONSENT_VERSION` (patient app) to the same values as the API's, then redeploy them.
 7. **Turn features on** as their accounts are ready (all in the environment group, then redeploy):
    - Sign-in email: `RESEND_API_KEY`, `EMAIL_FROM`, then `EMAIL_PROVIDER=resend`. **Patients can't sign in until this is done.**
    - Payments: `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `PAYMENT_RETURN_URL`. In the Paystack dashboard set the webhook URL to `https://api.YOUR-DOMAIN/v1/payments/webhooks/paystack`.

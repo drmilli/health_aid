@@ -156,7 +156,7 @@ export function CareRoutes() {
 type ListRoute = { href: string; title: string; sub: string; icon: Icon };
 
 const listRoutes: ListRoute[] = [
-  { href: "/consult/now", title: "See a doctor now", sub: "Join the next available queue", icon: VideoIcon },
+  { href: "/consult/now", title: "See a clinician now", sub: "Free online visit, no booking", icon: VideoIcon },
   { href: "/pharmacy", title: "Pharmacy", sub: "Medicines delivered or for pickup", icon: PillIcon },
   { href: "/wellness", title: "Preventive & wellness", sub: "Screenings, vaccines, physio", icon: HeartIcon },
   { href: "/shop", title: "Equipment", sub: "Monitors, mobility, supplies", icon: CartIcon },

@@ -20,6 +20,7 @@ Set these for **Production** and **Preview**. `NEXT_PUBLIC_*` values are built i
 |---|---|---|---|
 | `NEXT_PUBLIC_API_BASE_URL` | required | required | Public URL of the deployed API, e.g. `https://api.example.com/v1`. The build fails without it. |
 | `NEXT_PUBLIC_DATA_PROCESSING_CONSENT_VERSION` | required for sign-up | — | Must match the API's `DATA_PROCESSING_CONSENT_VERSION`. Without it, new users can't finish their profile. |
+| `NEXT_PUBLIC_TELEHEALTH_CONSENT_VERSION` | required for online visits | — | Must match the API's `TELEHEALTH_CONSENT_VERSION`. Without it, patients can't start a video, audio or chat visit. |
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1` | `1` | Makes Vercel use the pnpm version pinned in the root `package.json`. |
 
 Node.js 24 is pinned in each app's `package.json` (`engines.node`).

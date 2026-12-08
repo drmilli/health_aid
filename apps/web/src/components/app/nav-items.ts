@@ -37,7 +37,6 @@ export const unavailablePrefixes = [
   "/family",
   "/facilities",
   "/services",
-  "/consult",
 ];
 
 export function isAvailable(href: string): boolean {
