@@ -7,6 +7,7 @@ import { InitialsAvatar } from "@/components/app/avatar";
 import { SearchIcon } from "@/components/app/icons";
 import { useSession } from "@/features/auth";
 import { useBookings } from "@/features/bookings/bookings-provider";
+import { NotificationsBell } from "@/features/notifications/notifications-bell";
 import { ProviderCard } from "@/features/providers/provider-card";
 import type { Provider } from "@/features/providers/types";
 import { AssistantPrompt, CareRoutes, HealthSnapshot, MoreServices, NextAppointment, ScheduleList, SectionHeading, SetupCard, seeAll } from "./dashboard-widgets";
@@ -38,6 +39,7 @@ export function DashboardScreen({ providers, providersFailed }: { providers: Pro
             {hello}{firstName ? `, ${firstName}` : ""}
           </h1>
         </div>
+        <NotificationsBell />
         <Link href="/settings" aria-label="Profile" className="shrink-0 lg:hidden">
           <InitialsAvatar name={fullName} />
         </Link>
