@@ -28,13 +28,12 @@ export interface NavItem {
  * out. Remove a prefix here once its screen is connected.
  */
 export const unavailablePrefixes = [
-  "/pharmacy",
+  "/pharmacy/prescription",
   "/labs",
   "/wellness",
   "/shop",
   "/products",
   "/cart",
-  "/orders",
   "/records/results",
   "/family",
   "/facilities",

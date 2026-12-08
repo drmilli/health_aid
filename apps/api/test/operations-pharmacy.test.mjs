@@ -502,6 +502,10 @@ test("notifications, support, admin and pharmacy", async (t) => {
         const p = await call(prefix + "/products", "POST", dto, "manager");
         assert.equal(p.status, 201);
         product = p.body;
+        // The public catalogue names the pharmacy each product comes from.
+        const listed = (await call("/pharmacy/catalogue")).body.items.find((item) => item.id === product.id);
+        assert.equal(listed.pharmacy_name, "Test Clinic");
+        assert.equal(listed.pharmacy_city, "Lagos");
         const body = {
           organizationId: org,
           requestKey: randomUUID(),

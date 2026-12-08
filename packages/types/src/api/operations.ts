@@ -39,6 +39,10 @@ export interface PharmacyProduct {
   currency: "NGN";
   stock: number;
   version: number;
+  /** The pharmacy's public listing details (catalogue only). */
+  pharmacy_name?: string;
+  pharmacy_city?: string;
+  pharmacy_state?: string;
 }
 export interface PharmacyOrderInput {
   organizationId: string;

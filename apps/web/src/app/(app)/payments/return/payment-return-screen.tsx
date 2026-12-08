@@ -120,11 +120,17 @@ export function PaymentReturnScreen() {
         ) : view.state === "slow" ? (
           <div className="space-y-4">
             <Alert tone="info" title="Still confirming your payment">
-              We haven&apos;t received confirmation from the payment provider yet. If you paid, your {view.topup ? "wallet" : "booking"} will update automatically, usually within a few minutes. You won&apos;t be charged twice.
+              We haven&apos;t received confirmation from the payment provider yet. If you paid, your {view.topup ? "wallet" : view.payment?.pharmacy_order_id ? "order" : "booking"} will update automatically, usually within a few minutes. You won&apos;t be charged twice.
             </Alert>
             <div className="grid gap-2 sm:grid-cols-2">
               <button type="button" onClick={again} className={primaryButton}>Check again</button>
-              {view.topup ? <Link href="/wallet" className={secondaryButton}>Go to wallet</Link> : <Link href="/bookings" className={secondaryButton}>Go to bookings</Link>}
+              {view.topup ? (
+                <Link href="/wallet" className={secondaryButton}>Go to wallet</Link>
+              ) : view.payment?.pharmacy_order_id ? (
+                <Link href={`/orders/${view.payment.pharmacy_order_id}`} className={secondaryButton}>Go to your order</Link>
+              ) : (
+                <Link href="/bookings" className={secondaryButton}>Go to bookings</Link>
+              )}
             </div>
           </div>
         ) : (
@@ -145,6 +151,7 @@ export function PaymentReturnScreen() {
 
 function Outcome({ payment }: { payment: Payment }) {
   const amount = feeLabel(payment.amount_minor);
+  if (payment.pharmacy_order_id) return <OrderOutcome payment={payment} amount={amount} />;
   if (payment.status === "paid") {
     return (
       <div className="space-y-4">
@@ -191,6 +198,32 @@ function TopupOutcome({ topup }: { topup: WalletTopup }) {
         Something about this payment needs a manual check, so your wallet is paused for now. Your money is safe and our team will review it.
       </Alert>
       <Link href="/support" className={secondaryButton}>Contact support</Link>
+    </div>
+  );
+}
+
+/** Pharmacy orders are paid after a pharmacist has checked them. */
+function OrderOutcome({ payment, amount }: { payment: Payment; amount: string }) {
+  const orderHref = `/orders/${payment.pharmacy_order_id}`;
+  if (payment.status === "paid") {
+    return (
+      <div className="space-y-4">
+        <Alert tone="success" title="Payment received">Your order is paid. We received {amount}, and the pharmacy will now prepare it.</Alert>
+        <Link href={orderHref} className={primaryButton}>Track your order</Link>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      <Alert tone="warning" title="We're checking this payment">
+        {payment.status === "paid_unallocated"
+          ? `Your payment of ${amount} arrived after the order could no longer be paid for. Our team will review it for a refund.`
+          : "Something about this payment needs a manual check, so the order isn't marked as paid yet. Our team will review it. You won't be charged twice."}
+      </Alert>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Link href={orderHref} className={primaryButton}>View your order</Link>
+        <Link href="/support" className={secondaryButton}>Contact support</Link>
+      </div>
     </div>
   );
 }
