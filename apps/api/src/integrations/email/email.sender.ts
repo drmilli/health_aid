@@ -1,0 +1,88 @@
+import { createHash } from "node:crypto";
+import { createTransport, type Transporter } from "nodemailer";
+import { z } from "zod";
+import type { Environment } from "../../config/environment";
+
+export interface OutgoingEmail {
+  to: string;
+  subject: string;
+  text: string;
+  /** Stable per message, so a retry can be recognised as the same email. */
+  idempotencyKey: string;
+}
+
+let gmail: { key: string; transport: Transporter } | null = null;
+
+/** One pooled connection to Gmail per account, reused across sends. */
+function gmailTransport(user: string, password: string): Transporter {
+  const key = createHash("sha256").update(`${user}\n${password}`).digest("hex");
+  if (gmail?.key !== key) {
+    gmail?.transport.close();
+    gmail = {
+      key,
+      transport: createTransport({
+        host: "smtp.gmail.com",
+        port: 465,
+        secure: true,
+        auth: { user, pass: password },
+        pool: true,
+        maxConnections: 2,
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+        // Message content and addresses must never reach logs.
+        logger: false,
+        debug: false,
+      }),
+    };
+  }
+  return gmail.transport;
+}
+
+/** Who the email is from: EMAIL_FROM if set, otherwise the Gmail account itself. */
+export function senderAddress(env: Environment): string | undefined {
+  if (env.EMAIL_FROM) return env.EMAIL_FROM;
+  return env.EMAIL_PROVIDER === "gmail" && env.GMAIL_USER ? `Health Aid <${env.GMAIL_USER}>` : undefined;
+}
+
+/**
+ * Sends one plain-text email with the configured provider and returns the provider's message id.
+ * Throws a generic error on any failure; callers turn that into a 503 or a retry. Never logs.
+ */
+export async function sendEmail(env: Environment, email: OutgoingEmail): Promise<string> {
+  const from = senderAddress(env);
+  if (!from) throw new Error("Email not configured");
+  if (env.EMAIL_PROVIDER === "gmail") {
+    if (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD) throw new Error("Email not configured");
+    const domain = env.GMAIL_USER.split("@")[1] ?? "health-aid.invalid";
+    // Gmail has no idempotency header; a Message-ID derived from the key lets mail clients
+    // collapse an accidental duplicate.
+    const messageId = `<${createHash("sha256").update(email.idempotencyKey).digest("hex").slice(0, 32)}@${domain}>`;
+    const info = await gmailTransport(env.GMAIL_USER, env.GMAIL_APP_PASSWORD).sendMail({
+      from,
+      to: email.to,
+      subject: email.subject,
+      text: email.text,
+      messageId,
+    });
+    if ((info.rejected?.length ?? 0) > 0) throw new Error("Rejected");
+    return String(info.messageId ?? messageId).slice(0, 200);
+  }
+  if (env.EMAIL_PROVIDER === "resend") {
+    if (!env.RESEND_API_KEY) throw new Error("Email not configured");
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": email.idempotencyKey,
+      },
+      body: JSON.stringify({ from, to: [email.to], subject: email.subject, text: email.text }),
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw new Error("Rejected");
+    return z.object({ id: z.string().max(200) }).parse(await response.json()).id;
+  }
+  throw new Error("Email not configured");
+}

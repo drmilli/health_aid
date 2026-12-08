@@ -46,6 +46,19 @@ test("console sign-in codes are refused in production and need an OTP secret", (
     /EMAIL_PROVIDER/,
   );
 });
+test("Gmail email needs the account, a 16-character app password and an OTP secret", async () => {
+  const secret = "x".repeat(32);
+  const env = parseEnvironment({ EMAIL_PROVIDER: "gmail", GMAIL_USER: "clinic@example.test", GMAIL_APP_PASSWORD: "abcd efgh ijkl mnop", AUTH_OTP_SECRET: secret });
+  assert.equal(env.GMAIL_APP_PASSWORD, "abcdefghijklmnop");
+  const { senderAddress, sendEmail } = await import("../dist/integrations/email/email.sender.js");
+  assert.equal(senderAddress(env), "Health Aid <clinic@example.test>");
+  assert.equal(senderAddress({ ...env, EMAIL_FROM: "Care <care@example.test>" }), "Care <care@example.test>");
+  assert.throws(() => parseEnvironment({ EMAIL_PROVIDER: "gmail", GMAIL_USER: "clinic@example.test", AUTH_OTP_SECRET: secret }), /EMAIL_PROVIDER/);
+  assert.throws(() => parseEnvironment({ EMAIL_PROVIDER: "gmail", GMAIL_USER: "clinic@example.test", GMAIL_APP_PASSWORD: "too-short", AUTH_OTP_SECRET: secret }), /GMAIL_APP_PASSWORD/);
+  assert.throws(() => parseEnvironment({ EMAIL_PROVIDER: "gmail", GMAIL_USER: "not-an-email", GMAIL_APP_PASSWORD: "abcdefghijklmnop", AUTH_OTP_SECRET: secret }), /GMAIL_USER/);
+  // Without credentials nothing is sent and nothing reaches the network.
+  await assert.rejects(sendEmail(parseEnvironment({}), { to: "a@example.test", subject: "s", text: "t", idempotencyKey: "k" }));
+});
 test("hosting settings: PORT fallback and proxy hop count", () => {
   assert.equal(parseEnvironment({ PORT: "10000" }).API_PORT, 10000);
   assert.equal(parseEnvironment({ PORT: "10000", API_PORT: "4100" }).API_PORT, 4100);

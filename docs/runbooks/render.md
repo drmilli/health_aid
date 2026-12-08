@@ -29,7 +29,7 @@ Plans: everything is set to `starter`. The free web plan sleeps when idle and ha
 5. **Custom domains (required for sign-in; see below).** Add `api.YOUR-DOMAIN` to `health-aid-api` under **Settings → Custom Domains**, and the app domains on Vercel.
 6. **Frontends.** On Vercel set `NEXT_PUBLIC_API_BASE_URL=https://api.YOUR-DOMAIN/v1` for both apps, and `NEXT_PUBLIC_DATA_PROCESSING_CONSENT_VERSION` and `NEXT_PUBLIC_TELEHEALTH_CONSENT_VERSION` (patient app) to the same values as the API's, then redeploy them.
 7. **Turn features on** as their accounts are ready (all in the environment group, then redeploy):
-   - Sign-in email: `RESEND_API_KEY`, `EMAIL_FROM`, then `EMAIL_PROVIDER=resend`. **Patients can't sign in until this is done.**
+   - Sign-in email (Gmail): `GMAIL_USER` (the sending Google account) and `GMAIL_APP_PASSWORD` (a Google app password, which needs 2-Step Verification on that account), then `EMAIL_PROVIDER=gmail`. `EMAIL_FROM` is optional. **Patients can't sign in until this is done.** Gmail sends over SMTP, which Render blocks on free instances; the `starter` plan in `render.yaml` allows it. Gmail allows about 500 emails a day from a personal account and 2,000 from Google Workspace. (Resend remains an option: `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_PROVIDER=resend`.)
    - Payments: `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `PAYMENT_RETURN_URL`. In the Paystack dashboard set the webhook URL to `https://api.YOUR-DOMAIN/v1/payments/webhooks/paystack`.
    - Then the admin steps in the app: finance policy, wallet policy, AI policy. See [finance-records-and-safeguards.md](../api/finance-records-and-safeguards.md).
 

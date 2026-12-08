@@ -39,9 +39,19 @@ export const environmentSchema = z
     PAYMENT_RETURN_URL: z.string().optional(),
     DATABASE_URL: optionalSecret,
     AUTH_OTP_SECRET: optionalSecret,
-    /** "console" prints sign-in codes to the API's own output, for local development only. */
-    EMAIL_PROVIDER: z.enum(["disabled", "resend", "console"]).default("disabled"),
+    /**
+     * "gmail" sends through a Gmail or Google Workspace account (an app password, over SMTP port 465).
+     * "console" prints sign-in codes to the API's own output, for local development only.
+     */
+    EMAIL_PROVIDER: z.enum(["disabled", "gmail", "resend", "console"]).default("disabled"),
     RESEND_API_KEY: optionalSecret,
+    GMAIL_USER: z.preprocess((value) => (value === "" ? undefined : value), z.email().optional()),
+    /** A 16-character Google app password (spaces allowed), never the account's normal password. */
+    GMAIL_APP_PASSWORD: z.preprocess(
+      (value) => (typeof value === "string" ? value.replace(/\s+/g, "") || undefined : value),
+      z.string().length(16).optional(),
+    ),
+    /** Optional for Gmail: defaults to "Health Aid <GMAIL_USER>". */
     EMAIL_FROM: optionalSecret,
     DATA_PROCESSING_CONSENT_VERSION: optionalSecret,
     TELEHEALTH_CONSENT_VERSION: optionalSecret,
@@ -154,6 +164,16 @@ export const environmentSchema = z
         code: "custom",
         path: ["EMAIL_PROVIDER"],
         message: "Console codes are for local development only and need an OTP secret",
+      });
+    }
+    if (
+      env.EMAIL_PROVIDER === "gmail" &&
+      (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD || !env.AUTH_OTP_SECRET)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_PROVIDER"],
+        message: "Gmail account, app password and OTP secret required",
       });
     }
     if (
