@@ -8,11 +8,19 @@ export const OTP_EMAIL = Symbol("OTP_EMAIL");
 export interface OtpEmail {
   send(email: string, code: string, challengeId: string): Promise<void>;
 }
-/** Optional Resend transport; disabled until explicitly configured. Never logs codes. */
+/**
+ * Optional Resend transport; disabled until explicitly configured. Never logs codes, except with
+ * EMAIL_PROVIDER=console, which the environment refuses in production: it prints the code to the
+ * API's own output so sign-in can be tried locally without an email account.
+ */
 @Injectable()
 export class ResendOtpEmail implements OtpEmail {
   constructor(@Inject(ENVIRONMENT) private readonly env: Environment) {}
   async send(email: string, code: string, challengeId: string): Promise<void> {
+    if (this.env.EMAIL_PROVIDER === "console" && this.env.NODE_ENV !== "production") {
+      process.stdout.write(`[local sign-in] code for ${email}: ${code} (expires in 10 minutes)\n`);
+      return;
+    }
     if (
       this.env.EMAIL_PROVIDER !== "resend" ||
       !this.env.RESEND_API_KEY ||

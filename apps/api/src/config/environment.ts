@@ -39,7 +39,8 @@ export const environmentSchema = z
     PAYMENT_RETURN_URL: z.string().optional(),
     DATABASE_URL: optionalSecret,
     AUTH_OTP_SECRET: optionalSecret,
-    EMAIL_PROVIDER: z.enum(["disabled", "resend"]).default("disabled"),
+    /** "console" prints sign-in codes to the API's own output, for local development only. */
+    EMAIL_PROVIDER: z.enum(["disabled", "resend", "console"]).default("disabled"),
     RESEND_API_KEY: optionalSecret,
     EMAIL_FROM: optionalSecret,
     DATA_PROCESSING_CONSENT_VERSION: optionalSecret,
@@ -143,6 +144,16 @@ export const environmentSchema = z
         code: "custom",
         path: ["AUTH_OTP_SECRET"],
         message: "At least 32 characters required",
+      });
+    }
+    if (
+      env.EMAIL_PROVIDER === "console" &&
+      (env.NODE_ENV === "production" || !env.AUTH_OTP_SECRET)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_PROVIDER"],
+        message: "Console codes are for local development only and need an OTP secret",
       });
     }
     if (

@@ -37,6 +37,15 @@ test("environment rejects partial secrets, unsafe remote TLS and wildcard origin
   );
 });
 
+test("console sign-in codes are refused in production and need an OTP secret", () => {
+  const secret = "x".repeat(32);
+  assert.equal(parseEnvironment({ EMAIL_PROVIDER: "console", AUTH_OTP_SECRET: secret }).EMAIL_PROVIDER, "console");
+  assert.throws(() => parseEnvironment({ EMAIL_PROVIDER: "console" }), /EMAIL_PROVIDER/);
+  assert.throws(
+    () => parseEnvironment({ NODE_ENV: "production", EMAIL_PROVIDER: "console", AUTH_OTP_SECRET: secret, DATABASE_URL: "postgresql://u:p@db.example.test/db?sslmode=verify-full", CORS_ORIGINS: "https://app.example.test" }),
+    /EMAIL_PROVIDER/,
+  );
+});
 test("hosting settings: PORT fallback and proxy hop count", () => {
   assert.equal(parseEnvironment({ PORT: "10000" }).API_PORT, 10000);
   assert.equal(parseEnvironment({ PORT: "10000", API_PORT: "4100" }).API_PORT, 4100);
