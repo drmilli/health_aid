@@ -28,7 +28,7 @@ export function AboutSection() {
       <div className="relative mt-14 grid gap-6 lg:grid-cols-12 lg:items-end">
         <div className="lg:col-span-4">
           <p className="inline-block rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-text">Our reach</p>
-          <p className="mt-6 text-5xl font-medium tracking-tight text-brand-900">{about.impact.value}</p>
+          <p className="mt-6 text-5xl font-medium tracking-tight text-brand-900">{about.impact.items.length}</p>
           <p className="mt-2 text-sm text-text-muted">{about.impact.label}</p>
           <ul className="mt-4 flex max-w-xs flex-wrap gap-1.5">
             {about.impact.items.map((item) => (
