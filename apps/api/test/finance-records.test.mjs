@@ -324,6 +324,16 @@ test("finance, safeguards and secure record files", async (t) => {
     await t.test(
       "file quarantine, audited proxy downloads, ownership and deletion",
       async () => {
+        // The patient's timeline names the clinician, and only the patient sees it.
+        const timeline = await call("/records/timeline", "GET", undefined, "patient");
+        assert.equal(timeline.status, 200);
+        const visit = timeline.body.items.find((item) => item.id === consultation);
+        assert.equal(visit.providerName, "Test Doctor");
+        assert.equal(visit.specialty, "Primary care");
+        assert.equal(
+          (await call("/records/timeline", "GET", undefined, "other")).body.items.some((item) => item.id === consultation),
+          false,
+        );
         const path = `/records/consultations/${consultation}/files`;
         const dto = {
           idempotencyKey: randomUUID(),

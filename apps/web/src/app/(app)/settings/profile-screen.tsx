@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
 import { InitialsAvatar } from "@/components/app/avatar";
-import { BellIcon, BookIcon, ChevronRight, GlobeIcon, HelpIcon, LockIcon, LogoutIcon, PackageIcon, ReceiptIcon, UserIcon, UsersIcon } from "@/components/app/icons";
+import { BellIcon, BookIcon, ChevronRight, FolderIcon, GlobeIcon, HelpIcon, LockIcon, LogoutIcon, PackageIcon, ReceiptIcon, UserIcon, UsersIcon } from "@/components/app/icons";
 import { isAvailable } from "@/components/app/nav-items";
 import { ScreenHeader } from "@/components/app/screen-header";
 import { useSession } from "@/features/auth";
@@ -16,6 +16,7 @@ const allGroups: { title: string; rows: Row[] }[] = [
     title: "Account",
     rows: [
       { href: "/settings/personal", label: "Personal & health information", icon: UserIcon },
+      { href: "/records", label: "Health records", icon: FolderIcon },
       { href: "/family", label: "Family & dependants", icon: UsersIcon },
       { href: "/wallet", label: "Wallet, payments & receipts", icon: ReceiptIcon },
       { href: "/orders", label: "Orders", icon: PackageIcon },

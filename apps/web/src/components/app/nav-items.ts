@@ -35,7 +35,7 @@ export const unavailablePrefixes = [
   "/products",
   "/cart",
   "/orders",
-  "/records",
+  "/records/results",
   "/family",
   "/facilities",
   "/services",

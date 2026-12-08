@@ -1,4 +1,5 @@
 import type { ApiClient } from "./client";
+import type { ClinicalArtifact, ConsultationRecord } from "./telehealth";
 import type { HistoryPage } from "./users";
 export interface Payment {
   id: string;
@@ -80,6 +81,19 @@ export function paymentsApi(client: ApiClient) {
 }
 export function recordFilesApi(client: ApiClient) {
   return {
+    /** The patient's consultations, newest first. */
+    timeline: (offset = 0) =>
+      client.request<HistoryPage<ConsultationRecord>>(
+        `/records/timeline?offset=${offset}`,
+      ),
+    /** Reviewed clinical documents and attached files for one consultation (patients never see drafts). */
+    consultation: (consultationId: string, offset = 0) =>
+      client.request<{
+        artifacts: HistoryPage<ClinicalArtifact>;
+        files: HistoryPage<RecordFile>;
+      }>(
+        `/records/consultations/${encodeURIComponent(consultationId)}?offset=${offset}`,
+      ),
     upload: (
       consultationId: string,
       body: { idempotencyKey: string; contentBase64: string },

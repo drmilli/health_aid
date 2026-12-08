@@ -35,6 +35,11 @@ export interface Consultation {
   expiresAt: string;
   createdAt: string;
 }
+/** A consultation in the patient's own timeline, with the clinician's public listing details. */
+export interface ConsultationRecord extends Consultation {
+  providerName: string;
+  specialty: string;
+}
 export interface ConsultationDetail extends Consultation {
   intakeAnswers: Record<string, unknown>;
   presence: {
@@ -110,7 +115,7 @@ export function telehealthApi(client: ApiClient) {
         body,
       }),
     mine: (offset = 0) =>
-      client.request<HistoryPage<Consultation>>(
+      client.request<HistoryPage<ConsultationRecord>>(
         `/telehealth/me?offset=${offset}`,
       ),
     queue: (offset = 0) =>
