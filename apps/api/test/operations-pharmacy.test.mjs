@@ -40,6 +40,8 @@ test("notifications, support, admin and pharmacy", async (t) => {
     "0009_operations_pharmacy.sql",
     "0010_care_wallet_logistics.sql",
     "0011_specialties_equipment_scale_ai.sql",
+    "0012_service_ratings.sql",
+    "0013_email_notifications_default.sql",
   ])
     await db.exec(
       await readFile(
@@ -270,8 +272,12 @@ test("notifications, support, admin and pharmacy", async (t) => {
           ).status,
           201,
         );
-        assert.equal((await svc.process()).skipped, 3);
-        assert.equal(deliveries.length, 0);
+        // Email is on by default, even before the patient opens their settings.
+        const first = await svc.process();
+        assert.equal(first.accepted, 1);
+        assert.equal(first.skipped, 2);
+        assert.equal(deliveries.length, 1);
+        assert.equal(deliveries[0].channel, "email");
         await call("/notifications/preferences", "GET", undefined, "patient");
         assert.equal(
           (
