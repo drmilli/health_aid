@@ -24,6 +24,11 @@ export const environmentSchema = z
     API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     API_HOST: z.string().default("127.0.0.1"),
     TRUST_PROXY_IPS: z.string().default(""),
+    /**
+     * Number of reverse-proxy hops to trust when proxy IPs aren't fixed (Render: 1). Express then
+     * takes the client address from the right of X-Forwarded-For, so callers can't forge it.
+     */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
     CORS_ORIGINS: z
       .string()
       .default("http://localhost:3000,http://localhost:3001"),
@@ -150,6 +155,12 @@ export const environmentSchema = z
         message: "Email credentials and OTP secret required",
       });
     }
+    if (env.TRUST_PROXY_HOPS > 0 && env.TRUST_PROXY_IPS.trim())
+      ctx.addIssue({
+        code: "custom",
+        path: ["TRUST_PROXY_HOPS"],
+        message: "Use either TRUST_PROXY_IPS or TRUST_PROXY_HOPS, not both",
+      });
     for (const address of env.TRUST_PROXY_IPS.split(",")
       .map((value) => value.trim())
       .filter(Boolean)) {
@@ -245,7 +256,10 @@ export type Environment = z.infer<typeof environmentSchema>;
 export const ENVIRONMENT = Symbol("ENVIRONMENT");
 
 export function parseEnvironment(input: NodeJS.ProcessEnv): Environment {
-  const result = environmentSchema.safeParse(input);
+  // Hosts such as Render assign the listening port through PORT.
+  const source =
+    input.API_PORT || !input.PORT ? input : { ...input, API_PORT: input.PORT };
+  const result = environmentSchema.safeParse(source);
   if (!result.success) {
     // Never stringify the input or a validator error that might include secrets.
     throw new Error(

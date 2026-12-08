@@ -1,0 +1,114 @@
+# Render Blueprint for the Health Aid API (apps/api) and its scheduled workers.
+# Setup steps: docs/runbooks/render.md. Secrets are never stored here: paste them into the
+# "health-aid-api" environment group in the Render dashboard (template: apps/api/.env.render.example).
+
+envVarGroups:
+  - name: health-aid-api
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24.19.0
+      - key: API_HOST
+        value: 0.0.0.0
+      # Render's load balancer is one hop in front of the service.
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: EMAIL_PROVIDER
+        value: disabled
+      - key: VIDEO_PROVIDER
+        value: disabled
+      - key: AI_PROVIDER
+        value: disabled
+      - key: AI_REAL_DATA_ENABLED
+        value: "false"
+      - key: AI_METRICS_RETENTION_MS
+        value: "0"
+      - key: WHOP_MODE
+        value: sandbox
+      - key: WHOP_NGN_ENABLED
+        value: "false"
+      # Signs one-time sign-in codes. Generated once by Render; keep it stable.
+      - key: AUTH_OTP_SECRET
+        generateValue: true
+
+# Every service runs the same build. The whole workspace lockfile applies but only the API is built;
+# --prod=false keeps TypeScript available although NODE_ENV=production.
+
+services:
+  - type: web
+    name: health-aid-api
+    runtime: node
+    region: frankfurt
+    plan: starter
+    rootDir: .
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false --filter @health-aid/api... && pnpm --filter @health-aid/api build
+    # Applies new SQL migrations (DIRECT_DATABASE_URL) before the new version takes traffic.
+    preDeployCommand: pnpm --filter @health-aid/api db:migrate
+    startCommand: pnpm --filter @health-aid/api start
+    healthCheckPath: /v1/health/ready
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - apps/api/**
+        - pnpm-lock.yaml
+        - package.json
+        - render.yaml
+    envVars:
+      - fromGroup: health-aid-api
+
+  # Verifies queued Paystack events and confirms paid bookings. Required for payments.
+  - type: cron
+    name: health-aid-payments-process
+    runtime: node
+    region: frankfurt
+    plan: starter
+    schedule: "*/2 * * * *"
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false --filter @health-aid/api... && pnpm --filter @health-aid/api build
+    startCommand: pnpm --filter @health-aid/api payments:process
+    buildFilter:
+      paths: [apps/api/**, pnpm-lock.yaml]
+    envVars:
+      - fromGroup: health-aid-api
+
+  # Wallet top-ups, notifications, orders, reminders and expiry.
+  - type: cron
+    name: health-aid-operations-process
+    runtime: node
+    region: frankfurt
+    plan: starter
+    schedule: "*/5 * * * *"
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false --filter @health-aid/api... && pnpm --filter @health-aid/api build
+    startCommand: pnpm --filter @health-aid/api operations:process
+    buildFilter:
+      paths: [apps/api/**, pnpm-lock.yaml]
+    envVars:
+      - fromGroup: health-aid-api
+
+  # Malware scanning of uploaded files (needs FILE_SCAN_URL/TOKEN; files stay quarantined until scanned).
+  - type: cron
+    name: health-aid-files-process
+    runtime: node
+    region: frankfurt
+    plan: starter
+    schedule: "*/5 * * * *"
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false --filter @health-aid/api... && pnpm --filter @health-aid/api build
+    startCommand: pnpm --filter @health-aid/api files:process
+    buildFilter:
+      paths: [apps/api/**, pnpm-lock.yaml]
+    envVars:
+      - fromGroup: health-aid-api
+
+  # Removes expired sign-in codes and sessions, and expired telehealth data.
+  - type: cron
+    name: health-aid-daily-cleanup
+    runtime: node
+    region: frankfurt
+    plan: starter
+    schedule: "30 2 * * *"
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false --filter @health-aid/api... && pnpm --filter @health-aid/api build
+    startCommand: cd apps/api && node scripts/auth-cleanup.mjs && node scripts/telehealth-cleanup.mjs
+    buildFilter:
+      paths: [apps/api/**, pnpm-lock.yaml]
+    envVars:
+      - fromGroup: health-aid-api

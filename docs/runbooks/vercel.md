@@ -1,6 +1,6 @@
 # Hosting the frontends on Vercel
 
-The patient app (`apps/web`) and the staff portal (`apps/portal`) deploy as **two Vercel projects** from the same GitHub repository. The API (`apps/api`) is not hosted on Vercel.
+The patient app (`apps/web`) and the staff portal (`apps/portal`) deploy as **two Vercel projects** from the same GitHub repository. The API (`apps/api`) is hosted on Render: see [render.md](render.md). The apps and the API must share one domain for sign-in to work.
 
 ## One-time setup (per app)
 

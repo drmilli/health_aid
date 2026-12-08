@@ -37,6 +37,17 @@ test("environment rejects partial secrets, unsafe remote TLS and wildcard origin
   );
 });
 
+test("hosting settings: PORT fallback and proxy hop count", () => {
+  assert.equal(parseEnvironment({ PORT: "10000" }).API_PORT, 10000);
+  assert.equal(parseEnvironment({ PORT: "10000", API_PORT: "4100" }).API_PORT, 4100);
+  assert.equal(parseEnvironment({}).API_PORT, 4000);
+  assert.equal(parseEnvironment({ TRUST_PROXY_HOPS: "1" }).TRUST_PROXY_HOPS, 1);
+  assert.throws(() => parseEnvironment({ TRUST_PROXY_HOPS: "9" }), /TRUST_PROXY_HOPS/);
+  assert.throws(
+    () => parseEnvironment({ TRUST_PROXY_HOPS: "1", TRUST_PROXY_IPS: "10.0.0.1" }),
+    /TRUST_PROXY_HOPS/,
+  );
+});
 test("API boots; liveness, database readiness, CORS, safe errors and docs work", async () => {
   let ready = false;
   const module = await Test.createTestingModule({ imports: [AppModule] })
