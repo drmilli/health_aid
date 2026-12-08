@@ -26,6 +26,13 @@ export interface CareOffering {
   price_minor: number;
   currency: "NGN";
   organization_id: string;
+  /** From the bookable service listing the offering is attached to. */
+  partner_name?: string;
+  provider_name?: string;
+  city?: string;
+  state?: string;
+  duration_minutes?: number;
+  description?: string;
 }
 export interface DiagnosticOrderInput {
   bookingId: string;

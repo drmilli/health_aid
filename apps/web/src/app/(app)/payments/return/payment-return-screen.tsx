@@ -9,6 +9,7 @@ import { Body, Screen, primaryButton, secondaryButton } from "@/components/app/k
 import { ScreenHeader } from "@/components/app/screen-header";
 import { useSession } from "@/features/auth";
 import { useBookings } from "@/features/bookings/bookings-provider";
+import { readPending } from "@/features/labs/labs";
 import { feeLabel, moneyLabel } from "@/features/providers/format";
 import { apiClient } from "@/lib/api";
 
@@ -156,7 +157,11 @@ function Outcome({ payment }: { payment: Payment }) {
     return (
       <div className="space-y-4">
         <Alert tone="success" title="Payment received">Your booking is confirmed. We received {amount}.</Alert>
-        <Link href={payment.booking_id ? `/bookings?confirmed=${payment.booking_id}` : "/bookings"} className={primaryButton}>View your booking</Link>
+        {payment.booking_id && readPending(payment.booking_id) ? (
+          <Link href="/labs" className={primaryButton}>Finish your lab order</Link>
+        ) : (
+          <Link href={payment.booking_id ? `/bookings?confirmed=${payment.booking_id}` : "/bookings"} className={primaryButton}>View your booking</Link>
+        )}
       </div>
     );
   }

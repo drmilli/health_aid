@@ -29,7 +29,6 @@ export interface NavItem {
  */
 export const unavailablePrefixes = [
   "/pharmacy/prescription",
-  "/labs",
   "/wellness",
   "/shop",
   "/products",
