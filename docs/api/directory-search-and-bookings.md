@@ -61,3 +61,16 @@ Tests cover concurrent HTTP hold attempts, SQL uniqueness, expiry, idempotency, 
 - Apply migration 0006 on a development Neon branch and run multi-connection contention/load tests.
 
 Shared clients are `catalogueApi` and `bookingsApi` in `packages/types`; OpenAPI lists request fields. All responses use `Cache-Control: no-store`.
+
+## Clinician schedule (portal)
+
+For the signed-in clinician only (`provider:manage:self`, a staff session with a passkey). Slots are always the clinician's own; services are found through their provider profile.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/v1/bookings/provider/schedule?from&to` | At most 42 days. Returns `{ services, slots }`. Each slot carries the booking that occupies it (confirmed, or held and unexpired) and any linked online visit. The patient's first and last name are included only for confirmed bookings, and each such read is audited. No contact or health details. |
+| POST | `/v1/bookings/provider/slots` | `{ serviceId, startsAt: [1-200 ISO times] }`. The service must be bookable now. Past times, times overlapping an open slot, and times ending after the licence or either verification expires are skipped. A switched-off free slot at the same start is reused. Returns `{ created, skipped }`. |
+| POST | `/v1/bookings/provider/slots/close` | `{ from, to }`, at most a year. Time off: switches off every free slot starting in the range. Returns `{ closed, booked }`, where `booked` counts slots in the range that stay on because they're booked. |
+| DELETE | `/v1/bookings/provider/slots/:id` | Switches off one free slot; `409` if it's booked or held. |
+
+Clinicians can't cancel or move a patient's booking themselves.

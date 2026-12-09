@@ -923,6 +923,58 @@ test("telehealth and clinical workflows enforce exact treatment scope and review
         );
       },
     );
+    await t.test(
+      "clinicians manage only their own schedule; patient names only for confirmed bookings",
+      async () => {
+        const day = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+        const at = (time) => `${day}T${time}:00+01:00`;
+        const range = `from=${encodeURIComponent(at("00:00"))}&to=${encodeURIComponent(`${day}T23:59:00+01:00`)}`;
+        assert.equal((await call(`/bookings/provider/schedule?${range}`, "GET", undefined, "patient")).status, 403);
+        assert.equal((await call(`/bookings/provider/schedule?${range}`, "GET", undefined, "admin")).status, 403);
+        assert.equal(
+          (await call(`/bookings/provider/schedule?from=${encodeURIComponent(at("00:00"))}&to=${encodeURIComponent("2099-01-01T00:00:00Z")}`, "GET", undefined, "provider")).status,
+          400,
+        );
+        assert.equal(
+          (await call("/bookings/provider/slots", "POST", { serviceId: randomUUID(), startsAt: [at("09:00")] }, "provider")).status,
+          404,
+        );
+        const opened = await call(
+          "/bookings/provider/slots",
+          "POST",
+          { serviceId: service, startsAt: [at("09:00"), at("09:15"), at("10:00"), "2020-01-01T09:00:00+01:00"] },
+          "provider",
+        );
+        assert.equal(opened.status, 201);
+        // 09:15 overlaps the 30-minute 09:00 slot; 2020 is in the past.
+        assert.deepEqual(opened.body, { created: 2, skipped: 2 });
+        let schedule = await call(`/bookings/provider/schedule?${range}`, "GET", undefined, "provider");
+        assert.equal(schedule.status, 200);
+        assert.ok(schedule.body.services.some((item) => item.id === service));
+        assert.equal(schedule.body.slots.length, 2);
+        const [nine, ten] = schedule.body.slots;
+        await db.query(
+          `INSERT INTO bookings(patient_user_id,slot_id,idempotency_key,status,hold_expires_at,price_minor,currency,cancellation_notice_minutes,reschedule_notice_minutes) VALUES($1,$2,$3,'confirmed',now()+interval '5 minutes',0,'NGN',0,0)`,
+          [actors.patient.userId, nine.id, randomUUID()],
+        );
+        schedule = await call(`/bookings/provider/schedule?${range}`, "GET", undefined, "provider");
+        const booked = schedule.body.slots.find((slot) => slot.id === nine.id);
+        assert.equal(booked.bookingStatus, "confirmed");
+        assert.ok(booked.patientFirstName);
+        assert.equal(schedule.body.slots.find((slot) => slot.id === ten.id).bookingId, null);
+        assert.equal((await call(`/bookings/provider/slots/${nine.id}`, "DELETE", undefined, "provider")).status, 409);
+        const off = await call("/bookings/provider/slots/close", "POST", { from: at("00:00"), to: `${day}T23:59:00+01:00` }, "provider");
+        assert.deepEqual(off.body, { closed: 1, booked: 1 });
+        schedule = await call(`/bookings/provider/schedule?${range}`, "GET", undefined, "provider");
+        assert.deepEqual(schedule.body.slots.map((slot) => slot.id), [nine.id]);
+        // Reopening the closed time reuses the switched-off slot.
+        assert.deepEqual(
+          (await call("/bookings/provider/slots", "POST", { serviceId: service, startsAt: [at("10:00")] }, "provider")).body,
+          { created: 1, skipped: 0 },
+        );
+        assert.equal((await call(`/bookings/provider/slots/${ten.id}`, "DELETE", undefined, "provider")).status, 204);
+      },
+    );
   } finally {
     await app.close();
     await db.close();

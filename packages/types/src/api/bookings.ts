@@ -181,3 +181,51 @@ export function bookingsApi(client: ApiClient) {
       }),
   };
 }
+export interface ProviderService {
+  id: string;
+  name: string;
+  mode: "in_person" | "telehealth";
+  durationMinutes: number;
+  /** False until the clinician and partner are verified and the service is switched on. */
+  bookable: boolean;
+}
+export interface ProviderSlot {
+  id: string;
+  serviceId: string;
+  startsAt: string;
+  endsAt: string;
+  bookingId: string | null;
+  bookingStatus: "held" | "confirmed" | null;
+  /** Only for confirmed bookings. */
+  patientFirstName: string | null;
+  patientLastName: string | null;
+  consultationId: string | null;
+  consultationState: string | null;
+}
+/** The signed-in clinician's own services, opening hours and bookings. */
+export function providerScheduleApi(client: ApiClient) {
+  const q = encodeURIComponent;
+  return {
+    /** At most 42 days. */
+    schedule: (from: string, to: string) =>
+      client.request<{ services: ProviderService[]; slots: ProviderSlot[] }>(
+        `/bookings/provider/schedule?from=${q(from)}&to=${q(to)}`,
+      ),
+    /** Up to 200 start times; past, overlapping or beyond-licence times are skipped. */
+    open: (serviceId: string, startsAt: string[]) =>
+      client.request<{ created: number; skipped: number }>(
+        "/bookings/provider/slots",
+        { method: "POST", body: { serviceId, startsAt } },
+      ),
+    /** Time off: switches off free slots in the range (up to a year). */
+    close: (from: string, to: string) =>
+      client.request<{ closed: number; booked: number }>(
+        "/bookings/provider/slots/close",
+        { method: "POST", body: { from, to } },
+      ),
+    remove: (slotId: string) =>
+      client.request<void>(`/bookings/provider/slots/${q(slotId)}`, {
+        method: "DELETE",
+      }),
+  };
+}
