@@ -1,8 +1,10 @@
 import { isApiError } from "@health-aid/types";
 
-/** Plain messages for staff screens. Never surfaces server internals. */
-export function apiErrorMessage(error: unknown): string {
+/** Plain messages for staff screens. Never surfaces server internals. `overrides` replaces the visit-focused wording per error code. */
+export function apiErrorMessage(error: unknown, overrides: Partial<Record<string, string>> = {}): string {
   if (!isApiError(error)) return "Something went wrong. Please try again.";
+  const override = overrides[error.code];
+  if (override) return override;
   switch (error.code) {
     case "CONFLICT":
       return "This visit changed in the meantime. It has been reloaded; please check and try again.";

@@ -38,6 +38,12 @@ export class ClinicalService {
   prescribing(identity: Identity) {
     return this.repository.prescribing(identity);
   }
+  scopeFor(actor: string, providerId: string) {
+    return this.repository.scopeFor(actor, providerId);
+  }
+  formularyList(actor: string) {
+    return this.repository.formularyList(actor);
+  }
   formulary(actor: string, code: string, dto: FormularyDto) {
     return this.repository.formulary(actor, code, dto);
   }

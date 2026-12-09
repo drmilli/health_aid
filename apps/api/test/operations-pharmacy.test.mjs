@@ -42,6 +42,7 @@ test("notifications, support, admin and pharmacy", async (t) => {
     "0011_specialties_equipment_scale_ai.sql",
     "0012_service_ratings.sql",
     "0013_email_notifications_default.sql",
+    "0014_staff_passkeys.sql",
   ])
     await db.exec(
       await readFile(
@@ -129,6 +130,7 @@ test("notifications, support, admin and pharmacy", async (t) => {
     .useValue(
       parseEnvironment({
         NODE_ENV: "test",
+        AUTH_OTP_SECRET: "synthetic-test-secret-32-characters-long",
         DATA_PROCESSING_CONSENT_VERSION: "test-v1",
         TELEHEALTH_CONSENT_VERSION: "tele-v1",
       }),
@@ -781,6 +783,86 @@ test("notifications, support, admin and pharmacy", async (t) => {
             )
           ).status,
           201,
+        );
+      },
+    );
+    await t.test(
+      "admins find one account by email and issue staff setup codes",
+      async () => {
+        const found = await call(
+          "/admin/operations/users/find?email=" + encodeURIComponent("PROVIDER@example.test"),
+          "GET",
+          undefined,
+          "admin",
+        );
+        assert.equal(found.status, 200);
+        assert.deepEqual(
+          { id: found.body.id, roles: found.body.roles },
+          { id: actors.provider.userId, roles: ["provider"] },
+        );
+        assert.equal(
+          (
+            await call(
+              "/admin/operations/users/find?email=nobody%40example.test",
+              "GET",
+              undefined,
+              "admin",
+            )
+          ).status,
+          404,
+        );
+        assert.equal(
+          (
+            await call(
+              "/admin/operations/users/find?email=other%40example.test",
+              "GET",
+              undefined,
+              "provider",
+            )
+          ).status,
+          403,
+        );
+        const staff = await call("/admin/operations/staff", "GET", undefined, "admin");
+        assert.equal(staff.status, 200);
+        const emails = staff.body.items.map((item) => item.email);
+        assert.ok(emails.includes("provider@example.test"));
+        assert.ok(!emails.includes("patient@example.test"));
+        const issue = (id, token = "admin", replace = false) =>
+          call(
+            `/admin/operations/staff/${id}/setup-code`,
+            "POST",
+            { replace, evidenceReference: "synthetic-staff-onboarding" },
+            token,
+          );
+        // Not for patients, yourself, other admins, or by non-admins.
+        assert.equal((await issue(actors.patient.userId)).status, 404);
+        assert.equal((await issue(actors.admin.userId)).status, 403);
+        assert.equal((await issue(actors.finance2.userId)).status, 403);
+        assert.equal((await issue(actors.manager.userId, "provider")).status, 403);
+        const issued = await issue(actors.provider.userId, "admin", true);
+        assert.equal(issued.status, 201);
+        assert.match(issued.body.code, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{2}$/);
+        const stored = (
+          await db.query(
+            "SELECT code_hash,created_by FROM staff_setup_codes WHERE user_id=$1",
+            [actors.provider.userId],
+          )
+        ).rows[0];
+        assert.notEqual(stored.code_hash, issued.body.code);
+        assert.equal(stored.created_by, `admin:${actors.admin.userId}`);
+        const after = await call("/admin/operations/staff", "GET", undefined, "admin");
+        assert.ok(
+          after.body.items.find((item) => item.id === actors.provider.userId)
+            .setup_code_expires_at,
+        );
+        assert.equal(
+          (
+            await db.query(
+              "SELECT count(*)::int AS n FROM admin_actions WHERE target_user_id=$1 AND action='staff_setup_code_replace'",
+              [actors.provider.userId],
+            )
+          ).rows[0].n,
+          1,
         );
       },
     );

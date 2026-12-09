@@ -205,6 +205,16 @@ export function clinicalApi(client: ApiClient) {
       client.request<{ enabled: boolean; formulary: { code: string; name: string; strength: string }[] }>(
         "/clinical/prescribing/me",
       ),
+    /** Admin: a clinician's prescribing permission (by the clinician's user id). */
+    prescribingScope: (providerUserId: string) =>
+      client.request<{
+        enabled: boolean;
+        evidenceReference: string | null;
+        updatedAt: string | null;
+      }>(`/clinical/prescribing-scopes/${e(providerUserId)}`),
+    /** Admin: the whole medicine list, switched-off entries included. */
+    formularyList: () =>
+      client.request<{ items: FormularyEntry[] }>("/clinical/formulary"),
     setPrescribingScope: (
       providerUserId: string,
       enabled: boolean,
@@ -229,4 +239,12 @@ export function clinicalApi(client: ApiClient) {
         { method: "PUT", body },
       ),
   };
+}
+export interface FormularyEntry {
+  code: string;
+  name: string;
+  strength: string;
+  enabled: boolean;
+  evidenceReference: string;
+  updatedAt: string;
 }

@@ -210,5 +210,38 @@ export function adminOperationsApi(c: ApiClient) {
           occurred_at: string;
         }>
       >(`/admin/operations/audit?offset=${offset}`),
+    /** One account by exact email (patients are never listed in bulk). */
+    findUser: (email: string) =>
+      c.request<AdminUser>(
+        `/admin/operations/users/find?email=${enc(email)}`,
+      ),
+    staff: (offset = 0) =>
+      c.request<HistoryPage<StaffAccount>>(
+        `/admin/operations/staff?offset=${offset}`,
+      ),
+    /** The code is returned once and never stored in readable form. */
+    issueSetupCode: (
+      id: string,
+      body: { replace: boolean; evidenceReference: string },
+    ) =>
+      c.request<{ code: string; expiresAt: string; passkeysRemoved: boolean }>(
+        `/admin/operations/staff/${enc(id)}/setup-code`,
+        { method: "POST", body },
+      ),
   };
+}
+export interface AdminUser {
+  id: string;
+  email: string;
+  status: string;
+  created_at: string;
+  roles: string[];
+}
+export interface StaffAccount {
+  id: string;
+  email: string;
+  status: string;
+  roles: string[];
+  passkeys: number;
+  setup_code_expires_at: string | null;
 }

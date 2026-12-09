@@ -332,7 +332,11 @@ export class DirectoryRepository {
   async queue(actor: string, kind: Kind, offset: number) {
     return this.transaction(async (c) => {
       const result = await c.query(
-        `SELECT ${idColumn[kind]} AS id,status,version,updated_at FROM ${table[kind]} ORDER BY updated_at,${idColumn[kind]} LIMIT 50 OFFSET $1`,
+        kind === "provider"
+          ? `SELECT p.id,p.status,p.version,p.updated_at,p.display_name AS name,p.specialty AS detail,p.licence_expires_on,p.verification_expires_at
+             FROM provider_profiles p ORDER BY (p.status='pending') DESC,p.updated_at,p.id LIMIT 50 OFFSET $1`
+          : `SELECT p.organization_id AS id,p.status,p.version,p.updated_at,o.name,p.category AS detail,NULL::date AS licence_expires_on,p.verification_expires_at
+             FROM partner_profiles p JOIN organizations o ON o.id=p.organization_id ORDER BY (p.status='pending') DESC,p.updated_at,p.organization_id LIMIT 50 OFFSET $1`,
         [offset],
       );
       for (const row of result.rows)

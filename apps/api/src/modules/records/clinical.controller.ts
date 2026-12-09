@@ -76,6 +76,21 @@ export class ClinicalController {
     return this.service.review(r.identity, id, artifactId, dto.version);
   }
   @Authorize({ permissions: ["admin:verification:manage"] })
+  @Get("prescribing-scopes/:providerId")
+  @Header("Cache-Control", "no-store")
+  scopeFor(
+    @Req() r: AuthenticatedRequest,
+    @Param("providerId", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.service.scopeFor(r.identity.userId, id);
+  }
+  @Authorize({ permissions: ["admin:verification:manage"] })
+  @Get("formulary")
+  @Header("Cache-Control", "no-store")
+  formularyList(@Req() r: AuthenticatedRequest) {
+    return this.service.formularyList(r.identity.userId);
+  }
+  @Authorize({ permissions: ["admin:verification:manage"] })
   @Put("prescribing-scopes/:providerId")
   @Header("Cache-Control", "no-store")
   scope(

@@ -710,6 +710,27 @@ test("telehealth and clinical workflows enforce exact treatment scope and review
             .status,
           200,
         );
+        assert.equal(
+          (await call("/clinical/formulary", "GET", undefined, "provider")).status,
+          403,
+        );
+        assert.deepEqual(
+          (await call("/clinical/formulary", "GET", undefined, "admin")).body.items.map(
+            ({ code, enabled }) => ({ code, enabled }),
+          ),
+          [{ code: "SYNTHETIC", enabled: true }],
+        );
+        assert.equal(
+          (
+            await call(
+              `/clinical/prescribing-scopes/${actors.provider.userId}`,
+              "GET",
+              undefined,
+              "admin",
+            )
+          ).body.enabled,
+          true,
+        );
         assert.deepEqual(
           (await call("/clinical/prescribing/me", "GET", undefined, "provider")).body,
           { enabled: true, formulary: [{ code: "SYNTHETIC", name: "Synthetic medicine", strength: "Synthetic strength" }] },

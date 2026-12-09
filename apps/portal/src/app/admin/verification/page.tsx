@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@health-aid/ui";
+import { Suspense } from "react";
+import { VerificationScreen } from "./verification-screen";
 
 export const metadata: Metadata = { title: "Verification" };
 
-// Not connected to the API yet: needs staff sign-in and this workspace's API module.
 export default function Page() {
-  return <PlaceholderPage title="Verification" description="Partner and licence checks." todo="Verification review, licence expiry and suspension." />;
+  return <Suspense><VerificationScreen /></Suspense>;
 }

@@ -21,7 +21,7 @@ All staff auth endpoints require an `Origin` listed in `WEBAUTHN_ORIGINS`. Sessi
 
 ## Issuing setup codes
 
-There is no self-service enrolment. With database access, run:
+There is no self-service enrolment. An administrator issues codes in the portal under **Admin → Staff access** (`POST /v1/admin/operations/staff/:id/setup-code` with `{ replace, evidenceReference }`, `admin:users:manage`). The response carries the code once; only the HMAC is stored, with `created_by = admin:<actor id>` and an `admin_actions` row. Admins can't issue a code for themselves or for another administrator; those, and the very first administrator, use the server script. With database access, run:
 
 ```
 pnpm --filter @health-aid/api staff:setup-code -- clinician@example.com
