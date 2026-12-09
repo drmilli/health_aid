@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState, type ComponentType, type SVGProps } from "react";
 import { Alert, PageHeader } from "@health-aid/ui";
-import { KeyIcon, PillIcon, ShieldCheck } from "@health-aid/ui/icons";
+import { AlertIcon, KeyIcon, PillIcon, ShieldCheck } from "@health-aid/ui/icons";
 import { adminError, panel } from "@/features/admin/admin";
 import { api } from "@/lib/api";
 
-type Counts = { clinicians: number; partners: number; noPasskey: number; medicines: number };
+type Counts = { clinicians: number; partners: number; noPasskey: number; medicines: number; money: number };
 
 function Tile({ href, icon: Icon, value, title, hint }: { href: string; icon: ComponentType<SVGProps<SVGSVGElement>>; value: number | null; title: string; hint: string }) {
   return (
@@ -27,14 +27,18 @@ export function OverviewScreen() {
 
   useEffect(() => {
     let live = true;
-    Promise.all([api.directory.queue("providers"), api.directory.queue("partners"), api.admin.staff(), api.clinical.formularyList()]).then(
-      ([clinicians, partners, staff, medicines]) => {
+    Promise.all([api.directory.queue("providers"), api.directory.queue("partners"), api.admin.staff(), api.clinical.formularyList(), api.finance.refunds(), api.finance.disputes(), api.finance.flagged()]).then(
+      ([clinicians, partners, staff, medicines, refunds, disputes, flagged]) => {
         if (!live) return;
         setCounts({
           clinicians: clinicians.items.filter((item) => item.status === "pending").length,
           partners: partners.items.filter((item) => item.status === "pending").length,
           noPasskey: staff.items.filter((item) => item.passkeys === 0 && item.status === "active").length,
           medicines: medicines.items.filter((item) => item.enabled).length,
+          money:
+            refunds.items.filter((item) => ["requested", "approved", "processing", "failed"].includes(item.status)).length +
+            disputes.items.filter((item) => item.status === "open").length +
+            flagged.items.length,
         });
       },
       (caught) => { if (live) setError(adminError(caught)); },
@@ -46,9 +50,10 @@ export function OverviewScreen() {
     <div className="space-y-6">
       <PageHeader title="Overview" description="What needs your attention. Every change you make here is recorded in the audit log." />
       {error && <Alert tone="danger">{error}</Alert>}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Tile href="/admin/verification" icon={ShieldCheck} value={counts?.clinicians ?? null} title="Clinicians to review" hint="Licence checks waiting for a decision" />
         <Tile href="/admin/verification?tab=partners" icon={ShieldCheck} value={counts?.partners ?? null} title="Partners to review" hint="Clinics, labs and pharmacies waiting" />
+        <Tile href="/admin/disputes" icon={AlertIcon} value={counts?.money ?? null} title="Refunds and disputes" hint="Open refunds, card disputes and flagged payments" />
         <Tile href="/admin/roles" icon={KeyIcon} value={counts?.noPasskey ?? null} title="Staff without a passkey" hint="They need a setup code to sign in" />
         <Tile href="/admin/medicines" icon={PillIcon} value={counts?.medicines ?? null} title="Medicines clinicians can prescribe" hint="Switched on in the medicines list" />
       </div>

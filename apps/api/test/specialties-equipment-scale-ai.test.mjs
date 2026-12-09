@@ -50,6 +50,7 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
     "0010_care_wallet_logistics.sql",
     "0011_specialties_equipment_scale_ai.sql",
     "0012_service_ratings.sql",
+    "0015_refunds_disputes.sql",
   ])
     await db.exec(
       await readFile(
