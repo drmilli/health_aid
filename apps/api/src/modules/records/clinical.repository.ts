@@ -247,6 +247,27 @@ export class ClinicalRepository {
       return { enabled: dto.enabled };
     });
   }
+  /** Whether this clinician may prescribe, and the medicines they can choose from (enabled only). */
+  async prescribing(identity: Identity) {
+    if (!identity.roles.includes("provider") || !identity.mfaVerified)
+      throw new ForbiddenException();
+    return this.tx(async (c) => {
+      const scope = (
+        await c.query<{ enabled: boolean }>(
+          "SELECT enabled FROM prescribing_scopes WHERE provider_user_id=$1",
+          [identity.userId],
+        )
+      ).rows[0];
+      const formulary = scope?.enabled
+        ? (
+            await c.query<{ code: string; name: string; strength: string }>(
+              "SELECT code,name,strength FROM prescribing_formulary WHERE enabled ORDER BY name,strength,code LIMIT 500",
+            )
+          ).rows
+        : [];
+      return { enabled: scope?.enabled ?? false, formulary };
+    });
+  }
   async formulary(actor: string, code: string, dto: FormularyDto) {
     if (dto.restricted || !/^[A-Za-z0-9_-]{1,60}$/.test(code))
       throw new BadRequestException();

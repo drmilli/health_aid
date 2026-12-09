@@ -647,6 +647,15 @@ test("telehealth and clinical workflows enforce exact treatment scope and review
             .status,
           403,
         );
+        // Before the scope is granted, the clinician sees they can't prescribe and no medicine list.
+        assert.deepEqual(
+          (await call("/clinical/prescribing/me", "GET", undefined, "provider")).body,
+          { enabled: false, formulary: [] },
+        );
+        assert.equal(
+          (await call("/clinical/prescribing/me", "GET", undefined, "patient")).status,
+          403,
+        );
         const scope = {
           enabled: true,
           evidenceReference: "synthetic-scope-review",
@@ -700,6 +709,10 @@ test("telehealth and clinical workflows enforce exact treatment scope and review
           (await call("/clinical/formulary/SYNTHETIC", "PUT", drug, "admin"))
             .status,
           200,
+        );
+        assert.deepEqual(
+          (await call("/clinical/prescribing/me", "GET", undefined, "provider")).body,
+          { enabled: true, formulary: [{ code: "SYNTHETIC", name: "Synthetic medicine", strength: "Synthetic strength" }] },
         );
         const reviewed = await call(
           path,

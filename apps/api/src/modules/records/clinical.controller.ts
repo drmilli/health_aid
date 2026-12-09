@@ -38,6 +38,12 @@ export class ClinicalController {
     return this.service.list(r.identity, id, q.offset);
   }
   @Authorize({ permissions: ["clinical:write:treating"] })
+  @Get("prescribing/me")
+  @Header("Cache-Control", "no-store")
+  prescribing(@Req() r: AuthenticatedRequest) {
+    return this.service.prescribing(r.identity);
+  }
+  @Authorize({ permissions: ["clinical:write:treating"] })
   @Post("consultations/:id/artifacts")
   @Header("Cache-Control", "no-store")
   draft(

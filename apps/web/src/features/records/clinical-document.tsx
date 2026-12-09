@@ -1,5 +1,11 @@
-import type { ClinicalArtifact } from "@health-aid/types";
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { directoryApi, type ClinicalArtifact, type PublicPartner } from "@health-aid/types";
 import { CalendarIcon, FileIcon, FlaskIcon, PillIcon, StethoscopeIcon, ArrowUpRight, ListIcon } from "@/components/app/icons";
+import { smallPrimary } from "@/components/app/kit";
+import { apiClient } from "@/lib/api";
 
 type Kind = ClinicalArtifact["kind"];
 type Icon = typeof FileIcon;
@@ -13,6 +19,33 @@ export const documentTitle: Record<Kind, { title: string; icon: Icon }> = {
   prescription: { title: "Prescription", icon: PillIcon },
   test_request: { title: "Tests requested", icon: FlaskIcon },
   referral: { title: "Referral", icon: ArrowUpRight },
+};
+
+const directory = directoryApi(apiClient);
+
+/** The verified partner a referral names (public directory details only). */
+function Referral({ id }: { id: string }) {
+  const [partner, setPartner] = useState<PublicPartner | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    directory.partner(id).then((next) => { if (live) setPartner(next); }, () => undefined);
+    return () => { live = false; };
+  }, [id]);
+  if (!partner) return <p className="text-sm text-text-muted">Referred to a verified Health Aid partner.</p>;
+  return (
+    <div className="rounded-2xl bg-surface p-3 ring-1 ring-border">
+      <p className="text-sm font-semibold text-text">{partner.name}</p>
+      <p className="text-xs text-text-muted">{[partner.address, partner.city, partner.state].filter(Boolean).join(", ")}</p>
+    </div>
+  );
+}
+
+/** What the patient can do next with each kind of document. */
+const nextStep: Partial<Record<Kind, { href: string; label: string }>> = {
+  prescription: { href: "/pharmacy", label: "Order these medicines" },
+  test_request: { href: "/labs", label: "Book a test" },
+  follow_up: { href: "/search", label: "Book your follow-up" },
 };
 
 const when = new Intl.DateTimeFormat("en-NG", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" });
@@ -84,7 +117,7 @@ function Body({ artifact }: { artifact: ClinicalArtifact }) {
     case "referral":
       return (
         <>
-          <p className="text-sm text-text-muted">Referred to a verified Health Aid partner.</p>
+          <Referral id={str(c.targetOrganizationId)} />
           <Text>{str(c.reason)}</Text>
         </>
       );
@@ -101,6 +134,7 @@ export function ClinicalDocument({ artifact }: { artifact: ClinicalArtifact }) {
         {artifact.reviewed_at && <span className="text-[11px] text-text-muted">{when.format(new Date(artifact.reviewed_at))}</span>}
       </header>
       <Body artifact={artifact} />
+      {nextStep[artifact.kind] && <Link href={nextStep[artifact.kind]!.href} className={`${smallPrimary} mt-1`}>{nextStep[artifact.kind]!.label}</Link>}
     </article>
   );
 }

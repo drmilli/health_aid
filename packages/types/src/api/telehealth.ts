@@ -200,6 +200,11 @@ export function clinicalApi(client: ApiClient) {
         method: "POST",
         body: { version, reviewed: true },
       }),
+    /** The signed-in clinician's prescribing permission and the medicines they can prescribe. */
+    prescribing: () =>
+      client.request<{ enabled: boolean; formulary: { code: string; name: string; strength: string }[] }>(
+        "/clinical/prescribing/me",
+      ),
     setPrescribingScope: (
       providerUserId: string,
       enabled: boolean,

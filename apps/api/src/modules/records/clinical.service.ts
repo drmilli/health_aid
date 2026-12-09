@@ -35,6 +35,9 @@ export class ClinicalService {
   scope(actor: string, id: string, dto: ScopeDto) {
     return this.repository.scope(actor, id, dto);
   }
+  prescribing(identity: Identity) {
+    return this.repository.prescribing(identity);
+  }
   formulary(actor: string, code: string, dto: FormularyDto) {
     return this.repository.formulary(actor, code, dto);
   }

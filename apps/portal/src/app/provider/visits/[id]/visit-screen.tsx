@@ -6,6 +6,7 @@ import type { ConsultationDetail, ConsultationMode, IntakeField } from "@health-
 import { Alert, Button, cn, Spinner } from "@health-aid/ui";
 import { ChatIcon, ChevronLeft, VideoIcon } from "@health-aid/ui/icons";
 import { useStaffSession } from "@/features/auth/staff-session";
+import { FollowUps } from "@/features/visits/follow-ups";
 import { PatientFiles } from "@/features/visits/patient-files";
 import { VideoCall } from "@/features/visits/video-call";
 import { VisitChat } from "@/features/visits/visit-chat";
@@ -151,6 +152,7 @@ export function VisitScreen({ id }: { id: string }) {
             )}
           </section>
           {live && <VisitSummary consultationId={visit.id} active={visit.state === "active"} onShared={setShared} />}
+          {live && <FollowUps consultationId={visit.id} active={visit.state === "active"} />}
           {live && <PatientFiles consultationId={visit.id} open={inRoom} />}
         </aside>
       </div>
