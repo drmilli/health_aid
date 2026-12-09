@@ -1,4 +1,4 @@
-import { adminFinanceApi, adminOperationsApi, clinicalApi, createApiClient, directoryApi, healthApi, providerScheduleApi, recordFilesApi, staffAuthApi, telehealthApi } from "@health-aid/types";
+import { adminFinanceApi, adminOperationsApi, clinicalApi, createApiClient, directoryApi, healthApi, providerScheduleApi, recordFilesApi, reviewsApi, staffAuthApi, telehealthApi } from "@health-aid/types";
 import { tokenStore } from "@/features/auth/token-store";
 import { env } from "./env";
 
@@ -19,4 +19,5 @@ export const api = {
   admin: adminOperationsApi(apiClient),
   schedule: providerScheduleApi(apiClient),
   finance: adminFinanceApi(apiClient),
+  reviews: reviewsApi(apiClient),
 };

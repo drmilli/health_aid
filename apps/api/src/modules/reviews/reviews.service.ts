@@ -125,7 +125,7 @@ export class ReviewsService {
         ).rows,
         summary: (
           await c.query(
-            `SELECT count(*)::int AS count,round(avg(rating),1) AS average FROM verified_reviews WHERE ${column}=$1 AND state='published'`,
+            `SELECT count(*)::int AS count,round(avg(rating),1)::float8 AS average FROM verified_reviews WHERE ${column}=$1 AND state='published'`,
             [id],
           )
         ).rows[0],
@@ -138,7 +138,14 @@ export class ReviewsService {
     return transaction(this.db, async (c) => {
       const rows = (
         await c.query(
-          "SELECT id,rating,body,state,version FROM verified_reviews WHERE state='pending' ORDER BY created_at,id LIMIT 50 OFFSET $1",
+          // What the review is about, so moderators can judge it; never the patient's identity.
+          `SELECT r.id,r.rating,r.body,r.state,r.version,r.created_at,
+             ds.name AS service_name,p.display_name AS provider_name,ep.name AS product_name
+           FROM verified_reviews r
+           LEFT JOIN directory_services ds ON ds.id=r.service_id
+           LEFT JOIN provider_profiles p ON p.id=ds.provider_id
+           LEFT JOIN equipment_products ep ON ep.id=r.product_id
+           WHERE r.state='pending' ORDER BY r.created_at,r.id LIMIT 50 OFFSET $1`,
           [offset],
         )
       ).rows;

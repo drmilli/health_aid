@@ -146,7 +146,7 @@ function BookingCard({ booking, onCancel }: { booking: Booking; onCancel: () => 
       {booking.status === "completed" && (
         <div className="mt-3">
           {booking.reviewed ? (
-            <span className="inline-flex items-center justify-center gap-1 text-sm text-success-700"><StarIcon className="size-4" />Reviewed</span>
+            <span className="inline-flex items-center justify-center gap-1 text-sm text-success-700"><StarIcon className="size-4" />{booking.reviewState === "pending" ? "Review sent · waiting for a quick check" : "Reviewed"}</span>
           ) : (
             <Link href={`/bookings/${booking.id}/review`} className={smallPrimary}><StarIcon className="size-4" />Leave a review</Link>
           )}

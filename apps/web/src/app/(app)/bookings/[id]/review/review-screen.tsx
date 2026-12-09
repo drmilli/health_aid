@@ -3,13 +3,26 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { isApiError, reviewsApi } from "@health-aid/types";
 import { Alert, cn, EmptyState } from "@health-aid/ui";
 import { StarIcon } from "@/components/app/icons";
-import { Body, ChoiceChips, Field, Panel, Screen, StickyAction, inputClass, primaryButton } from "@/components/app/kit";
+import { Body, Field, Panel, Screen, StickyAction, inputClass, primaryButton } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
 import { useBookings } from "@/features/bookings/bookings-provider";
+import { apiClient } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api-errors";
 
 const tags = ["Listened well", "Clear explanation", "On time", "Felt respected", "Easy to connect"];
+const reviews = reviewsApi(apiClient);
+
+/** Plain-language reasons a review can't be sent yet. */
+function reviewError(error: unknown): string {
+  if (isApiError(error) && error.code === "NOT_FOUND")
+    return "You can review this visit once your clinician has marked it as complete. Please try again later.";
+  if (isApiError(error) && error.code === "CONFLICT") return "You've already reviewed this visit.";
+  if (isApiError(error) && error.code === "FORBIDDEN") return "Please finish setting up your account before leaving a review.";
+  return apiErrorMessage(error);
+}
 
 export function ReviewScreen({ id }: { id: string }) {
   const router = useRouter();
@@ -19,7 +32,8 @@ export function ReviewScreen({ id }: { id: string }) {
   const [rating, setRating] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [text, setText] = useState("");
-  const [anonymous, setAnonymous] = useState<"name" | "anonymous">("anonymous");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!booking || !provider) {
     return (
@@ -30,9 +44,32 @@ export function ReviewScreen({ id }: { id: string }) {
     );
   }
 
-  function submit() {
-    markReviewed(booking!.id);
-    router.push("/bookings?tab=past");
+  if (booking.reviewed) {
+    return (
+      <Screen>
+        <ScreenHeader title="Leave a review" backHref="/bookings?tab=past" />
+        <Body>
+          <EmptyState
+            title="Thanks for your review"
+            description={booking.reviewState === "published" ? "Your review is live on this clinician's page." : booking.reviewState === "rejected" ? "Your review wasn't published because it didn't meet our review guidelines." : booking.reviewState === "withdrawn" ? "You took this review down." : "We'll publish it after a quick check."}
+          />
+        </Body>
+      </Screen>
+    );
+  }
+
+  async function submit() {
+    setSending(true);
+    setError(null);
+    const body = [picked.join(" · "), text.trim()].filter(Boolean).join("\n\n") || `${rating} out of 5`;
+    try {
+      await reviews.create({ bookingId: booking!.id, rating, body: body.slice(0, 2000) });
+      markReviewed(booking!.id);
+      router.push("/bookings?tab=past");
+    } catch (failure) {
+      setError(reviewError(failure));
+      setSending(false);
+    }
   }
 
   return (
@@ -63,17 +100,15 @@ export function ReviewScreen({ id }: { id: string }) {
           </div>
           <div className="mt-4">
             <Field label="Tell others about your experience (optional)" hint="Don't include personal health details.">
-              <textarea value={text} onChange={(event) => setText(event.target.value)} rows={4} className={`${inputClass} h-auto py-3`} />
+              <textarea value={text} onChange={(event) => setText(event.target.value)} rows={4} maxLength={1800} className={`${inputClass} h-auto py-3`} />
             </Field>
           </div>
-          <div className="mt-4">
-            <ChoiceChips name="anon" value={anonymous} onChange={setAnonymous} options={[{ value: "anonymous", label: "Post anonymously" }, { value: "name", label: "Show my first name" }]} />
-          </div>
         </Panel>
-        <Alert tone="info" title="Verified review">Only people who completed a booking can leave a review. Reviews are moderated.</Alert>
+        <Alert tone="info" title="Verified review">Only people who finished a visit can leave a review. It&apos;s posted without your name, after a quick check by our team.</Alert>
+        {error && <Alert tone="danger">{error}</Alert>}
       </Body>
       <StickyAction>
-        <button type="button" disabled={!rating} onClick={submit} className={primaryButton}>Submit review</button>
+        <button type="button" disabled={!rating || sending} onClick={() => void submit()} className={primaryButton}>{sending ? "Sending…" : "Submit review"}</button>
       </StickyAction>
     </Screen>
   );

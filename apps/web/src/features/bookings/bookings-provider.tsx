@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { bookingsApi, catalogueApi, isApiError, paymentsApi, walletApi, type BookingDetail, type ServiceListing } from "@health-aid/types";
+import { bookingsApi, catalogueApi, isApiError, paymentsApi, reviewsApi, walletApi, type BookingDetail, type ReviewState, type ServiceListing } from "@health-aid/types";
 import { useSession } from "@/features/auth";
 import { specialtyFromApi } from "@/features/catalog/specialties";
 import type { ConsultFormat } from "@/features/providers/types";
@@ -26,6 +26,8 @@ export interface Booking {
   forName?: string;
   reason?: string;
   reviewed?: boolean;
+  /** Where the patient's review of this booking stands, if they wrote one. */
+  reviewState?: ReviewState;
   /** Live bookings: the slot is held but not paid for yet. */
   awaitingPayment?: boolean;
   /** Live bookings only: needed for cancel and reschedule. */
@@ -75,6 +77,7 @@ const bookingsClient = bookingsApi(apiClient);
 const catalogue = catalogueApi(apiClient);
 const payments = paymentsApi(apiClient);
 const wallet = walletApi(apiClient);
+const reviews = reviewsApi(apiClient);
 
 const lagosDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" });
 const lagosTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -120,7 +123,22 @@ async function loadLive(): Promise<Booking[]> {
   const services = new Map(
     (await Promise.all(ids.map((id) => catalogue.service(id).catch(() => undefined)))).filter(Boolean).map((service) => [service!.id, service!]),
   );
-  return rows.map((row) => fromApi(row, services.get(row.service_id))).filter((row): row is Booking => row !== null);
+  // A booking can only ever have one review, even after it's withdrawn.
+  const reviewed = await reviewsFor().catch(() => new Map<string, ReviewState>());
+  return rows
+    .map((row) => fromApi(row, services.get(row.service_id)))
+    .filter((row): row is Booking => row !== null)
+    .map((row) => (reviewed.has(row.id) ? { ...row, reviewed: true, reviewState: reviewed.get(row.id) } : row));
+}
+
+async function reviewsFor(): Promise<Map<string, ReviewState>> {
+  const states = new Map<string, ReviewState>();
+  for (let offset = 0; offset < 500; offset += 50) {
+    const page = await reviews.mine(offset);
+    for (const review of page.items) if (review.booking_id) states.set(review.booking_id, review.state);
+    if (page.items.length < 50) break;
+  }
+  return states;
 }
 
 /**
@@ -243,7 +261,7 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
   );
 
   const markReviewed = useCallback((id: string) => {
-    setBookings((current) => current.map((item) => (item.id === id ? { ...item, reviewed: true } : item)));
+    setBookings((current) => current.map((item) => (item.id === id ? { ...item, reviewed: true, reviewState: "pending" } : item)));
   }, []);
 
   const value = useMemo(

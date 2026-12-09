@@ -9,6 +9,7 @@ import { BellIcon, MapPinIcon, ShieldCheck, StarIcon } from "@/components/app/ic
 import { ScreenHeader } from "@/components/app/screen-header";
 import { InitialsAvatar } from "@/components/app/avatar";
 import { dayParts, feeLabel, formatLabels, timeLabel } from "@/features/providers/format";
+import { ProviderReviews } from "@/features/providers/provider-reviews";
 import type { DaySlots, Provider } from "@/features/providers/types";
 
 export function ProviderScreen({ provider, availability }: { provider: Provider; availability: DaySlots[] }) {
@@ -106,6 +107,8 @@ export function ProviderScreen({ provider, availability }: { provider: Provider;
               ))}
             </div>
           </section>
+
+          {provider.serviceId && <ProviderReviews serviceId={provider.serviceId} />}
         </div>
 
         {availability.length === 0 ? (

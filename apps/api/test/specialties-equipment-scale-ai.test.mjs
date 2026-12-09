@@ -640,6 +640,11 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
           },
           "other",
         );
+        const queued = (
+          await ok("/reviews/admin/queue", "GET", undefined, "admin")
+        ).items.find((item) => item.id === review.id);
+        assert.equal(queued.product_name, product.name);
+        assert.equal(JSON.stringify(queued).includes(actors.patient.userId), false);
         const published = await ok(
           `/reviews/admin/${review.id}/moderate`,
           "POST",
@@ -655,6 +660,7 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
           "GET",
         );
         assert.equal(publicReviews.summary.count, 1);
+        assert.equal(publicReviews.summary.average, 4);
         assert.equal(
           JSON.stringify(publicReviews).includes(actors.patient.userId),
           false,

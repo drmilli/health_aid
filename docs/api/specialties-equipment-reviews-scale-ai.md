@@ -35,11 +35,12 @@ Backend implementation. Apply migrations `0011_specialties_equipment_scale_ai.sq
 
 ## Reviews
 
-- `POST /v1/reviews/bookings/:id/complete` (`clinical:write:treating`): the treating provider marks a booking complete, with an evidence reference. A booking can be reviewed only after this.
+- `POST /v1/reviews/bookings/:id/complete` (`clinical:write:treating`): after an in-person booking ends, the treating provider marks it complete, with an evidence reference. An in-person booking can be reviewed only after this. An online visit can be reviewed once its consultation is completed. The clinician schedule (`GET /v1/bookings/provider/schedule`) returns `serviceCompleted` for each slot. The portal's Today page lists in-person visits that have ended but haven't been marked complete, each with a "Patient was seen" button.
 - `POST /v1/reviews` (patient, onboarding complete): `{bookingId | equipmentOrderId, rating 1–5, body, publicConsent: true}`. Allowed once per completed booking or delivered order, and only by its owner.
-- New reviews are `pending` and not public. `GET /v1/reviews/admin/queue` and `POST /v1/reviews/admin/:id/moderate` (`admin:operations:manage`) publish or reject them.
+- New reviews are `pending` and not public. `GET /v1/reviews/admin/queue` and `POST /v1/reviews/admin/:id/moderate` (`admin:operations:manage`) publish or reject them. Queue items include `service_name`, `provider_name` or `product_name` so moderators know what each review is about. They never include who wrote it. Administrators can't moderate their own reviews. The portal page is `/admin/content`.
 - `POST /v1/reviews/:id/withdraw`: the author removes their review, and it drops out of public totals. `GET /v1/reviews/mine` lists the caller's reviews.
-- `GET /v1/reviews/services/:id` and `GET /v1/reviews/products/:id`: published reviews with `{count, average}`. They never include patient or order identifiers.
+- `GET /v1/reviews/services/:id` and `GET /v1/reviews/products/:id`: published reviews with `{count, average}`, where `average` is a number or `null`. They never include patient or order identifiers. The patient app shows them on the clinician's page, labelled by month only.
+- In the patient app, the review screen sends to `POST /v1/reviews`. Selected "what went well" tags and the comment are combined into `body`. Each booking's review state comes from `GET /v1/reviews/mine`. A booking can have only one review, even after it is withdrawn.
 - **Ratings in search:** `GET /v1/directory/search` results now include:
   - `rating_count`: published reviews only.
   - `rating_average`: rounded to one decimal; `null` when there are no published reviews.

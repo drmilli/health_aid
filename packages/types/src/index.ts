@@ -16,3 +16,4 @@ export * from "./api/operations";
 export * from "./api/care-wallet-logistics";
 
 export * from "./api/ai";
+export * from "./api/reviews";

@@ -201,6 +201,8 @@ export interface ProviderSlot {
   patientLastName: string | null;
   consultationId: string | null;
   consultationState: string | null;
+  /** In-person visits the clinician has marked complete (the patient can then review it). */
+  serviceCompleted: boolean;
 }
 /** The signed-in clinician's own services, opening hours and bookings. */
 export function providerScheduleApi(client: ApiClient) {

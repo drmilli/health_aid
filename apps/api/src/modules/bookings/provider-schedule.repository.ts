@@ -68,7 +68,8 @@ export class ProviderScheduleRepository {
              b.id AS "bookingId",b.status AS "bookingStatus",
              CASE WHEN b.status='confirmed' THEN up.first_name END AS "patientFirstName",
              CASE WHEN b.status='confirmed' THEN up.last_name END AS "patientLastName",
-             cs.id AS "consultationId",cs.state AS "consultationState"
+             cs.id AS "consultationId",cs.state AS "consultationState",
+             EXISTS(SELECT 1 FROM service_completions sc WHERE sc.booking_id=b.id) AS "serviceCompleted"
            FROM appointment_slots s JOIN provider_profiles p ON p.id=s.provider_id
            LEFT JOIN bookings b ON b.slot_id=s.id AND ${occupying}
            LEFT JOIN user_profiles up ON up.user_id=b.patient_user_id

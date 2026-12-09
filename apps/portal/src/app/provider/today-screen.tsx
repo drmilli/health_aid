@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ProviderService, ProviderSlot } from "@health-aid/types";
-import { Alert, cn, EmptyState, PageHeader, Spinner } from "@health-aid/ui";
+import { Alert, Button, cn, EmptyState, PageHeader, Spinner } from "@health-aid/ui";
 import { CalendarIcon, MapPinIcon, VideoIcon } from "@health-aid/ui/icons";
 import { addDays, dayTitle, formatDay, lagosDateOf, lagosToday, modeLabel, patientName, startOf, time } from "@/features/schedule/schedule";
 import { api } from "@/lib/api";
@@ -26,12 +26,14 @@ function visitAction(slot: ProviderSlot) {
 export function TodayScreen() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [marking, setMarking] = useState<string | null>(null);
+  const [markError, setMarkError] = useState<string | null>(null);
   const today = lagosToday();
 
   useEffect(() => {
     let live = true;
     const load = () =>
-      Promise.all([api.schedule.schedule(startOf(today), startOf(addDays(today, 7))), api.telehealth.queue(0)]).then(
+      Promise.all([api.schedule.schedule(startOf(addDays(today, -14)), startOf(addDays(today, 7))), api.telehealth.queue(0)]).then(
         ([schedule, queue]) => {
           if (live) setData({ ...schedule, waiting: queue.items.filter((item) => item.state === "queued").length, now: Date.now() });
         },
@@ -46,7 +48,25 @@ export function TodayScreen() {
   const booked = (data?.slots ?? []).filter((slot) => slot.bookingId);
   const todays = booked.filter((slot) => lagosDateOf(slot.startsAt) === today);
   const freeToday = (data?.slots ?? []).filter((slot) => !slot.bookingId && lagosDateOf(slot.startsAt) === today && new Date(slot.startsAt).getTime() > (data?.now ?? 0)).length;
-  const later = booked.filter((slot) => lagosDateOf(slot.startsAt) !== today);
+  const later = booked.filter((slot) => lagosDateOf(slot.startsAt) > today);
+  // In-person visits that have ended but haven't been confirmed as seen; patients can review them once they are.
+  const toConfirm = booked.filter(
+    (slot) => slot.bookingStatus === "confirmed" && !slot.serviceCompleted && services.get(slot.serviceId)?.mode === "in_person" && new Date(slot.endsAt).getTime() < (data?.now ?? 0),
+  );
+
+  async function markSeen(slot: ProviderSlot) {
+    if (!slot.bookingId) return;
+    setMarking(slot.bookingId);
+    setMarkError(null);
+    try {
+      await api.reviews.completeVisit(slot.bookingId, "confirmed-by-clinician");
+      setData((current) => current && { ...current, slots: current.slots.map((item) => (item.id === slot.id ? { ...item, serviceCompleted: true } : item)) });
+    } catch (caught) {
+      setMarkError(apiErrorMessage(caught, { FORBIDDEN: "Only the clinician who had this appointment can confirm it, after it has ended.", CONFLICT: "This visit can't be confirmed here." }));
+    } finally {
+      setMarking(null);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -103,6 +123,26 @@ export function TodayScreen() {
               </ul>
             )}
           </section>
+
+          {toConfirm.length > 0 && (
+            <section className="space-y-3">
+              <div>
+                <h2 className="font-semibold text-text">Confirm in-person visits</h2>
+                <p className="text-sm text-text-muted">Confirm each patient you saw. They can then leave a verified review. Only confirm visits that took place.</p>
+              </div>
+              {markError && <Alert tone="danger">{markError}</Alert>}
+              <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-surface ring-1 ring-border">
+                {toConfirm.map((slot) => (
+                  <li key={slot.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
+                    <MapPinIcon className="size-4 text-text-muted" />
+                    <span className="w-40 text-text-muted">{formatDay(lagosDateOf(slot.startsAt))}, {time.format(new Date(slot.startsAt))}</span>
+                    <span className="min-w-0 flex-1 truncate text-text">{patientName(slot)} · {services.get(slot.serviceId)?.name}</span>
+                    <Button size="sm" variant="secondary" loading={marking === slot.bookingId} disabled={marking !== null} onClick={() => void markSeen(slot)}>Patient was seen</Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {later.length > 0 && (
             <section className="space-y-3">
