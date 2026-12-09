@@ -92,6 +92,7 @@ export function VisitScreen({ id }: { id: string }) {
   if (gone && !visit) return <div className="space-y-4">{back}<Alert tone="warning">This visit isn&apos;t available to you. It may have ended, or the patient withdrew consent.</Alert></div>;
   if (!visit) return <div className="grid place-items-center py-16"><Spinner label="Opening the visit" /></div>;
 
+  const patientName = visit.patient ? `${visit.patient.firstName} ${visit.patient.lastName}`.trim() || null : null;
   const patientHere = visit.presence.some((item) => !item.self && item.fresh && item.connection === "connected");
   // In the form's question order; anything not on the form (an older version) after.
   const order = (key: string) => { const index = fields.findIndex((field) => field.id === key); return index === -1 ? fields.length : index; };
@@ -103,7 +104,10 @@ export function VisitScreen({ id }: { id: string }) {
     <div className="space-y-5">
       {back}
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight text-text">Online visit</h1>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-text">{patientName ?? "Online visit"}</h1>
+          {patientName && <p className="text-sm text-text-muted">Online visit</p>}
+        </div>
         <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-text ring-1 ring-border">{stateLabel[visit.state]}</span>
         <span className="text-sm text-text-muted">{modeLabel[visit.mode]}</span>
         {live && <span className={cn("ml-auto inline-flex items-center gap-1.5 text-sm", patientHere ? "text-success-700" : "text-text-muted")}><span className={cn("size-2 rounded-full", patientHere ? "bg-success-700" : "bg-border")} />{patientHere ? "Patient is here" : "Patient hasn't joined yet"}</span>}
@@ -114,7 +118,7 @@ export function VisitScreen({ id }: { id: string }) {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-5">
           {media && <VideoCall consultationId={visit.id} mode={mode === "audio" ? "audio" : "video"} onUseChat={() => setView("chat")} />}
-          {inRoom && <VisitChat consultationId={visit.id} userId={userId} open={inRoom} className={media ? "h-[360px]" : "h-[460px]"} />}
+          {inRoom && <VisitChat consultationId={visit.id} userId={userId} open={inRoom} patientName={patientName} className={media ? "h-[360px]" : "h-[460px]"} />}
           {live && (
             <div className="flex flex-wrap items-center gap-2">
               {visit.state === "waiting" && <Button onClick={() => void step("start")} loading={busy} disabled={busy}><VideoIcon className="size-4" />Start visit</Button>}

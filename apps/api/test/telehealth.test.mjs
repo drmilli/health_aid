@@ -350,6 +350,12 @@ test("telehealth and clinical workflows enforce exact treatment scope and review
         );
         assert.equal((await transition(consultation, "claim", 1)).status, 201);
         assert.equal((await transition(second, "claim", 1)).status, 409);
+        // Once accepted, the assigned clinician sees the patient's name; the patient's own view doesn't change.
+        const accepted = await call(`/telehealth/consultations/${consultation}`, "GET", undefined, "provider");
+        assert.equal(accepted.status, 200);
+        assert.deepEqual(accepted.body.patient, { firstName: "Test", lastName: "Patient" });
+        const own = await call(`/telehealth/consultations/${consultation}`, "GET", undefined, "patient");
+        assert.equal(own.body.patient, undefined);
         assert.equal(
           (
             await call(

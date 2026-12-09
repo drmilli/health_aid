@@ -340,8 +340,24 @@ export class TelehealthRepository {
           [id, identity.userId],
         )
       ).rows;
+      // The assigned clinician sees who they're treating. withAccess has already required an accepted or
+      // in-progress visit, a verified licence and the patient's current consent; the queue stays anonymous.
+      const patient =
+        identity.userId === row.provider_user_id
+          ? ((
+              await c.query<{ firstName: string; lastName: string }>(
+                `SELECT first_name AS "firstName",last_name AS "lastName" FROM user_profiles WHERE user_id=$1`,
+                [row.patient_user_id],
+              )
+            ).rows[0] ?? null)
+          : undefined;
       await this.audit(c, identity.userId, id, "read");
-      return { ...this.safe(row), intakeAnswers: row.intake_answers, presence };
+      return {
+        ...this.safe(row),
+        intakeAnswers: row.intake_answers,
+        presence,
+        ...(patient !== undefined ? { patient } : {}),
+      };
     });
   }
   async queue(identity: Identity, offset: number) {

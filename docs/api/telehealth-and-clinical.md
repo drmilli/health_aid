@@ -1,6 +1,6 @@
 # Telehealth and clinical workflows
 
-Migration `0007_telehealth_clinical.sql` adds immutable intake definitions, consultation queues, presence, durable chat, clinical artifacts, prescribing configuration and media-room closure work. These are backend APIs; the browser device checks, video SDK controls, polling/reconnect UI and actual network-quality validation are not implemented by this change. Clinicians use the portal's Online visits screens after staff sign-in with a passkey ([staff-sign-in.md](staff-sign-in.md)).
+Migration `0007_telehealth_clinical.sql` adds immutable intake definitions, consultation queues, presence, durable chat, clinical artifacts, prescribing configuration and media-room closure work. These are backend APIs; the browser device checks, video SDK controls, polling/reconnect UI and actual network-quality validation are not implemented by this change. `GET /v1/telehealth/consultations/:id` also returns `patient: { firstName, lastName }` to the assigned clinician once they have accepted the visit (and while consent and licence checks pass); the queue stays anonymous and the patient's own view is unchanged. Clinicians use the portal's Online visits screens after staff sign-in with a passkey ([staff-sign-in.md](staff-sign-in.md)).
 
 ## Configuration and media integration
 

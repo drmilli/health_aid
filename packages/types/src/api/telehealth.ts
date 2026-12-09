@@ -42,6 +42,8 @@ export interface ConsultationRecord extends Consultation {
 }
 export interface ConsultationDetail extends Consultation {
   intakeAnswers: Record<string, unknown>;
+  /** Only for the assigned clinician (accepted or in-progress visit); null if the patient has no profile. */
+  patient?: { firstName: string; lastName: string } | null;
   presence: {
     self: boolean;
     connection: "connected" | "reconnecting" | "disconnected";

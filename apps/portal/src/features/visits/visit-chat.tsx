@@ -19,7 +19,7 @@ async function allMessages(id: string): Promise<ChatMessage[]> {
 }
 
 /** Visit chat, stored by Health Aid. Always rendered as plain text. */
-export function VisitChat({ consultationId, userId, open, className }: { consultationId: string; userId: string; open: boolean; className?: string }) {
+export function VisitChat({ consultationId, userId, open, patientName, className }: { consultationId: string; userId: string; open: boolean; patientName?: string | null; className?: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   // One ID per message, kept across retries so a repeated send never posts twice.
@@ -60,7 +60,7 @@ export function VisitChat({ consultationId, userId, open, className }: { consult
 
   return (
     <section aria-label="Chat with the patient" className={cn("flex min-h-0 flex-col rounded-2xl bg-surface ring-1 ring-border", className)}>
-      <p className="border-b border-border px-4 py-3 text-sm font-semibold text-text">Chat</p>
+      <p className="border-b border-border px-4 py-3 text-sm font-semibold text-text">{patientName ? `Chat with ${patientName}` : "Chat"}</p>
       <ol aria-live="polite" className="min-h-32 flex-1 space-y-2 overflow-y-auto p-4">
         {messages.length === 0 && <li className="text-center text-sm text-text-muted">No messages yet.</li>}
         {messages.map((message) => {
@@ -68,7 +68,7 @@ export function VisitChat({ consultationId, userId, open, className }: { consult
           return (
             <li key={message.id} className={cn("max-w-[85%]", mine && "ml-auto")}>
               <p className={cn("whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm", mine ? "bg-brand-700 text-white" : "bg-surface-muted text-text")}>{message.body}</p>
-              <p className={cn("mt-0.5 px-1 text-[11px] text-text-muted", mine && "text-right")}>{mine ? "You" : "Patient"} · {time.format(new Date(message.created_at))}</p>
+              <p className={cn("mt-0.5 px-1 text-[11px] text-text-muted", mine && "text-right")}>{mine ? "You" : patientName ?? "Patient"} · {time.format(new Date(message.created_at))}</p>
             </li>
           );
         })}
