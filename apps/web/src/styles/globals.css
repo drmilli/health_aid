@@ -14,3 +14,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 }
+
+/* Install-app popup: slides up gently; no motion for people who turn animations off. */
+@keyframes install-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-[install-in"] { animation: none; }
+}
