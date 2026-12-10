@@ -12,8 +12,20 @@ function withVersion(url: string): string {
   return /^https?:\/\/[^/]+$/.test(trimmed) ? `${trimmed}/v1` : trimmed;
 }
 
+const absoluteApiUrl = withVersion(configured || fallback);
+
+/**
+ * In the browser, API calls go to this site's own /v1 path, and src/proxy.ts passes them on to the
+ * API. The browser then sees one site, so it keeps the sign-in cookie. Server-side code calls the
+ * API directly. Set NEXT_PUBLIC_API_PROXY=false to call the API directly from the browser too.
+ */
+const proxied = process.env.NEXT_PUBLIC_API_PROXY !== "false";
+
 export const env = {
-  apiBaseUrl: withVersion(configured || fallback),
+  apiBaseUrl: proxied && typeof window !== "undefined" ? new URL(absoluteApiUrl).pathname : absoluteApiUrl,
+  /** The API's own address, for server-side code and the pass-through. */
+  apiUrl: absoluteApiUrl,
+  apiProxied: proxied,
   /** Version of the approved data-processing consent text; must match the API's DATA_PROCESSING_CONSENT_VERSION. */
   consentVersion: process.env.NEXT_PUBLIC_DATA_PROCESSING_CONSENT_VERSION || null,
   /** Version of the approved telehealth consent text shown before a visit; must match the API's TELEHEALTH_CONSENT_VERSION. */

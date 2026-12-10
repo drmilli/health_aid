@@ -2,6 +2,8 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Express } from "express";
 import { INestApplication, RequestMethod, ValidationPipe } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 import helmet from "helmet";
 import { ApiExceptionFilter } from "./common/filters/api-exception.filter";
 import { ENVIRONMENT, Environment } from "./config/environment";
@@ -19,6 +21,7 @@ export function configureApplication(app: INestApplication): void {
         ? env.TRUST_PROXY_HOPS
         : false,
   );
+  server.use(trustedProxyAddress(env.API_PROXY_SECRET));
   app.use(helmet());
   (app as NestExpressApplication).useBodyParser("json", { limit: "14mb" });
   // The status page lives at the base address; everything else is under /v1.
@@ -44,4 +47,37 @@ export function configureApplication(app: INestApplication): void {
     SwaggerModule.setup("docs", app, SwaggerModule.createDocument(app, config));
   }
   app.enableShutdownHooks();
+}
+
+const PROXY_SECRET_HEADER = "x-health-aid-proxy-secret";
+const PROXY_CLIENT_HEADER = "x-health-aid-client-ip";
+
+/**
+ * Requests passed through the web app's own domain carry the visitor's address and the shared
+ * API_PROXY_SECRET. Only then is that address used as the request's IP (for rate limits);
+ * otherwise the headers are ignored. Both headers are always removed before anything else runs.
+ */
+export function trustedProxyAddress(secret: string | undefined) {
+  const expected = secret ? Buffer.from(secret) : null;
+  return (
+    request: { headers: Record<string, string | string[] | undefined> },
+    _response: unknown,
+    next: () => void,
+  ) => {
+    const given = request.headers[PROXY_SECRET_HEADER];
+    const client = request.headers[PROXY_CLIENT_HEADER];
+    delete request.headers[PROXY_SECRET_HEADER];
+    delete request.headers[PROXY_CLIENT_HEADER];
+    if (expected && typeof given === "string" && typeof client === "string") {
+      const provided = Buffer.from(given);
+      const address = client.trim();
+      if (
+        provided.length === expected.length &&
+        timingSafeEqual(provided, expected) &&
+        isIP(address)
+      )
+        Object.defineProperty(request, "ip", { value: address, configurable: true });
+    }
+    next();
+  };
 }

@@ -29,6 +29,12 @@ export const environmentSchema = z
      * takes the client address from the right of X-Forwarded-For, so callers can't forge it.
      */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
+    /**
+     * Shared with the web app's server (never NEXT_PUBLIC). When the web app passes API requests
+     * through its own domain, it sends the visitor's address with this secret, so rate limits
+     * apply per visitor instead of to the web host's few addresses. At least 32 characters.
+     */
+    API_PROXY_SECRET: optionalSecret,
     CORS_ORIGINS: z
       .string()
       .default("http://localhost:3000,http://localhost:3001"),
@@ -226,6 +232,12 @@ export const environmentSchema = z
         });
       }
     }
+    if (env.API_PROXY_SECRET && env.API_PROXY_SECRET.length < 32)
+      ctx.addIssue({
+        code: "custom",
+        path: ["API_PROXY_SECRET"],
+        message: "At least 32 characters required",
+      });
     if (env.APPS_SCRIPT_SECRET && env.APPS_SCRIPT_SECRET.length < 32)
       ctx.addIssue({
         code: "custom",

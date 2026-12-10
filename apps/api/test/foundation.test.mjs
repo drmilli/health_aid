@@ -91,6 +91,26 @@ test("Apps Script email: settings checked, secret only in the body, failures ref
     globalThis.fetch = original;
   }
 });
+test("web proxy: visitor address trusted only with the shared secret; headers always removed", async () => {
+  const { trustedProxyAddress } = await import("../dist/bootstrap.js");
+  const secret = "p".repeat(40);
+  const run = (middleware, headers) => {
+    const request = { headers: { ...headers } };
+    let called = false;
+    middleware(request, {}, () => (called = true));
+    assert.equal(called, true);
+    assert.equal("x-health-aid-proxy-secret" in request.headers, false);
+    assert.equal("x-health-aid-client-ip" in request.headers, false);
+    return Object.prototype.hasOwnProperty.call(request, "ip") ? request.ip : undefined;
+  };
+  const trusted = trustedProxyAddress(secret);
+  assert.equal(run(trusted, { "x-health-aid-proxy-secret": secret, "x-health-aid-client-ip": "102.89.1.2" }), "102.89.1.2");
+  assert.equal(run(trusted, { "x-health-aid-proxy-secret": "wrong".padEnd(40, "x"), "x-health-aid-client-ip": "102.89.1.2" }), undefined);
+  assert.equal(run(trusted, { "x-health-aid-proxy-secret": secret, "x-health-aid-client-ip": "not-an-ip" }), undefined);
+  assert.equal(run(trusted, { "x-health-aid-client-ip": "102.89.1.2" }), undefined);
+  assert.equal(run(trustedProxyAddress(undefined), { "x-health-aid-proxy-secret": secret, "x-health-aid-client-ip": "102.89.1.2" }), undefined);
+  assert.throws(() => parseEnvironment({ API_PROXY_SECRET: "short" }), /API_PROXY_SECRET/);
+});
 test("sign-in test mode: up to 10 valid addresses, matched without case", async () => {
   const { isSignInTestEmail } = await import("../dist/config/environment.js");
   const env = parseEnvironment({ SIGN_IN_TEST_EMAILS: " Tester@Example.test , other@example.test" });
