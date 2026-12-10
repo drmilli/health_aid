@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BookIcon } from "@/components/app/icons";
 import { Body, Screen } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
-import { articles } from "@/features/commerce/catalog";
+import { articles } from "@/features/learn/articles";
 
 export const metadata: Metadata = { title: "Guides" };
 

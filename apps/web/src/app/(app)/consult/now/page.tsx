@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import { VideoIcon } from "@/components/app/icons";
-import { PreviewGate } from "@/features/commerce/preview-gate";
-import { OnDemandScreen } from "./on-demand-screen";
+import { Suspense } from "react";
+import { ConsultNowScreen } from "./consult-now-screen";
 
-export const metadata: Metadata = { title: "See a doctor now" };
+export const metadata: Metadata = { title: "See a clinician now" };
 
 export default function Page() {
   return (
-    <PreviewGate title="See a doctor now" icon={VideoIcon} description="On-demand consultations with the next available verified clinician are coming soon.">
-      <OnDemandScreen />
-    </PreviewGate>
+    <Suspense>
+      <ConsultNowScreen />
+    </Suspense>
   );
 }

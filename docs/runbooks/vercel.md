@@ -1,6 +1,6 @@
 # Hosting the frontends on Vercel
 
-The patient app (`apps/web`) and the staff portal (`apps/portal`) deploy as **two Vercel projects** from the same GitHub repository. The API (`apps/api`) is not hosted on Vercel.
+The patient app (`apps/web`) and the staff portal (`apps/portal`) deploy as **two Vercel projects** from the same GitHub repository. The API (`apps/api`) is hosted on Render: see [render.md](render.md). The apps and the API must share one domain for sign-in to work.
 
 ## One-time setup (per app)
 
@@ -19,19 +19,21 @@ Set these for **Production** and **Preview**. `NEXT_PUBLIC_*` values are built i
 | Variable | Web | Portal | Value |
 |---|---|---|---|
 | `NEXT_PUBLIC_API_BASE_URL` | required | required | Public URL of the deployed API, e.g. `https://api.example.com/v1`. The build fails without it. |
-| `NEXT_PUBLIC_DEMO_MODE` | optional | optional | `true` only for a demo/preview site that runs on sample data. Must be `false` (or unset) for real patients. |
 | `NEXT_PUBLIC_DATA_PROCESSING_CONSENT_VERSION` | required for sign-up | — | Must match the API's `DATA_PROCESSING_CONSENT_VERSION`. Without it, new users can't finish their profile. |
+| `NEXT_PUBLIC_TELEHEALTH_CONSENT_VERSION` | required for online visits | — | Must match the API's `TELEHEALTH_CONSENT_VERSION`. Without it, patients can't start a video, audio or chat visit. |
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1` | `1` | Makes Vercel use the pnpm version pinned in the root `package.json`. |
 
 Node.js 24 is pinned in each app's `package.json` (`engines.node`).
 
-## Demo site vs real site
+## Going live
 
-- **Until the API is deployed**, a Vercel site is only useful as a demo: set `NEXT_PUBLIC_DEMO_MODE=true`. `NEXT_PUBLIC_API_BASE_URL` still has to be set for the build, but real sign-in won't work. Every sample screen is labelled as sample data.
-- **For real users**, deploy the API first, then:
-  - set `NEXT_PUBLIC_DEMO_MODE=false`;
-  - point `NEXT_PUBLIC_API_BASE_URL` at the API;
-  - add both Vercel domains to the API's allowed CORS origins (the refresh cookie needs the exact origin).
+The apps have no demo mode: every screen reads real data from the API. Deploy the API first ([render.md](render.md)), then:
+
+- point `NEXT_PUBLIC_API_BASE_URL` at the API;
+- add both app domains to the API's allowed CORS origins (the refresh cookie needs the exact origin);
+- **Payments:** on the API, set `PAYMENT_RETURN_URL` to the patient app's `/payments/return` page. The `payments:process` cron in `render.yaml` confirms paid bookings.
+
+Screens not connected to the API yet show "Coming soon" and are left out of the menus. In the patient app they're listed in `unavailablePrefixes` (`apps/web/src/components/app/nav-items.ts`); remove an entry once its screen is connected. Every portal workspace page is a placeholder until staff sign-in exists.
 
 ## Domains
 

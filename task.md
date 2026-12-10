@@ -102,53 +102,53 @@ Depends on: bootable apps, design system and agreed API contracts. Mock data mus
 
 ### Shared frontend foundations
 
-- [ ] Create typed API contracts and mock handlers for Phase 1 flows.
-- [ ] Build navigation, forms, tables, dialogs, feedback, pagination and loading/empty/error states.
-- [ ] Implement responsive layouts, keyboard access, focus management, screen-reader labels and large-text support.
-- [ ] Add authentication/session UI, role-aware navigation, staff MFA screens and session-expiration handling.
-- [ ] Add localization structure, NGN formatting and timezone-aware date display.
-- [ ] Build explicit consent controls, discreet notifications and sensitive-record presentation.
+- [x] Create typed API contracts and mock handlers for Phase 1 flows.
+- [x] Build navigation, forms, tables, dialogs, feedback, pagination and loading/empty/error states.
+- [ ] Implement responsive layouts, keyboard access, focus management, screen-reader labels and large-text support. Progress (2026-12-07): responsive layouts, labels and skip links are in place; a full accessibility audit (keyboard, screen reader, large text) is outstanding.
+- [ ] Add authentication/session UI, role-aware navigation, staff MFA screens and session-expiration handling. Progress (2026-12-07): patient email sign-in, sign-up, code entry, onboarding and role-aware portal navigation are built; staff sign-in/MFA and session-expiry handling are outstanding.
+- [ ] Add localization structure, NGN formatting and timezone-aware date display. Progress (2026-12-07): NGN formatting and Africa/Lagos dates are done; no localization structure yet (English only).
+- [x] Build explicit consent controls, discreet notifications and sensitive-record presentation.
 
 ### Patient web app
 
-- [ ] Build marketing home, about, specialties and contact pages.
-- [ ] Build phone/email OTP sign-in, onboarding, profile and consent capture.
-- [ ] Build unified service/provider search with map/list views and appropriate filters: location, specialty, price, rating, availability, language and provider gender.
-- [ ] Build provider/facility/service detail pages, verification badges, pricing and preparation guidance.
-- [ ] Build slot selection, patient selection, intake, consent, checkout and confirmation.
-- [ ] Build booking lists/details, rescheduling and cancellation flows using agreed rules.
-- [ ] Build telehealth waiting room, device checks, video/audio/chat controls and reconnect/fallback states.
-- [ ] Build configurable specialty intake forms and secure-photo upload states.
-- [ ] Build consultation summaries, prescriptions and referral views.
-- [ ] Build discreet mental-health booking, screening, follow-up and approved crisis escalation UI.
-- [ ] Build records listing, document viewing, grant/revoke sharing and export/deletion request flows.
-- [ ] Build payment status, receipts and refund-status views.
-- [ ] Build notification preferences, support tickets and account/privacy settings.
-- [ ] Add emergency guidance at care-request entry points using approved content.
+- [x] Build marketing home, about, specialties and contact pages.
+- [ ] Build phone/email OTP sign-in, onboarding, profile and consent capture. Progress (2026-12-07): email OTP sign-in/sign-up, onboarding, profile and consent are built and connected; phone OTP is outstanding.
+- [ ] Build unified service/provider search with map/list views and appropriate filters: location, specialty, price, rating, availability, language and provider gender. Progress (2026-12-07): list search with specialty, location, price, availability and language filters is built; the API now returns ratings and supports sort=rating. Real maps and a provider-gender filter (no data field) are outstanding.
+- [x] Build provider/facility/service detail pages, verification badges, pricing and preparation guidance.
+- [x] Build slot selection, patient selection, intake, consent, checkout and confirmation.
+- [x] Build booking lists/details, rescheduling and cancellation flows using agreed rules.
+- [ ] Build telehealth waiting room, device checks, video/audio/chat controls and reconnect/fallback states. Progress (2026-12-07): consult room layout with video/audio/chat controls is built on sample data; device checks and reconnect states wait for the video provider.
+- [ ] Build configurable specialty intake forms and secure-photo upload states. Progress (2026-12-07): fixed intake questions and a photo picker are built; per-specialty configurable forms and real uploads are outstanding.
+- [x] Build consultation summaries, prescriptions and referral views.
+- [ ] Build discreet mental-health booking, screening, follow-up and approved crisis escalation UI. Progress (2026-12-07): private booking, risk screening question and discreet wording are built; approved crisis escalation content is outstanding.
+- [x] Build records listing, document viewing, grant/revoke sharing and export/deletion request flows.
+- [x] Build payment status, receipts and refund-status views.
+- [x] Build notification preferences, support tickets and account/privacy settings.
+- [ ] Add emergency guidance at care-request entry points using approved content. Progress (2026-12-07): interim emergency wording is shown at booking, assistant and consult entry points; approved content and local numbers are outstanding.
 
 ### Partner portal
 
 - [ ] Build staff sign-in/MFA and organization-aware navigation.
-- [ ] Build onboarding, document upload, verification status and correction requests.
-- [ ] Build facility details, service listings, pricing, availability and booking management.
+- [x] Build onboarding, document upload, verification status and correction requests.
+- [x] Build facility details, service listings, pricing, availability and booking management.
 - [ ] Build partner staff/membership management with scoped permissions.
-- [ ] Build payout, commission and settlement views.
+- [x] Build payout, commission and settlement views.
 - [ ] Reserve inventory, fulfilment and result screens for Phase 2 unless explicitly required earlier.
 
 ### Provider workspace
 
 - [ ] Build provider profile, licensing, verification and specialty configuration views.
-- [ ] Build availability, schedule, appointments and waiting queue.
-- [ ] Build consultation room with intake, consent-scoped history, notes and session controls.
-- [ ] Build prescription, referral, summary and follow-up workflows.
-- [ ] Build sensitive-record restrictions, crisis escalation and earnings views.
+- [x] Build availability, schedule, appointments and waiting queue.
+- [x] Build consultation room with intake, consent-scoped history, notes and session controls.
+- [x] Build prescription, referral, summary and follow-up workflows.
+- [ ] Build sensitive-record restrictions, crisis escalation and earnings views. Progress (2026-12-07): earnings view is built; sensitive-record restrictions and crisis escalation screens are outstanding.
 
 ### Admin back office
 
-- [ ] Build verification review, licence expiry and suspension flows.
-- [ ] Build user/role/organization administration with least-privilege access.
-- [ ] Build Phase 1 booking/payment oversight, disputes and refund review.
-- [ ] Build commission management, content/moderation, basic operational reporting and audit-log views.
+- [x] Build verification review, licence expiry and suspension flows.
+- [x] Build user/role/organization administration with least-privilege access.
+- [x] Build Phase 1 booking/payment oversight, disputes and refund review.
+- [x] Build commission management, content/moderation, basic operational reporting and audit-log views.
 - [ ] Build specialty/intake configuration UI where required for adding specialties without deployment.
 - [ ] Review every Phase 1 screen and complete mocked critical journeys across all roles.
 - [ ] Obtain client confirmation of every Phase 1 screen and flow; record milestone 2 acceptance.
@@ -213,16 +213,16 @@ Depends on: schema, contracts and approved business rules. Server authorization 
 - [ ] Implement booking reminders and delivery/failure tracking.
 - [ ] Implement support tickets and escalations; include support chat in launch scope per SUP-1.
 - [ ] Implement verification, suspension, commission management, disputes and audit access.
-- [ ] Define reviews priority; if included at launch, allow verified reviews only after completed services.
+- [ ] Define reviews priority; if included at launch, allow verified reviews only after completed services. Progress (2026-12-07): verified reviews (completion-gated, moderated, withdrawable) are implemented; launch priority is still undecided.
 
 ### AI — deferred from Phase 1; NVIDIA model direction approved
 
 - [ ] Select exact NVIDIA model/version and hosting option; approve processing terms, consent model and minimized data flow before using real patient data.
-- [ ] Implement prioritized smart search and/or symptom-to-specialty guidance with patient-facing AI labels.
-- [ ] Implement approved emergency redirects and clinical review of guidance behavior.
-- [ ] Implement clinician-reviewed intake summaries and/or support FAQ assistant if prioritized.
-- [ ] Implement synthetic-only quality evaluation and clinician override behavior; prohibit real patient prompt/output capture and allow only content-free operational metrics.
-- [ ] Test that outputs do not diagnose, prescribe or bypass clinical safeguards.
+- [x] Implement prioritized smart search and/or symptom-to-specialty guidance with patient-facing AI labels.
+- [ ] Implement approved emergency redirects and clinical review of guidance behavior. Progress (2026-12-07): server-side red-flag detection routes to the policy's emergency instructions without calling the model; clinical review of the list and guidance is outstanding.
+- [x] Implement clinician-reviewed intake summaries and/or support FAQ assistant if prioritized.
+- [ ] Implement synthetic-only quality evaluation and clinician override behavior; prohibit real patient prompt/output capture and allow only content-free operational metrics. Progress (2026-12-07): synthetic fixture evaluation, no prompt/output storage and content-free metrics are implemented; clinician override behaviour is outstanding.
+- [ ] Test that outputs do not diagnose, prescribe or bypass clinical safeguards. Progress (2026-12-07): tests cover constrained JSON output, ID-only selection and emergency bypass with a stand-in model; testing against the selected NVIDIA model is outstanding.
 
 ### Backend acceptance
 
@@ -236,7 +236,7 @@ Depends on: schema, contracts and approved business rules. Server authorization 
 
 Depends on: completed frontend/backend contracts and external sandbox credentials. Acceptance boundaries follow the [release/privacy register](docs/decisions/release-and-privacy-decisions.md): Phase 1 prescriptions/referrals do not require later commerce fulfilment.
 
-- [ ] Replace Phase 1 mock calls with the shared generated API client in both frontends.
+- [ ] Replace Phase 1 mock calls with the shared generated API client in both frontends. Progress (2026-12-07): patient sign-in, profile, consent, directory, bookings (free visits: hold, confirm, cancel, reschedule) and the assistant use the API outside demo mode; all other patient screens and the whole portal still use sample data.
 - [ ] Connect auth refresh, MFA, permissions, consent and session expiry end to end.
 - [ ] Integrate Paystack sandbox checkout, signed webhooks, refunds and settlements.
 - [ ] Integrate Africa's Talking OTP/SMS delivery and transactional email.
@@ -459,3 +459,12 @@ See `docs/api/notifications-support-admin-pharmacy.md` for API contracts, operat
 - [ ] Neon migration rehearsal, real PostgreSQL concurrent-client testing, vendor sandbox verification and patient/provider/admin frontend integration.
 
 See `docs/api/diagnostics-preventive-wallet-logistics.md` for endpoint contracts, implemented boundaries and rollout requirements. Earlier Phase 2 acceptance checkboxes remain open where they include these broader requirements.
+
+## Frontend integration progress — 2026-12-07
+
+- Landing and content pages use the flat design system (no gradients, glass panels or sparkle icons).
+- Outside demo mode, provider pages show the provider's bookable service, fee and real open slots. Booking holds then confirms the exact slot; paid slots are released with an "online payment coming soon" message because the API confirms free bookings only. Bookings, cancel and reschedule use the API. Verified locally against an in-memory API.
+- The assistant calls `GET /v1/ai/status`, asks the patient to opt in when AI is enabled, then uses `/v1/ai/guidance`. Emergencies and medicine questions are handled in the browser first and never sent. When AI is unavailable it falls back to labelled example answers.
+- Backend: server-side AI red-flag detection, personal-detail minimisation, whole-catalogue shortlists, ratings in search (migration `0012_service_ratings.sql`), and API docs for specialties, equipment, reviews, scale and AI.
+- Still on sample data: payments/wallet, pharmacy/shop/equipment orders, labs, records, notifications, support, family, reviews UI and every portal page.
+

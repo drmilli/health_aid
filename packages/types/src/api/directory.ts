@@ -39,6 +39,14 @@ export interface DirectoryRevision {
   version: number;
   status: DirectoryStatus;
 }
+/** One row of the admin verification list; pending first. `detail` is the specialty or partner category. */
+export interface DirectoryQueueItem extends DirectoryRevision {
+  updated_at: string;
+  name: string;
+  detail: string;
+  licence_expires_on: string | null;
+  verification_expires_at: string | null;
+}
 export interface DirectoryReviewInput {
   version: number;
   decision: "verified" | "rejected" | "suspended";
@@ -145,7 +153,7 @@ export function directoryApi(client: ApiClient) {
     adminPartner: (value: string) =>
       client.request<PrivatePartner>(`/directory/admin/partners/${id(value)}`),
     queue: (kind: "providers" | "partners", offset = 0) =>
-      client.request<HistoryPage<DirectoryRevision & { updated_at: string }>>(
+      client.request<HistoryPage<DirectoryQueueItem>>(
         `/directory/admin/${kind}?offset=${offset}`,
       ),
     updateProvider: (

@@ -32,7 +32,7 @@ export default function ContactPage() {
         <SectionHeading id="channels-title" eyebrow="Get in touch" title="Reach the right team" />
         <ul className="mt-12 grid gap-4 md:grid-cols-3">
           {channels.map((channel) => (
-            <li key={channel.title} className="flex flex-col rounded-3xl border border-border bg-surface p-7 shadow-sm">
+            <li key={channel.title} className="flex flex-col rounded-3xl bg-surface p-7 ring-1 ring-border">
               <h3 className="text-lg font-medium text-brand-700">{channel.title}</h3>
               <p className="mt-3 flex-1 text-sm leading-relaxed text-text-muted">{channel.body}</p>
               {channel.cta ? (
@@ -58,7 +58,7 @@ export default function ContactPage() {
           ))}
         </ul>
 
-        <div className="mt-6 rounded-3xl bg-brand-50 p-7">
+        <div className="mt-6 rounded-3xl bg-[#eef3f6] p-7">
           <h3 className="font-medium text-brand-900">Contact details</h3>
           {contactRows.length ? (
             <dl className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -77,15 +77,15 @@ export default function ContactPage() {
         </div>
       </section>
 
-      <section aria-labelledby="faq-title" className="bg-brand-50/70 py-24">
+      <section aria-labelledby="faq-title" className="bg-[#eef3f6] py-24">
         <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-3">
           <SectionHeading id="faq-title" eyebrow="FAQ" title="Common questions" />
-          <div className="divide-y divide-border rounded-3xl border border-border bg-surface lg:col-span-2">
+          <div className="divide-y divide-border rounded-3xl bg-surface ring-1 ring-border lg:col-span-2">
             {faqs.map((faq) => (
               <details key={faq.q} className="group p-6 [&_summary::-webkit-details-marker]:hidden">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-brand-900">
                   {faq.q}
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700 transition-transform group-open:rotate-45">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full text-brand-700 ring-1 ring-border transition-transform group-open:rotate-45">
                     <Plus className="size-4" />
                   </span>
                 </summary>

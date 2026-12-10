@@ -38,6 +38,12 @@ export class ClinicalController {
     return this.service.list(r.identity, id, q.offset);
   }
   @Authorize({ permissions: ["clinical:write:treating"] })
+  @Get("prescribing/me")
+  @Header("Cache-Control", "no-store")
+  prescribing(@Req() r: AuthenticatedRequest) {
+    return this.service.prescribing(r.identity);
+  }
+  @Authorize({ permissions: ["clinical:write:treating"] })
   @Post("consultations/:id/artifacts")
   @Header("Cache-Control", "no-store")
   draft(
@@ -68,6 +74,21 @@ export class ClinicalController {
     @Body() dto: ReviewClinicalDto,
   ) {
     return this.service.review(r.identity, id, artifactId, dto.version);
+  }
+  @Authorize({ permissions: ["admin:verification:manage"] })
+  @Get("prescribing-scopes/:providerId")
+  @Header("Cache-Control", "no-store")
+  scopeFor(
+    @Req() r: AuthenticatedRequest,
+    @Param("providerId", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.service.scopeFor(r.identity.userId, id);
+  }
+  @Authorize({ permissions: ["admin:verification:manage"] })
+  @Get("formulary")
+  @Header("Cache-Control", "no-store")
+  formularyList(@Req() r: AuthenticatedRequest) {
+    return this.service.formularyList(r.identity.userId);
   }
   @Authorize({ permissions: ["admin:verification:manage"] })
   @Put("prescribing-scopes/:providerId")

@@ -20,7 +20,7 @@ export const hero = {
   blurb:
     "Find verified hospitals, clinics, labs and pharmacies, consult a clinician online, and keep your records together, from anywhere.",
   stat: { value: "100%", label: "Verified listings", detail: "Every partner on Health Aid carries a verified-partner badge." },
-  pills: ["Care", "Quality", "Safe", "Affordable"],
+  pills: ["Empathy", "Quality", "Safe", "Affordable"],
 };
 
 export const about = {
@@ -28,9 +28,17 @@ export const about = {
   statement:
     "Health Aid connects patients with verified providers, making it simpler to find, book, consult, buy and pay for healthcare, from the first question to full recovery.",
   impact: {
-    value: "6",
-    label: "Kinds of care in one place",
-    items: ["Hospitals & clinics", "Laboratories", "Imaging centres", "Pharmacies", "Wellness", "Medical equipment"],
+    label: "Kinds of services in one place",
+    items: [
+      "Hospitals & clinics",
+      "Laboratories",
+      "Imaging centres",
+      "Pharmacies",
+      "Wellness",
+      "Medical equipment & consumables",
+      "Fumigation & hygiene",
+      "Medical referrals abroad (medical tourism)",
+    ],
   },
   features: [
     {
@@ -80,12 +88,6 @@ export interface Testimonial {
 /** Real, consented patient testimonials only. The section is hidden in production while empty. */
 export const testimonials: Testimonial[] = [];
 
-/** Development-only layout samples. Never rendered in production builds. */
-export const sampleTestimonials: Testimonial[] = [
-  { title: "Sample review", quote: "Placeholder text to preview the layout. Replace with a real, consented testimonial.", name: "Sample Patient", role: "Patient" },
-  { title: "Sample review", quote: "Placeholder text to preview the layout.", name: "Sample Caregiver", role: "Caregiver" },
-  { title: "Sample review", quote: "Placeholder text to preview the layout. Replace with a real, consented testimonial.", name: "Sample Patient", role: "Patient" },
-];
 
 export const services = {
   eyebrow: "Services",

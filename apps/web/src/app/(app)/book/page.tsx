@@ -15,7 +15,7 @@ export default async function BookPage({
   if (!provider) notFound();
   if (provider.feeKobo === null) notFound();
   const availability = await getAvailability(provider);
-  const valid = availability.some((day) => day.date === date && day.times.some((slot) => slot.time === time && slot.available));
-  if (!valid) notFound();
-  return <CheckoutScreen provider={provider} date={date} time={time} />;
+  const slot = availability.find((day) => day.date === date)?.times.find((item) => item.time === time && item.available);
+  if (!slot) notFound();
+  return <CheckoutScreen provider={provider} date={date} time={time} slotId={slot.slotId} />;
 }

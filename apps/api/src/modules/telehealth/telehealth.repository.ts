@@ -340,8 +340,24 @@ export class TelehealthRepository {
           [id, identity.userId],
         )
       ).rows;
+      // The assigned clinician sees who they're treating. withAccess has already required an accepted or
+      // in-progress visit, a verified licence and the patient's current consent; the queue stays anonymous.
+      const patient =
+        identity.userId === row.provider_user_id
+          ? ((
+              await c.query<{ firstName: string; lastName: string }>(
+                `SELECT first_name AS "firstName",last_name AS "lastName" FROM user_profiles WHERE user_id=$1`,
+                [row.patient_user_id],
+              )
+            ).rows[0] ?? null)
+          : undefined;
       await this.audit(c, identity.userId, id, "read");
-      return { ...this.safe(row), intakeAnswers: row.intake_answers, presence };
+      return {
+        ...this.safe(row),
+        intakeAnswers: row.intake_answers,
+        presence,
+        ...(patient !== undefined ? { patient } : {}),
+      };
     });
   }
   async queue(identity: Identity, offset: number) {
@@ -358,14 +374,23 @@ export class TelehealthRepository {
   }
   async mine(identity: Identity, offset: number) {
     return this.tx(async (c) => {
-      const result = await c.query<Consultation>(
-        "SELECT * FROM consultations WHERE patient_user_id=$1 ORDER BY created_at DESC,id LIMIT 50 OFFSET $2",
+      // The clinician's public listing name and specialty, so the patient's timeline is readable.
+      const result = await c.query<
+        Consultation & { provider_name: string; specialty: string }
+      >(
+        `SELECT c.*,p.display_name AS provider_name,p.specialty FROM consultations c
+         JOIN directory_services s ON s.id=c.service_id JOIN provider_profiles p ON p.id=s.provider_id
+         WHERE c.patient_user_id=$1 ORDER BY c.created_at DESC,c.id LIMIT 50 OFFSET $2`,
         [identity.userId, offset],
       );
       for (const row of result.rows)
         await this.audit(c, identity.userId, row.id, "read");
       return {
-        items: result.rows.map((row) => this.safe(row)),
+        items: result.rows.map((row) => ({
+          ...this.safe(row),
+          providerName: row.provider_name,
+          specialty: row.specialty,
+        })),
         offset,
         limit: 50,
       };

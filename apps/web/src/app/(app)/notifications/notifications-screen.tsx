@@ -1,47 +1,119 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { cn } from "@health-aid/ui";
-import { CalendarIcon, FlaskIcon, PackageIcon, RefreshIcon, WalletIcon } from "@/components/app/icons";
+import { useCallback, useEffect, useState } from "react";
+import type { NotificationItem } from "@health-aid/types";
+import { Alert, cn, EmptyState, Spinner } from "@health-aid/ui";
+import { BellIcon, CheckIcon, LockIcon } from "@/components/app/icons";
 import { Body, Screen, secondaryButton } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
+import { api } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api-errors";
 
-/** Sample inbox for the demo. Messages follow the discreet-notification style for private care. */
-const sample = [
-  { id: "n1", icon: CalendarIcon, title: "Appointment reminder", body: "Your video consultation with Dr. Adaeze Okonkwo is in 2 days.", time: "2h ago", href: "/bookings", tone: "bg-brand-50 text-brand-600" },
-  { id: "n2", icon: PackageIcon, title: "Pharmacist reviewing your order", body: "Order HA-1042: a substitution has been suggested. Please review.", time: "5h ago", href: "/orders/HA-1042", tone: "bg-amber-50 text-amber-700" },
-  { id: "n3", icon: FlaskIcon, title: "Result ready", body: "A new result has arrived in your records.", time: "Yesterday", href: "/records?tab=results", tone: "bg-emerald-50 text-emerald-700" },
-  { id: "n4", icon: WalletIcon, title: "Refund on the way", body: "₦1,200 refund for order HA-1040 is being processed.", time: "Yesterday", href: "/wallet", tone: "bg-violet-50 text-violet-700" },
-  { id: "n5", icon: RefreshIcon, title: "You have an update from Health Aid", body: "Open the app to view it.", time: "3 days ago", href: "/records", tone: "bg-surface-muted text-text-muted" },
-];
+const PAGE = 50;
+const stamp = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" });
 
 export function NotificationsScreen() {
-  const [read, setRead] = useState<string[]>(["n5"]);
+  const [items, setItems] = useState<NotificationItem[] | null>(null);
+  const [more, setMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const show = useCallback((offset: number, page: { items: NotificationItem[] }) => {
+    setError(null);
+    setItems((current) => (offset === 0 ? page.items : [...(current ?? []), ...page.items]));
+    setMore(page.items.length === PAGE);
+  }, []);
+
+  function load(offset: number) {
+    api.notifications.inbox(offset).then((page) => show(offset, page), (caught) => setError(apiErrorMessage(caught)));
+  }
+
+  useEffect(() => {
+    let live = true;
+    api.notifications.inbox(0).then(
+      (page) => { if (live) show(0, page); },
+      (caught) => { if (live) setError(apiErrorMessage(caught)); },
+    );
+    return () => { live = false; };
+  }, [show]);
+
+  async function markRead(ids: string[]) {
+    setBusy(true);
+    setError(null);
+    try {
+      for (const id of ids) {
+        const { read_at } = await api.notifications.markRead(id);
+        setItems((current) => current?.map((item) => (item.id === id ? { ...item, read_at } : item)) ?? null);
+      }
+    } catch (caught) {
+      setError(apiErrorMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const unread = items?.filter((item) => !item.read_at) ?? [];
+
   return (
     <Screen>
-      <ScreenHeader title="Notifications" backHref="/dashboard" actions={<button type="button" onClick={() => setRead(sample.map((item) => item.id))} className="text-sm font-medium text-brand-600">Mark all read</button>} />
+      <ScreenHeader
+        title="Notifications"
+        backHref="/settings"
+        actions={<Link href="/settings/notifications" className="text-sm font-medium text-brand-700 hover:underline">Settings</Link>}
+      />
       <Body>
-        <ul className="overflow-hidden rounded-3xl bg-surface ring-1 ring-border">
-          {sample.map((item) => {
-            const Icon = item.icon;
-            const unread = !read.includes(item.id);
-            return (
-              <li key={item.id} className="border-b border-border last:border-0">
-                <Link href={item.href} onClick={() => setRead((current) => [...current, item.id])} className={cn("flex gap-3.5 p-4 hover:bg-surface-muted", unread && "bg-brand-50/40")}>
-                  <Icon className="mt-0.5 size-[22px] shrink-0 text-brand-700" />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2"><span className={cn("text-sm", unread ? "font-semibold text-brand-900" : "font-medium")}>{item.title}</span>{unread && <span className="size-2 rounded-full bg-brand-600" aria-label="Unread" />}</span>
-                    <span className="block text-sm text-text-muted">{item.body}</span>
-                    <span className="mt-1 block text-xs text-text-muted">{item.time}</span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-        <Link href="/settings/notifications" className={secondaryButton}>Notification settings</Link>
-        <p className="text-center text-xs text-text-muted">Sample notifications for the demo.</p>
+        <p className="flex items-start gap-3 rounded-2xl bg-brand-50 p-4 text-sm text-brand-900">
+          <LockIcon className="mt-0.5 size-5 shrink-0" />
+          To protect your privacy, notifications never include details. Check Bookings or Help &amp; support to see what changed.
+        </p>
+
+        {error && <Alert tone="danger" title="Couldn't update notifications">{error}</Alert>}
+
+        {items === null ? (
+          !error && <div className="grid place-items-center py-16"><Spinner label="Loading notifications" /></div>
+        ) : items.length === 0 ? (
+          <EmptyState title="No notifications yet" description="Booking reminders, order updates and replies from support will appear here." />
+        ) : (
+          <>
+            {unread.length > 0 && (
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-text-muted">{unread.length} unread</p>
+                <button type="button" disabled={busy} onClick={() => void markRead(unread.map((item) => item.id))} className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline disabled:opacity-50">
+                  <CheckIcon className="size-4" />Mark all as read
+                </button>
+              </div>
+            )}
+            <ul className="divide-y divide-border overflow-hidden rounded-3xl bg-surface ring-1 ring-border">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    disabled={busy || Boolean(item.read_at)}
+                    onClick={() => void markRead([item.id])}
+                    className={cn("flex w-full items-start gap-3 p-4 text-left", !item.read_at && "bg-brand-50/50 hover:bg-brand-50")}
+                  >
+                    <span className="relative grid size-10 shrink-0 place-items-center rounded-full bg-surface-muted text-brand-700">
+                      <BellIcon className="size-5" />
+                      {!item.read_at && <span className="absolute right-1 top-1 size-2.5 rounded-full bg-danger-600 ring-2 ring-surface" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={cn("block text-sm", item.read_at ? "text-text" : "font-semibold text-text")}>{item.title}</span>
+                      <span className="block text-xs text-text-muted">{stamp.format(new Date(item.created_at))}{item.read_at ? "" : " · Tap to mark as read"}</span>
+                    </span>
+                    <span className="sr-only">{item.read_at ? "Read" : "Unread"}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {more && (
+              <button type="button" onClick={() => load(items.length)} className={`${secondaryButton} w-full`}>Show older</button>
+            )}
+          </>
+        )}
+        {error && items === null && (
+          <button type="button" onClick={() => load(0)} className={`${secondaryButton} w-full`}>Try again</button>
+        )}
       </Body>
     </Screen>
   );

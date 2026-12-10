@@ -1,5 +1,14 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsDateString, IsInt, IsUUID, Matches, Min } from "class-validator";
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsDateString,
+  IsInt,
+  IsUUID,
+  Matches,
+  Min,
+} from "class-validator";
 export class SlotDto {
   @ApiProperty() @IsUUID() serviceId!: string;
   @ApiProperty({ description: "ISO timestamp with Z or explicit UTC offset" })
@@ -18,4 +27,28 @@ export class BookingRevisionDto {
 }
 export class RescheduleDto extends BookingRevisionDto {
   @ApiProperty() @IsUUID() slotId!: string;
+}
+const isoWithOffset = /T.*(?:Z|[+-]\d{2}:\d{2})$/;
+export class OpenSlotsDto {
+  @ApiProperty() @IsUUID() serviceId!: string;
+  @ApiProperty({
+    type: [String],
+    description: "1-200 start times, ISO with Z or an explicit UTC offset",
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @IsDateString({ strict: true }, { each: true })
+  @Matches(isoWithOffset, { each: true })
+  startsAt!: string[];
+}
+export class ScheduleRangeDto {
+  @ApiProperty()
+  @IsDateString({ strict: true })
+  @Matches(isoWithOffset)
+  from!: string;
+  @ApiProperty()
+  @IsDateString({ strict: true })
+  @Matches(isoWithOffset)
+  to!: string;
 }

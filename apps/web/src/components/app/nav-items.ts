@@ -23,7 +23,28 @@ export interface NavItem {
   icon: ComponentType<SVGProps<SVGSVGElement>>;
 }
 
-export const sidebarGroups: { label?: string; items: NavItem[] }[] = [
+/**
+ * Screens not connected to the API yet. Their routes show "Coming soon" and every menu leaves them
+ * out. Remove a prefix here once its screen is connected.
+ */
+export const unavailablePrefixes = [
+  "/pharmacy/prescription",
+  "/wellness",
+  "/shop",
+  "/products",
+  "/cart",
+  "/records/results",
+  "/family",
+  "/facilities",
+  "/services",
+];
+
+export function isAvailable(href: string): boolean {
+  const path = href.split(/[?#]/)[0] ?? href;
+  return !unavailablePrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
+
+const allSidebarGroups: { label?: string; items: NavItem[] }[] = [
   {
     items: [
       { href: "/dashboard", label: "Home", icon: HomeIcon },
@@ -54,12 +75,16 @@ export const sidebarGroups: { label?: string; items: NavItem[] }[] = [
   },
 ];
 
+export const sidebarGroups = allSidebarGroups
+  .map((group) => ({ ...group, items: group.items.filter((item) => isAvailable(item.href)) }))
+  .filter((group) => group.items.length > 0);
+
 /** Mobile bottom tabs: five equal tabs, the assistant in the middle like any other. */
 export const tabItems: NavItem[] = [
   { href: "/dashboard", label: "Home", icon: HomeIcon },
-  { href: "/bookings", label: "Bookings", icon: CalendarIcon },
+  { href: "/search", label: "Find care", icon: SearchIcon },
   { href: "/assistant", label: "Assistant", icon: AssistantIcon },
-  { href: "/records", label: "Records", icon: FolderIcon },
+  { href: "/bookings", label: "Bookings", icon: CalendarIcon },
   { href: "/settings", label: "Profile", icon: UserIcon },
 ];
 

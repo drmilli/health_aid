@@ -4,6 +4,7 @@ dist/
 coverage/
 .turbo/
 !.env.example
+!.env.render.example
 *.tsbuildinfo
 .DS_Store
 next-env.d.ts

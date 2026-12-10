@@ -4,7 +4,7 @@ import { LandingImage } from "./landing-image";
 
 export function ApproachSection() {
   return (
-    <section aria-labelledby="approach-title" className="bg-brand-50/70 py-24">
+    <section aria-labelledby="approach-title" className="bg-[#eef3f6] py-24">
       <div className="mx-auto max-w-5xl px-4 text-center sm:px-6">
         <Eyebrow>{approach.eyebrow}</Eyebrow>
         <h2 id="approach-title" className="mt-4 text-3xl font-medium tracking-tight text-brand-900 sm:text-4xl">

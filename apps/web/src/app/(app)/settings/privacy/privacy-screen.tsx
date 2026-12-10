@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { ConsentHistoryEntry, PrivacyRequest } from "@health-aid/types";
 import { Alert, Spinner } from "@health-aid/ui";
 import { DownloadIcon, EyeOffIcon, LockIcon, ShareIcon, TrashIcon } from "@/components/app/icons";
 import { Badge, Body, Panel, Screen, secondaryButton } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
-import { useSession } from "@/features/auth";
 import { api } from "@/lib/api";
 import { apiErrorMessage } from "@/lib/api-errors";
 
@@ -19,13 +17,7 @@ const consentLabel: Record<ConsentHistoryEntry["type"], string> = {
 const requestTone = { pending: "warning", cancelled: "muted", completed: "success", rejected: "danger" } as const;
 const dateLabel = (iso: string) => new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" }).format(new Date(iso));
 
-const demoConsents: ConsentHistoryEntry[] = [
-  { id: "c1", type: "data_processing", version: "preview", grantedAt: "2026-11-01T09:00:00Z", expiresAt: null, revokedAt: null },
-  { id: "c2", type: "telehealth", version: "preview", grantedAt: "2026-11-20T09:00:00Z", expiresAt: null, revokedAt: null },
-];
-
 export function PrivacyScreen() {
-  const { isDemo } = useSession();
   const [consents, setConsents] = useState<ConsentHistoryEntry[] | null>(null);
   const [requests, setRequests] = useState<PrivacyRequest[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,11 +25,6 @@ export function PrivacyScreen() {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const load = useCallback(async () => {
-    if (isDemo) {
-      setConsents((current) => current ?? demoConsents);
-      setRequests((current) => current ?? []);
-      return;
-    }
     try {
       const [consentPage, requestPage] = await Promise.all([api.users.consents(), api.users.privacyRequests()]);
       setConsents(consentPage.items);
@@ -47,7 +34,7 @@ export function PrivacyScreen() {
       setConsents((current) => current ?? []);
       setRequests((current) => current ?? []);
     }
-  }, [isDemo]);
+  }, []);
 
   useEffect(() => {
     // Load after mount (not synchronously in the effect body).
@@ -55,12 +42,12 @@ export function PrivacyScreen() {
     return () => clearTimeout(timer);
   }, [load]);
 
-  async function run(action: () => Promise<unknown>, demo: () => void) {
+  async function run(action: () => Promise<unknown>) {
     setBusy(true);
     setError(null);
     try {
-      if (isDemo) demo();
-      else { await action(); await load(); }
+      await action();
+      await load();
     } catch (caught) {
       setError(apiErrorMessage(caught));
     } finally {
@@ -69,11 +56,11 @@ export function PrivacyScreen() {
   }
 
   const revoke = (consent: ConsentHistoryEntry) =>
-    run(() => api.users.revokeConsent(consent.id), () => setConsents((current) => current?.map((item) => (item.id === consent.id ? { ...item, revokedAt: new Date().toISOString() } : item)) ?? null));
+    run(() => api.users.revokeConsent(consent.id));
   const request = (type: PrivacyRequest["type"]) =>
-    run(() => api.users.requestPrivacy(type), () => setRequests((current) => [{ id: crypto.randomUUID(), type, status: "pending", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }, ...(current ?? [])]));
+    run(() => api.users.requestPrivacy(type));
   const cancel = (item: PrivacyRequest) =>
-    run(() => api.users.cancelPrivacyRequest(item.id), () => setRequests((current) => current?.map((entry) => (entry.id === item.id ? { ...entry, status: "cancelled" } : entry)) ?? null));
+    run(() => api.users.cancelPrivacyRequest(item.id));
 
   const pendingType = (type: PrivacyRequest["type"]) => requests?.some((item) => item.type === type && item.status === "pending");
 
@@ -82,7 +69,6 @@ export function PrivacyScreen() {
       <ScreenHeader title="Privacy & consent" backHref="/settings" />
       <Body>
         {error && <Alert tone="danger" title="Something went wrong">{error}</Alert>}
-        {isDemo && <Alert tone="warning" title="Demo account">Changes here stay in this browser session.</Alert>}
 
         <Panel title="Your consents" action={<LockIcon className="size-5 text-brand-500" />}>
           {consents === null ? (
@@ -113,8 +99,8 @@ export function PrivacyScreen() {
 
         <Panel title="Sharing & private care">
           <ul className="space-y-3 text-sm">
-            <li className="flex gap-3"><ShareIcon className="mt-0.5 size-5 shrink-0 text-brand-500" /><span>Choose who can see your records, for how long, and revoke access at any time. <Link href="/records?tab=sharing" className="font-medium text-brand-600">Manage sharing</Link></span></li>
-            <li className="flex gap-3"><EyeOffIcon className="mt-0.5 size-5 shrink-0 text-brand-500" /><span>Counselling, psychiatry and reproductive health records are private by default. <Link href="/settings/notifications" className="font-medium text-brand-600">Discreet notifications</Link></span></li>
+            <li className="flex gap-3"><ShareIcon className="mt-0.5 size-5 shrink-0 text-brand-500" /><span>Your records are shared with a clinician only for a visit you book. Choosing who else can see them, and for how long, is coming soon.</span></li>
+            <li className="flex gap-3"><EyeOffIcon className="mt-0.5 size-5 shrink-0 text-brand-500" /><span>Counselling, psychiatry and reproductive health records are private by default.</span></li>
           </ul>
         </Panel>
 

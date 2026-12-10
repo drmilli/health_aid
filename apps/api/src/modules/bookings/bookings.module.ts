@@ -6,10 +6,12 @@ import { DirectoryModule } from "../directory/directory.module";
 import { BookingsController } from "./bookings.controller";
 import { BookingsRepository } from "./bookings.repository";
 import { BookingsService } from "./bookings.service";
+import { ProviderScheduleController } from "./provider-schedule.controller";
+import { ProviderScheduleRepository } from "./provider-schedule.repository";
 @Module({
   imports: [DatabaseModule, DirectoryModule, UsersModule, NotificationsModule],
-  controllers: [BookingsController],
-  providers: [BookingsRepository, BookingsService],
+  controllers: [BookingsController, ProviderScheduleController],
+  providers: [BookingsRepository, BookingsService, ProviderScheduleRepository],
   exports: [BookingsService],
 })
 export class BookingsModule {}

@@ -15,6 +15,8 @@ async function cleanup() {
       "DELETE FROM email_otp_challenges WHERE expires_at<=now()",
     );
     await pool.query("DELETE FROM auth_rate_limits WHERE reset_at<=now()");
+    await pool.query("DELETE FROM staff_sign_in_tickets WHERE expires_at<=now()");
+    await pool.query("DELETE FROM staff_setup_codes WHERE expires_at<=now()");
     await pool.query(
       "DELETE FROM auth_sessions WHERE refresh_expires_at<=now() OR revoked_at IS NOT NULL",
     );

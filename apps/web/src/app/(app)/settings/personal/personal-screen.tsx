@@ -50,7 +50,7 @@ function TagInput({ label, values, onChange, hint }: { label: string; values: st
 
 function Form({ profile }: { profile: UserProfile }) {
   const router = useRouter();
-  const { isDemo, updateDemoProfile, reload } = useSession();
+  const { reload } = useSession();
   const [form, setForm] = useState(profile);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -75,11 +75,8 @@ function Form({ profile }: { profile: UserProfile }) {
       chronicConditions: form.chronicConditions,
     };
     try {
-      if (isDemo) updateDemoProfile(changes);
-      else {
-        await api.users.update({ ...changes, version: profile.version });
-        await reload();
-      }
+      await api.users.update({ ...changes, version: profile.version });
+      await reload();
       router.push("/settings");
     } catch (caught) {
       setError(apiErrorMessage(caught));

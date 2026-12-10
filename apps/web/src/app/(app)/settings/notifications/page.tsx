@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { NotificationSettings } from "./notification-settings";
+import { NotificationSettingsScreen } from "./notification-settings-screen";
 
 export const metadata: Metadata = { title: "Notification settings" };
 
 export default function Page() {
-  return <NotificationSettings />;
+  return <NotificationSettingsScreen />;
 }

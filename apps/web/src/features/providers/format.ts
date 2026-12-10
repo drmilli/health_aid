@@ -8,8 +8,14 @@ export const formatLabels: Record<ConsultFormat, string> = {
   in_person: "In person",
 };
 
-export function feeLabel(kobo: number): string {
+/** Naira amount without trailing ".00", e.g. a wallet balance. */
+export function moneyLabel(kobo: number): string {
   return formatNaira(kobo).replace(/\.00$/, "");
+}
+
+/** A price: "Free" when zero. */
+export function feeLabel(kobo: number): string {
+  return kobo === 0 ? "Free" : moneyLabel(kobo);
 }
 
 /** "Tue 14" style label for a YYYY-MM-DD date. */

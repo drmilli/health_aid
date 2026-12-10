@@ -7,9 +7,9 @@ import { cn, LogoMark } from "@health-aid/ui";
 type Tone = "sky" | "soft" | "deep";
 
 const fallbacks: Record<Tone, string> = {
-  sky: "radial-gradient(120% 90% at 70% 10%, #bfe3f5 0%, #7fbadc 35%, #2f88b9 75%, #1d5d83 100%)",
-  soft: "radial-gradient(110% 100% at 20% 0%, #eef6fb 0%, #d7eaf5 45%, #b0d5ea 100%)",
-  deep: "radial-gradient(120% 100% at 80% 0%, #4f9ecb 0%, #23719e 50%, #153f59 100%)",
+  sky: "#2f6f95",
+  soft: "#eef3f6",
+  deep: "#153f59",
 };
 
 export interface LandingImageProps {
@@ -29,7 +29,7 @@ export interface LandingImageProps {
 
 /**
  * Photo slot. Drop a licensed image into public/images/landing/<file> and it is used;
- * otherwise a branded gradient is shown (with a hint in development only).
+ * otherwise a flat brand colour is shown (with a hint in development only).
  */
 export function LandingImage({ file, alt, className, sizes = "100vw", priority, tone = "soft", hintClassName = "left-3 top-3", position, children }: LandingImageProps) {
   const src = `/images/landing/${file}`;

@@ -35,6 +35,9 @@ Support content is user-supplied and private to the owner and assigned operator.
 - New `admin:operations:manage` permission, granted only to the existing admin role, covers support operations, notification failure management, account-list metadata and audit access. Existing staff MFA checks apply.
 - `GET /v1/admin/operations/users` returns paginated IDs, status and creation time, not profiles or health histories.
 - `POST /v1/admin/operations/users/:id/status`: `{status:'active'|'suspended',evidenceReference}`. Suspensions revoke all sessions; reactivation does not revive them. Pending/closed accounts cannot be reactivated through this route. Self-suspension and changes to other admin accounts are blocked to avoid lockout; privileged-admin incident recovery needs a separate controlled operational process.
+- `GET /v1/admin/operations/users/find?email=` returns one account by exact email (id, email, status, roles, creation time) and audits the lookup. Accounts are never listed in bulk with emails.
+- `GET /v1/admin/operations/staff` lists staff accounts (provider, facility_admin, vendor, admin) with their email, roles, active passkey count and any unused setup code's expiry.
+- `POST /v1/admin/operations/staff/:id/setup-code` issues a passkey setup code; see `staff-sign-in.md`.
 - `GET /v1/admin/operations/audit` provides paginated content-free audit metadata and audits the read itself.
 - Existing provider/partner verification, membership revocation, commission policies, refund review and settlement controls remain their owning domain's APIs. No admin wildcard, patient impersonation, clinical-record access or arbitrary setting/role mutation was added.
 

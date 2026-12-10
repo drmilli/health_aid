@@ -1,4 +1,4 @@
-import { authApi, createApiClient, healthApi, usersApi } from "@health-aid/types";
+import { authApi, createApiClient, healthApi, notificationsApi, supportApi, usersApi } from "@health-aid/types";
 import { tokenStore } from "@/features/auth/token-store";
 import { env } from "./env";
 
@@ -13,4 +13,6 @@ export const api = {
   auth: authApi(apiClient),
   users: usersApi(apiClient),
   health: healthApi(apiClient),
+  notifications: notificationsApi(apiClient),
+  support: supportApi(apiClient),
 };
