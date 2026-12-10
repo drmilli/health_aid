@@ -321,9 +321,15 @@ export type Environment = z.infer<typeof environmentSchema>;
 export const ENVIRONMENT = Symbol("ENVIRONMENT");
 
 export function parseEnvironment(input: NodeJS.ProcessEnv): Environment {
-  // Hosts such as Render assign the listening port through PORT.
-  const source =
-    input.API_PORT || !input.PORT ? input : { ...input, API_PORT: input.PORT };
+  // Hosts such as Render assign the listening port through PORT, and route traffic to it from
+  // outside the machine, so the API must then listen on all interfaces unless told otherwise.
+  // Without PORT (local development) it stays on 127.0.0.1.
+  const hosted = Boolean(input.PORT);
+  const source = {
+    ...input,
+    ...(hosted && !input.API_PORT ? { API_PORT: input.PORT } : {}),
+    ...(hosted && !input.API_HOST ? { API_HOST: "0.0.0.0" } : {}),
+  };
   const result = environmentSchema.safeParse(source);
   if (!result.success) {
     // Never stringify the input or a validator error that might include secrets.
