@@ -23,6 +23,7 @@ import { APP_GUARD } from "@nestjs/core";
 import { ConfigModule } from "./config/config.module";
 import { DatabaseModule } from "./database/database.module";
 import { HealthController } from "./health/health.controller";
+import { StatusController } from "./health/status.controller";
 import { DefaultDenyGuard } from "./common/guards/default-deny.guard";
 import { StorageModule } from "./integrations/storage/storage.module";
 @Module({
@@ -51,7 +52,7 @@ import { StorageModule } from "./integrations/storage/storage.module";
     WalletModule,
     LogisticsModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, StatusController],
   providers: [{ provide: APP_GUARD, useClass: DefaultDenyGuard }],
 })
 export class AppModule {}

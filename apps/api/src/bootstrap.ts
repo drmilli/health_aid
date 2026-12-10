@@ -1,6 +1,6 @@
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Express } from "express";
-import { INestApplication, ValidationPipe } from "@nestjs/common";
+import { INestApplication, RequestMethod, ValidationPipe } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import helmet from "helmet";
 import { ApiExceptionFilter } from "./common/filters/api-exception.filter";
@@ -21,7 +21,8 @@ export function configureApplication(app: INestApplication): void {
   );
   app.use(helmet());
   (app as NestExpressApplication).useBodyParser("json", { limit: "14mb" });
-  app.setGlobalPrefix("v1");
+  // The status page lives at the base address; everything else is under /v1.
+  app.setGlobalPrefix("v1", { exclude: [{ path: "/", method: RequestMethod.GET }] });
   app.enableCors({
     origin: env.CORS_ORIGINS.split(",").map((value) => value.trim()),
     credentials: true,
