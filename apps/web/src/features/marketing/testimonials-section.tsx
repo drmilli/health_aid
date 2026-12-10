@@ -1,4 +1,4 @@
-import { testimonials, sampleTestimonials, type Testimonial } from "./content";
+import { testimonials, type Testimonial } from "./content";
 import { Eyebrow } from "./eyebrow";
 import { LandingImage } from "./landing-image";
 
@@ -12,17 +12,17 @@ function initials(name: string) {
 
 function QuoteCard({ item }: { item: Testimonial }) {
   return (
-    <figure className="flex min-h-[300px] flex-col justify-between rounded-3xl border border-border bg-surface p-7 shadow-sm">
+    <figure className="flex min-h-[300px] flex-col justify-between rounded-3xl bg-surface p-7 ring-1 ring-border">
       <div>
-        <p className="text-lg font-medium text-brand-600">{item.title}</p>
+        <p className="text-lg font-semibold text-text">{item.title}</p>
         <blockquote className="mt-3 text-sm leading-relaxed text-text-muted">{item.quote}</blockquote>
       </div>
       <figcaption className="mt-8 flex items-center gap-3">
-        <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-brand-100 text-sm font-medium text-brand-700">
+        <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-brand-100 text-sm font-medium text-brand-800">
           {initials(item.name)}
         </span>
         <span>
-          <span className="block text-sm font-medium text-brand-700">{item.name}</span>
+          <span className="block text-sm font-medium text-text">{item.name}</span>
           <span className="block text-xs text-text-muted">{item.role}</span>
         </span>
       </figcaption>
@@ -30,15 +30,10 @@ function QuoteCard({ item }: { item: Testimonial }) {
   );
 }
 
-/**
- * Shows only real, consented testimonials in production. In development,
- * clearly labelled samples preview the layout.
- */
+/** Shows only real, consented testimonials; hidden while there are none. */
 export function TestimonialsSection() {
-  const isSample = testimonials.length === 0;
-  if (isSample && process.env.NODE_ENV === "production") return null;
-  const items = isSample ? sampleTestimonials : testimonials;
-  const [first, second, third] = items;
+  if (testimonials.length === 0) return null;
+  const [first, second, third] = testimonials;
 
   return (
     <section aria-labelledby="testimonials-title" className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
@@ -47,17 +42,12 @@ export function TestimonialsSection() {
         <h2 id="testimonials-title" className="mx-auto mt-4 max-w-xl text-3xl font-medium tracking-tight text-brand-900 sm:text-4xl">
           Real stories from our community
         </h2>
-        {isSample && (
-          <p className="mx-auto mt-4 w-fit rounded-full bg-warning-50 px-3 py-1 text-xs font-medium text-warning-700">
-            Sample content: development preview only
-          </p>
-        )}
       </div>
       <div className="mt-12 grid gap-5 md:grid-cols-3">
         {first && <QuoteCard item={first} />}
         {second && (
-          // testimonial.jpg is a stock photo for the sample layout only. With real testimonials it must be
-          // a consented photo of that person: stock models must not appear to endorse Health Aid.
+          // testimonial.jpg is a placeholder stock photo. Replace it with a consented photo of this person
+          // before adding real testimonials: stock models must not appear to endorse Health Aid.
           <LandingImage file="testimonial.jpg" alt="" tone="deep" position="50% 20%" sizes="(min-width: 768px) 33vw, 100vw" className="min-h-[300px] rounded-3xl">
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-900/80 to-transparent p-6 pt-20 text-white">
               <p className="font-medium">{second.name}</p>

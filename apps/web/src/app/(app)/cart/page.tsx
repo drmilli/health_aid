@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
+import { ComingSoonScreen } from "@/components/app/coming-soon-screen";
 import { CartIcon } from "@/components/app/icons";
-import { PreviewGate } from "@/features/commerce/preview-gate";
-import { CartScreen } from "./cart-screen";
 
 export const metadata: Metadata = { title: "Cart" };
 
+// Not connected to the API yet. Hidden from navigation until it is.
 export default function Page() {
-  return (
-    <PreviewGate title="Cart" icon={CartIcon} description="Checkout with delivery or pickup, transparent fees and pharmacist verification is coming soon.">
-      <CartScreen />
-    </PreviewGate>
-  );
+  return <ComingSoonScreen title="Cart" icon={CartIcon} description="Checkout with delivery or pickup, transparent fees and pharmacist verification is coming soon." />;
 }

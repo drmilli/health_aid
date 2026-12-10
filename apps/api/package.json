@@ -18,7 +18,8 @@
     "telehealth:cleanup": "pnpm build && node scripts/telehealth-cleanup.mjs",
     "payments:process": "node scripts/payments-process.mjs",
     "files:process": "node scripts/files-process.mjs",
-    "operations:process": "node scripts/operations-process.mjs"
+    "operations:process": "node scripts/operations-process.mjs",
+    "staff:setup-code": "pnpm build && node scripts/staff-setup-code.mjs"
   },
   "type": "commonjs",
   "dependencies": {
@@ -26,11 +27,13 @@
     "@nestjs/core": "11.2.12",
     "@nestjs/platform-express": "11.2.12",
     "@nestjs/swagger": "11.4.8",
+    "@simplewebauthn/server": "14.1.0",
     "class-transformer": "0.5.1",
     "class-validator": "0.14.4",
     "cloudinary": "2.11.0",
     "dotenv": "17.4.2",
     "helmet": "8.3.0",
+    "nodemailer": "10.6.5",
     "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",

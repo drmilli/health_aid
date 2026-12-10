@@ -4,8 +4,11 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // Camera and microphone are needed by the provider consult room.
-  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
+  // Camera and microphone for online visits, delegated to Daily's call frame; passkeys on this site only.
+  {
+    key: "Permissions-Policy",
+    value: 'camera=(self "https://*.daily.co"), microphone=(self "https://*.daily.co"), autoplay=(self "https://*.daily.co"), publickey-credentials-get=(self), publickey-credentials-create=(self), geolocation=()',
+  },
 ];
 
 const nextConfig: NextConfig = {

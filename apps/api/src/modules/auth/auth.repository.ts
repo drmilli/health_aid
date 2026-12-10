@@ -200,12 +200,18 @@ export class AuthRepository {
       ARRAY(SELECT role FROM user_roles WHERE user_id=u.id) AS roles,
       (s.mfa_verified_at IS NOT NULL AND s.mfa_verified_at>=s.created_at AND s.mfa_verified_at<=now()) AS "mfaVerified" FROM auth_sessions s JOIN users u ON u.id=s.user_id
       WHERE s.access_hash=$1 AND s.access_expires_at>now() AND s.refresh_expires_at>now() AND s.revoked_at IS NULL AND u.status='active'
-      AND NOT EXISTS(SELECT 1 FROM user_roles r WHERE r.user_id=u.id AND r.role NOT IN ('patient','caregiver'))`,
+      AND (
+        (s.kind='patient' AND NOT EXISTS(SELECT 1 FROM user_roles r WHERE r.user_id=u.id AND r.role NOT IN ('patient','caregiver')))
+        OR (s.kind='staff' AND s.mfa_verified_at IS NOT NULL AND EXISTS(SELECT 1 FROM user_roles r WHERE r.user_id=u.id AND r.role NOT IN ('patient','caregiver'))))`,
       [accessHash],
     );
     return result.rows[0] ?? null;
   }
-  async rotate(oldHash: string, tokens: SessionTokens): Promise<string | null> {
+  async rotate(
+    oldHash: string,
+    tokens: SessionTokens,
+    kind: "patient" | "staff" = "patient",
+  ): Promise<string | null> {
     return this.transaction(async (client) => {
       // Retain all used hashes until absolute expiry to detect replay of older rotations.
       const used = await client.query<{ session_id: string }>(
@@ -225,9 +231,11 @@ export class AuthRepository {
         refresh_expires_at: Date;
       }>(
         `SELECT s.* FROM auth_sessions s JOIN users u ON u.id=s.user_id
-        WHERE s.refresh_hash=$1 AND s.revoked_at IS NULL AND s.refresh_expires_at>now() AND u.status='active'
-        AND NOT EXISTS(SELECT 1 FROM user_roles r WHERE r.user_id=u.id AND r.role NOT IN ('patient','caregiver')) FOR UPDATE OF s`,
-        [oldHash],
+        WHERE s.refresh_hash=$1 AND s.revoked_at IS NULL AND s.refresh_expires_at>now() AND u.status='active' AND s.kind=$2
+        AND (
+        (s.kind='patient' AND NOT EXISTS(SELECT 1 FROM user_roles r WHERE r.user_id=u.id AND r.role NOT IN ('patient','caregiver')))
+        OR (s.kind='staff' AND s.mfa_verified_at IS NOT NULL AND EXISTS(SELECT 1 FROM user_roles r WHERE r.user_id=u.id AND r.role NOT IN ('patient','caregiver')))) FOR UPDATE OF s`,
+        [oldHash, kind],
       );
       const session = result.rows[0];
       if (!session) return null;

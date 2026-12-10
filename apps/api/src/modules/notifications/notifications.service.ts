@@ -152,6 +152,11 @@ export class NotificationsService {
           )
         ).rows[0];
         if (!d) return null;
+        // Someone who has never opened their settings gets the defaults, not silence.
+        await c.query(
+          "INSERT INTO notification_preferences(user_id) VALUES($1) ON CONFLICT DO NOTHING",
+          [d.user_id],
+        );
         const pref = (
           await c.query(
             "SELECT email,sms,push FROM notification_preferences WHERE user_id=$1",

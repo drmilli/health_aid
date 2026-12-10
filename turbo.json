@@ -1,6 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalEnv": ["NODE_ENV", "NEXT_PUBLIC_API_BASE_URL", "NEXT_PUBLIC_DATA_PROCESSING_CONSENT_VERSION", "NEXT_PUBLIC_DEMO_MODE"],
+  "globalEnv": ["NODE_ENV", "NEXT_PUBLIC_API_BASE_URL", "NEXT_PUBLIC_DATA_PROCESSING_CONSENT_VERSION", "NEXT_PUBLIC_TELEHEALTH_CONSENT_VERSION"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

@@ -12,6 +12,7 @@
     "test": "node --test test/*.test.mts"
   },
   "dependencies": {
+    "@daily-co/daily-js": "^0.95.0",
     "@health-aid/types": "workspace:*",
     "@health-aid/ui": "workspace:*",
     "@health-aid/validation": "workspace:*",

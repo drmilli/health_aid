@@ -33,3 +33,34 @@ export const specialties: SpecialtyOption[] = [
 export function specialtyBySlug(slug: string | null | undefined): SpecialtyOption | undefined {
   return specialties.find((item) => item.slug === slug);
 }
+
+/** Other clinical names the API may use for a specialty. */
+const ALIASES: Record<string, string> = {
+  "primary care": "primary-care",
+  "general practice": "primary-care",
+  "general medicine": "primary-care",
+  gynecology: "gynaecology",
+  obstetrics: "gynaecology",
+  ophthalmology: "eye-care",
+  otolaryngology: "ent",
+  dentistry: "dental",
+  "mental health": "psychiatry",
+  physiotherapy: "physiotherapy",
+  rehabilitation: "physiotherapy",
+};
+
+/**
+ * Matches free-text specialty names from the API (often clinical, e.g. "Primary care" or
+ * "Dermatology") to the plain-language catalogue entry, so patients see "General care" or "Skin".
+ */
+export function specialtyFromApi(value: string | null | undefined): SpecialtyOption | undefined {
+  if (!value) return undefined;
+  const text = value.trim().toLowerCase();
+  const slug = text.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return (
+    specialtyBySlug(value) ??
+    specialtyBySlug(slug) ??
+    specialtyBySlug(ALIASES[text]) ??
+    specialties.find((item) => [item.name, item.short, item.medical].some((name) => name?.toLowerCase() === text))
+  );
+}

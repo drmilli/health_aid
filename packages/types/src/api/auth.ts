@@ -44,3 +44,33 @@ export function authApi(client: ApiClient) {
       client.request<void>("/auth/logout", { method: "POST", body: {}, withCredentials: true }),
   };
 }
+
+/** Staff (portal) sign-in: emailed code, then a passkey. Uses its own refresh cookie. */
+export interface StaffTicket {
+  ticket: string;
+  passkeyRegistered: boolean;
+  expiresIn: number;
+}
+export interface StaffMe {
+  userId: string;
+  email: string;
+  roles: string[];
+}
+export function staffAuthApi(client: ApiClient) {
+  const post = <T>(path: string, body: unknown) =>
+    client.request<T>(`/auth/staff${path}`, { method: "POST", body, auth: false, withCredentials: true });
+  return {
+    requestEmailOtp: (input: RequestOtpInput) => post<{ message: string }>("/email/request-otp", input),
+    verifyEmailOtp: (input: VerifyOtpInput) => post<StaffTicket>("/email/verify-otp", input),
+    /** WebAuthn creation options (JSON) for a first passkey; needs the one-time setup code. */
+    registrationOptions: (ticket: string, setupCode: string) =>
+      post<Record<string, unknown>>("/passkeys/register/options", { ticket, setupCode }),
+    register: (ticket: string, response: unknown) => post<SessionResponse>("/passkeys/register/verify", { ticket, response }),
+    authenticationOptions: (ticket: string) => post<Record<string, unknown>>("/passkeys/authenticate/options", { ticket }),
+    authenticate: (ticket: string, response: unknown) => post<SessionResponse>("/passkeys/authenticate/verify", { ticket, response }),
+    /** Callers must serialize refresh calls: a replayed refresh token revokes the session. */
+    refresh: () => post<SessionResponse>("/refresh", {}),
+    me: () => client.request<StaffMe>("/auth/staff/me"),
+    logout: () => client.request<void>("/auth/staff/logout", { method: "POST", body: {}, withCredentials: true }),
+  };
+}

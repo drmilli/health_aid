@@ -43,6 +43,13 @@ export interface ServiceListing extends ServiceProfile {
   languages: string[];
   city: string;
   state: string;
+  /** The health form this service's specialty requires before an online visit, when one is pinned. */
+  specialty_intake_form_id?: string | null;
+  /** Formats allowed by the service's specialty, when it is tied to one. */
+  allowed_modes?: ("video" | "audio" | "chat" | "in_person")[] | null;
+  /** Published verified reviews only (migration 0012). */
+  rating_count?: number;
+  rating_average?: number | null;
 }
 export interface SearchInput {
   q?: string;
@@ -54,6 +61,8 @@ export interface SearchInput {
   minPriceMinor?: number;
   maxPriceMinor?: number;
   available?: "true" | "false";
+  sort?: "name" | "rating";
+  minRating?: number;
   offset?: number;
 }
 export interface AppointmentSlot {
@@ -169,6 +178,56 @@ export function bookingsApi(client: ApiClient) {
       client.request<Booking>(`/bookings/me/${escapeId(id)}/reschedule`, {
         method: "POST",
         body: { version, slotId },
+      }),
+  };
+}
+export interface ProviderService {
+  id: string;
+  name: string;
+  mode: "in_person" | "telehealth";
+  durationMinutes: number;
+  /** False until the clinician and partner are verified and the service is switched on. */
+  bookable: boolean;
+}
+export interface ProviderSlot {
+  id: string;
+  serviceId: string;
+  startsAt: string;
+  endsAt: string;
+  bookingId: string | null;
+  bookingStatus: "held" | "confirmed" | null;
+  /** Only for confirmed bookings. */
+  patientFirstName: string | null;
+  patientLastName: string | null;
+  consultationId: string | null;
+  consultationState: string | null;
+  /** In-person visits the clinician has marked complete (the patient can then review it). */
+  serviceCompleted: boolean;
+}
+/** The signed-in clinician's own services, opening hours and bookings. */
+export function providerScheduleApi(client: ApiClient) {
+  const q = encodeURIComponent;
+  return {
+    /** At most 42 days. */
+    schedule: (from: string, to: string) =>
+      client.request<{ services: ProviderService[]; slots: ProviderSlot[] }>(
+        `/bookings/provider/schedule?from=${q(from)}&to=${q(to)}`,
+      ),
+    /** Up to 200 start times; past, overlapping or beyond-licence times are skipped. */
+    open: (serviceId: string, startsAt: string[]) =>
+      client.request<{ created: number; skipped: number }>(
+        "/bookings/provider/slots",
+        { method: "POST", body: { serviceId, startsAt } },
+      ),
+    /** Time off: switches off free slots in the range (up to a year). */
+    close: (from: string, to: string) =>
+      client.request<{ closed: number; booked: number }>(
+        "/bookings/provider/slots/close",
+        { method: "POST", body: { from, to } },
+      ),
+    remove: (slotId: string) =>
+      client.request<void>(`/bookings/provider/slots/${q(slotId)}`, {
+        method: "DELETE",
       }),
   };
 }

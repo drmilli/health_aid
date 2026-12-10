@@ -83,4 +83,16 @@ export class SearchDto extends DirectoryQueryDto {
   @IsOptional()
   @IsIn(["true", "false"])
   available?: "true" | "false";
+  /** "rating" lists the best-rated services first; services without published reviews come last. */
+  @ApiPropertyOptional({ enum: ["name", "rating"] })
+  @IsOptional()
+  @IsIn(["name", "rating"])
+  sort?: "name" | "rating";
+  @ApiPropertyOptional({ minimum: 1, maximum: 5 })
+  @IsOptional()
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  minRating?: number;
 }

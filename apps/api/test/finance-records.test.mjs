@@ -25,6 +25,8 @@ import { VIDEO } from "../dist/integrations/video/video.adapter.js";
 test("finance, safeguards and secure record files", async (t) => {
   const assets = new Map();
   const verified = new Map();
+  const refundCalls = [];
+  let refundMode = "ok";
   const leases = [],
     closed = [];
   const db = new PGlite();
@@ -40,6 +42,7 @@ test("finance, safeguards and secure record files", async (t) => {
     "0009_operations_pharmacy.sql",
     "0010_care_wallet_logistics.sql",
     "0011_specialties_equipment_scale_ai.sql",
+    "0015_refunds_disputes.sql",
   ])
     await db.exec(
       await readFile(
@@ -165,6 +168,12 @@ test("finance, safeguards and secure record files", async (t) => {
         return verified.get(ref);
       },
       webhook: (provider, raw) => JSON.parse(raw.toString()),
+      refund: async (provider, input) => {
+        refundCalls.push(input);
+        if (refundMode === "fail") throw new Error("synthetic");
+        return { id: "R-" + refundCalls.length, status: "pending" };
+      },
+      refundStatus: async (provider, id) => ({ id, status: "processed" }),
     })
     .overrideProvider(VIDEO)
     .useValue({
@@ -324,6 +333,16 @@ test("finance, safeguards and secure record files", async (t) => {
     await t.test(
       "file quarantine, audited proxy downloads, ownership and deletion",
       async () => {
+        // The patient's timeline names the clinician, and only the patient sees it.
+        const timeline = await call("/records/timeline", "GET", undefined, "patient");
+        assert.equal(timeline.status, 200);
+        const visit = timeline.body.items.find((item) => item.id === consultation);
+        assert.equal(visit.providerName, "Test Doctor");
+        assert.equal(visit.specialty, "Primary care");
+        assert.equal(
+          (await call("/records/timeline", "GET", undefined, "other")).body.items.some((item) => item.id === consultation),
+          false,
+        );
         const path = `/records/consultations/${consultation}/files`;
         const dto = {
           idempotencyKey: randomUUID(),
@@ -637,10 +656,194 @@ test("finance, safeguards and secure record files", async (t) => {
       );
       assert.equal(refund.status, 201);
     });
+    await t.test(
+      "refunds need two people and go through Paystack; disputes block payouts until resolved",
+      async () => {
+        const policy = (
+          await db.query(
+            "SELECT id FROM financial_policies ORDER BY created_at DESC LIMIT 1",
+          )
+        ).rows[0].id;
+        let hour = 30;
+        const paid = async () => {
+          hour += 1;
+          const slot = (
+            await db.query(
+              `INSERT INTO appointment_slots(service_id,provider_id,starts_at,ends_at) VALUES($1,$2,now()+make_interval(hours=>$3),now()+make_interval(hours=>$3)+interval '30 minutes') RETURNING id`,
+              [service, provider, hour],
+            )
+          ).rows[0].id;
+          const booking = (
+            await db.query(
+              `INSERT INTO bookings(patient_user_id,slot_id,idempotency_key,status,hold_expires_at,price_minor,currency,cancellation_notice_minutes,reschedule_notice_minutes) VALUES($1,$2,$3,'confirmed',now(),10000,'NGN',0,0) RETURNING id`,
+              [actors.patient.userId, slot, randomUUID()],
+            )
+          ).rows[0].id;
+          const payment = (
+            await db.query(
+              `INSERT INTO payments(patient_user_id,booking_id,provider,idempotency_key,amount_minor,currency,policy_id,organization_id,status,provider_payment_id,paid_at)
+               VALUES($1,$2,'paystack',$3,10000,'NGN',$4,$5,'paid',$6,now()) RETURNING id`,
+              [actors.patient.userId, booking, randomUUID(), policy, org, "ps-" + hour],
+            )
+          ).rows[0].id;
+          await db.query(
+            "INSERT INTO settlements(payment_id,organization_id,gross_minor,commission_minor,net_minor,currency,available_at) VALUES($1,$2,10000,1000,9000,'NGN',now()+interval '7 days')",
+            [payment, org],
+          );
+          verified.set(payment, { reference: payment, externalId: "ps-" + hour, amount: 10000, currency: "NGN", paid: true, reversed: false });
+          return payment;
+        };
+        const settlement = async (payment) =>
+          (await db.query("SELECT status FROM settlements WHERE payment_id=$1", [payment])).rows[0].status;
+        const review = (id, status, token) =>
+          call(`/admin/finance/refunds/${id}/review`, "POST", { status, evidenceReference: "synthetic-refund-case", externalReference: "synthetic-ext" }, token);
+        const listed = async (payment) =>
+          (await call("/admin/finance/refunds", "GET", undefined, "admin")).body.items.find((item) => item.paymentId === payment);
+
+        // Full flow: request, approve, a second admin sends it, Paystack finishes it.
+        const p1 = await paid();
+        const request = await call(`/payments/${p1}/refunds`, "POST", {}, "patient");
+        assert.equal(request.status, 201);
+        assert.equal(await settlement(p1), "blocked");
+        let item = await listed(p1);
+        assert.deepEqual(
+          { status: item.status, amount: item.amountMinor, purpose: item.purpose },
+          { status: "requested", amount: 10000, purpose: "booking" },
+        );
+        assert.equal((await call("/admin/finance/refunds", "GET", undefined, "provider")).status, 403);
+        assert.equal((await review(item.id, "approved", "admin")).status, 201);
+        item = await listed(p1);
+        assert.equal((await call(`/admin/finance/refunds/${item.id}/send`, "POST", { version: item.version }, "admin")).status, 409);
+        const sent = await call(`/admin/finance/refunds/${item.id}/send`, "POST", { version: item.version }, "finance2");
+        assert.equal(sent.status, 201);
+        assert.equal(sent.body.status, "processing");
+        assert.deepEqual(refundCalls.at(-1), { reference: p1, amount: 10000, refundId: item.id });
+        // Sending twice is refused.
+        assert.equal((await call(`/admin/finance/refunds/${item.id}/send`, "POST", { version: sent.body.version }, "finance2")).status, 409);
+        const checked = await call(`/admin/finance/refunds/${item.id}/check`, "POST", {}, "admin");
+        assert.equal(checked.body.status, "completed");
+        item = await listed(p1);
+        assert.equal(item.externalReference, "paystack:R-1");
+        assert.equal(await settlement(p1), "blocked");
+
+        // If Paystack can't be reached, the refund goes back to approved for a retry.
+        const p2 = await paid();
+        await call(`/payments/${p2}/refunds`, "POST", {}, "patient");
+        item = await listed(p2);
+        await review(item.id, "approved", "admin");
+        item = await listed(p2);
+        refundMode = "fail";
+        assert.equal((await call(`/admin/finance/refunds/${item.id}/send`, "POST", { version: item.version }, "finance2")).status, 503);
+        refundMode = "ok";
+        assert.equal((await listed(p2)).status, "approved");
+
+        // A provider webhook completes a refund Health Aid sent, without flagging the payment.
+        item = await listed(p2);
+        assert.equal((await call(`/admin/finance/refunds/${item.id}/send`, "POST", { version: item.version }, "finance2")).body.status, "processing");
+        await call("/payments/webhooks/paystack", "POST", { id: "refund.processed:9", type: "refund.processed", reference: p2 });
+        await app.get(PaymentsRepository).processEvents();
+        assert.equal((await listed(p2)).status, "completed");
+        assert.equal((await db.query("SELECT status FROM payments WHERE id=$1", [p2])).rows[0].status, "paid");
+
+        // A rejected refund releases the payout again.
+        const p3 = await paid();
+        await call(`/payments/${p3}/refunds`, "POST", {}, "patient");
+        assert.equal(await settlement(p3), "blocked");
+        await review((await listed(p3)).id, "rejected", "admin");
+        assert.equal(await settlement(p3), "held");
+
+        // A card dispute: recorded with its deadline, blocks the payout, and is resolved by an admin.
+        const p4 = await paid();
+        const due = new Date(Date.now() + 5 * 86_400_000).toISOString();
+        await call("/payments/webhooks/paystack", "POST", {
+          id: "charge.dispute.create:77",
+          type: "charge.dispute.create",
+          reference: p4,
+          detail: { disputeId: "77", category: "fraud", dueAt: due },
+        });
+        await app.get(PaymentsRepository).processEvents();
+        const disputes = (await call("/admin/finance/disputes", "GET", undefined, "admin")).body.items;
+        const dispute = disputes.find((row) => row.paymentId === p4);
+        assert.deepEqual(
+          { status: dispute.status, category: dispute.category, due: new Date(dispute.dueAt).toISOString(), payment: dispute.paymentStatus },
+          { status: "open", category: "fraud", due, payment: "review_required" },
+        );
+        assert.equal(await settlement(p4), "blocked");
+        // A dispute doesn't also appear among unexplained flagged payments.
+        assert.ok(!(await call("/admin/finance/flagged", "GET", undefined, "admin")).body.items.some((row) => row.paymentId === p4));
+        // No refund can be sent while a dispute is open.
+        await call(`/payments/${p4}/refunds`, "POST", {}, "patient");
+        const p4refund = await listed(p4);
+        await review(p4refund.id, "approved", "admin");
+        assert.equal((await call(`/admin/finance/refunds/${p4refund.id}/send`, "POST", { version: (await listed(p4)).version }, "finance2")).status, 409);
+        const resolved = await call(`/admin/finance/disputes/${dispute.id}/resolve`, "POST", { version: dispute.version, outcome: "won", evidenceReference: "synthetic-dispute-case" }, "admin");
+        assert.equal(resolved.status, 201);
+        assert.equal((await db.query("SELECT status FROM payments WHERE id=$1", [p4])).rows[0].status, "paid");
+        // Still blocked: the patient's refund request holds it.
+        assert.equal(await settlement(p4), "blocked");
+        assert.equal((await call(`/admin/finance/disputes/${dispute.id}/resolve`, "POST", { version: dispute.version, outcome: "lost", evidenceReference: "x-case" }, "admin")).status, 409);
+      },
+    );
   } finally {
     await app.close();
     await db.close();
   }
+});
+test("Paystack checkout sends the configured return URL and validates it", async () => {
+  const sent = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    sent.push({ url: String(url), body: JSON.parse(init.body) });
+    return new Response(
+      JSON.stringify({
+        status: true,
+        data: {
+          authorization_url: "https://checkout.paystack.com/abc",
+          reference: "11111111-1111-4111-8111-111111111111",
+        },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  };
+  try {
+    const withReturn = new HttpPaymentGateway(
+      parseEnvironment({
+        PAYSTACK_SECRET_KEY: "test-secret",
+        CORS_ORIGINS: "http://localhost:3000",
+        PAYMENT_RETURN_URL: "http://localhost:3000/payments/return",
+      }),
+    );
+    const input = {
+      id: "11111111-1111-4111-8111-111111111111",
+      amount: 1500000,
+      email: "patient@example.test",
+    };
+    assert.equal(
+      await withReturn.checkout("paystack", input),
+      "https://checkout.paystack.com/abc",
+    );
+    assert.equal(
+      sent[0].body.callback_url,
+      "http://localhost:3000/payments/return",
+    );
+    await new HttpPaymentGateway(
+      parseEnvironment({ PAYSTACK_SECRET_KEY: "test-secret" }),
+    ).checkout("paystack", input);
+    assert.equal("callback_url" in sent[1].body, false);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  for (const bad of [
+    "https://evil.example/payments/return",
+    "http://localhost:3000/payments/return?next=x",
+    "not a url",
+  ])
+    assert.throws(() =>
+      parseEnvironment({
+        CORS_ORIGINS: "http://localhost:3000",
+        PAYMENT_RETURN_URL: bad,
+      }),
+    );
 });
 test("payment signatures bind raw bytes and enforce timestamp windows", () => {
   const env = parseEnvironment({

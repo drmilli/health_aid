@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import * as webpush from "web-push";
 import { z } from "zod";
 import { ENVIRONMENT, Environment } from "../../config/environment";
+import { sendEmail } from "../email/email.sender";
 import { sensitiveNotification } from "../../common/security/sensitive-record-policy";
 export const NOTIFICATION_TRANSPORT = Symbol("NOTIFICATION_TRANSPORT");
 export interface NotificationTransport {
@@ -136,32 +137,13 @@ export class NotificationHttpTransport implements NotificationTransport {
           .parse(await response.json());
         return result.SMSMessageData.Recipients[0]!.messageId;
       }
-      if (
-        this.env.EMAIL_PROVIDER !== "resend" ||
-        !this.env.RESEND_API_KEY ||
-        !this.env.EMAIL_FROM ||
-        typeof target !== "string"
-      )
-        throw new Error();
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.env.RESEND_API_KEY}`,
-          "Content-Type": "application/json",
-          "Idempotency-Key": `notification/${id}`,
-        },
-        body: JSON.stringify({
-          from: this.env.EMAIL_FROM,
-          to: [target],
-          subject: template.title,
-          text: template.body,
-        }),
-        redirect: "error",
-        signal: AbortSignal.timeout(10000),
+      if (typeof target !== "string") throw new Error();
+      return await sendEmail(this.env, {
+        to: target,
+        subject: template.title,
+        text: template.body,
+        idempotencyKey: `notification/${id}`,
       });
-      if (!response.ok) throw new Error();
-      return z.object({ id: z.string().max(200) }).parse(await response.json())
-        .id;
     } catch {
       throw new ServiceUnavailableException();
     }
