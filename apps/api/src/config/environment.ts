@@ -43,7 +43,20 @@ export const environmentSchema = z
      * "gmail" sends through a Gmail or Google Workspace account (an app password, over SMTP port 465).
      * "console" prints sign-in codes to the API's own output, for local development only.
      */
-    EMAIL_PROVIDER: z.enum(["disabled", "gmail", "resend", "console"]).default("disabled"),
+    EMAIL_PROVIDER: z.enum(["disabled", "gmail", "resend", "appsscript", "console"]).default("disabled"),
+    /**
+     * "appsscript" sends through a Google Apps Script web app on the sending Gmail account, over
+     * HTTPS (for hosts that block mail ports). APPS_SCRIPT_URL is the web app's /exec address;
+     * APPS_SCRIPT_SECRET is the shared secret also stored in the script's properties.
+     */
+    APPS_SCRIPT_URL: optionalSecret,
+    APPS_SCRIPT_SECRET: optionalSecret,
+    /**
+     * Test mode, until real email works: for these addresses only (comma-separated, at most 10),
+     * sign-in codes are returned to the screen instead of emailed. Anyone who knows one of these
+     * addresses can sign in as it, so use them only for test accounts. Leave empty to turn off.
+     */
+    SIGN_IN_TEST_EMAILS: z.string().default(""),
     RESEND_API_KEY: optionalSecret,
     GMAIL_USER: z.preprocess((value) => (value === "" ? undefined : value), z.email().optional()),
     /** A 16-character Google app password (spaces allowed), never the account's normal password. */
@@ -184,6 +197,56 @@ export const environmentSchema = z
       });
     }
     if (
+      env.EMAIL_PROVIDER === "appsscript" &&
+      (!env.APPS_SCRIPT_URL || !env.APPS_SCRIPT_SECRET || !env.AUTH_OTP_SECRET)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_PROVIDER"],
+        message: "Apps Script URL, secret and OTP secret required",
+      });
+    }
+    if (env.APPS_SCRIPT_URL) {
+      try {
+        const url = new URL(env.APPS_SCRIPT_URL);
+        if (
+          url.protocol !== "https:" ||
+          url.hostname !== "script.google.com" ||
+          !/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url.pathname) ||
+          url.search ||
+          url.username ||
+          url.password
+        )
+          throw new Error();
+      } catch {
+        ctx.addIssue({
+          code: "custom",
+          path: ["APPS_SCRIPT_URL"],
+          message: "Use the web app's https://script.google.com/macros/s/<id>/exec address",
+        });
+      }
+    }
+    if (env.APPS_SCRIPT_SECRET && env.APPS_SCRIPT_SECRET.length < 32)
+      ctx.addIssue({
+        code: "custom",
+        path: ["APPS_SCRIPT_SECRET"],
+        message: "At least 32 characters required",
+      });
+    {
+      const testEmails = env.SIGN_IN_TEST_EMAILS.split(",")
+        .map((value) => value.trim())
+        .filter(Boolean);
+      if (
+        testEmails.length > 10 ||
+        testEmails.some((value) => !z.email().safeParse(value).success)
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["SIGN_IN_TEST_EMAILS"],
+          message: "Up to 10 email addresses, comma-separated",
+        });
+    }
+    if (
       env.EMAIL_PROVIDER === "resend" &&
       (!env.RESEND_API_KEY || !env.EMAIL_FROM || !env.AUTH_OTP_SECRET)
     ) {
@@ -318,6 +381,14 @@ export const environmentSchema = z
     }
   });
 export type Environment = z.infer<typeof environmentSchema>;
+
+/** Test-mode addresses (see SIGN_IN_TEST_EMAILS), lower-cased. */
+export function isSignInTestEmail(env: Environment, email: string): boolean {
+  const wanted = email.trim().toLowerCase();
+  return env.SIGN_IN_TEST_EMAILS.split(",").some(
+    (value) => value.trim().toLowerCase() === wanted && wanted.length > 0,
+  );
+}
 export const ENVIRONMENT = Symbol("ENVIRONMENT");
 
 export function parseEnvironment(input: NodeJS.ProcessEnv): Environment {

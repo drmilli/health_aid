@@ -31,6 +31,7 @@ export function StaffSignIn() {
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
+  const [testCode, setTestCode] = useState<string | null>(null);
   const [setupCode, setSetupCode] = useState("");
   const [ticket, setTicket] = useState<StaffTicket | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,7 +57,8 @@ export function StaffSignIn() {
   const sendCode = (event?: FormEvent) => {
     event?.preventDefault();
     return run(async () => {
-      await api.staffAuth.requestEmailOtp({ email: email.trim().toLowerCase() });
+      const reply = await api.staffAuth.requestEmailOtp({ email: email.trim().toLowerCase() });
+      setTestCode(reply.testCode ?? null);
       setCode("");
       setStep("code");
     });
@@ -101,7 +103,11 @@ export function StaffSignIn() {
 
       {step === "code" && (
         <form onSubmit={checkCode} className="space-y-4">
-          <p className="text-sm text-text-muted">If <span className="font-medium text-text">{email.trim()}</span> is a staff account, we&apos;ve sent it a 6-digit code. It expires in 10 minutes.</p>
+          {testCode ? (
+            <Alert tone="warning" title="Test mode">Email isn&apos;t set up yet, so the code is shown here for this test address: <span className="font-mono text-base font-semibold tracking-[0.2em]">{testCode}</span></Alert>
+          ) : (
+            <p className="text-sm text-text-muted">If <span className="font-medium text-text">{email.trim()}</span> is a staff account, we&apos;ve sent it a 6-digit code. It expires in 10 minutes.</p>
+          )}
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-text">Code from your email</span>
             <input id="otp" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} className={`${field} tracking-[0.3em]`} />

@@ -42,9 +42,10 @@ function gmailTransport(user: string, password: string): Transporter {
 /** Who the email is from: EMAIL_FROM if set, otherwise the Gmail account itself. */
 export function senderAddress(env: Environment): string | undefined {
   if (env.EMAIL_FROM) return env.EMAIL_FROM;
-  return env.EMAIL_PROVIDER === "gmail" && env.GMAIL_USER
-    ? `Health Aid <${env.GMAIL_USER}>`
-    : undefined;
+  if (env.EMAIL_PROVIDER === "gmail" && env.GMAIL_USER)
+    return `Health Aid <${env.GMAIL_USER}>`;
+  // Apps Script always sends from the script owner's Gmail; only the display name is ours.
+  return env.EMAIL_PROVIDER === "appsscript" ? "Health Aid" : undefined;
 }
 
 /**
@@ -98,6 +99,37 @@ export async function sendEmail(
     if (!response.ok) throw new Error("Rejected");
     return z.object({ id: z.string().max(200) }).parse(await response.json())
       .id;
+  }
+  if (env.EMAIL_PROVIDER === "appsscript") {
+    if (!env.APPS_SCRIPT_URL || !env.APPS_SCRIPT_SECRET)
+      throw new Error("Email not configured");
+    // The secret travels in the body, never the URL. Apps Script answers a POST with a redirect
+    // to script.googleusercontent.com, where the script's JSON reply is read.
+    const response = await fetch(env.APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret: env.APPS_SCRIPT_SECRET,
+        to: email.to,
+        subject: email.subject,
+        text: email.text,
+        name: from.replace(/\s*<.*$/, "").slice(0, 60) || "Health Aid",
+        idempotencyKey: email.idempotencyKey,
+      }),
+      redirect: "follow",
+      signal: AbortSignal.timeout(15000),
+    });
+    const host = new URL(response.url || env.APPS_SCRIPT_URL).hostname;
+    if (
+      !response.ok ||
+      !["script.google.com", "script.googleusercontent.com"].includes(host)
+    )
+      throw new Error("Rejected");
+    const reply = z
+      .object({ ok: z.literal(true), id: z.string().max(200) })
+      .safeParse(await response.json().catch(() => null));
+    if (!reply.success) throw new Error("Rejected");
+    return reply.data.id;
   }
   throw new Error("Email not configured");
 }

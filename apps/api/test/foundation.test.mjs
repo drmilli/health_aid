@@ -59,10 +59,54 @@ test("Gmail email needs the account, a 16-character app password and an OTP secr
   // Without credentials nothing is sent and nothing reaches the network.
   await assert.rejects(sendEmail(parseEnvironment({}), { to: "a@example.test", subject: "s", text: "t", idempotencyKey: "k" }));
 });
+test("Apps Script email: settings checked, secret only in the body, failures refused", async () => {
+  const secret = "x".repeat(32);
+  const url = "https://script.google.com/macros/s/AKfycbTest_123-abc/exec";
+  const env = parseEnvironment({ EMAIL_PROVIDER: "appsscript", APPS_SCRIPT_URL: url, APPS_SCRIPT_SECRET: "s".repeat(40), AUTH_OTP_SECRET: secret });
+  assert.throws(() => parseEnvironment({ EMAIL_PROVIDER: "appsscript", APPS_SCRIPT_URL: url, AUTH_OTP_SECRET: secret }), /EMAIL_PROVIDER/);
+  assert.throws(() => parseEnvironment({ APPS_SCRIPT_URL: "https://evil.example/macros/s/x/exec" }), /APPS_SCRIPT_URL/);
+  assert.throws(() => parseEnvironment({ APPS_SCRIPT_URL: `${url}?secret=1` }), /APPS_SCRIPT_URL/);
+  assert.throws(() => parseEnvironment({ APPS_SCRIPT_SECRET: "short" }), /APPS_SCRIPT_SECRET/);
+  const { senderAddress, sendEmail } = await import("../dist/integrations/email/email.sender.js");
+  assert.equal(senderAddress(env), "Health Aid");
+  const original = globalThis.fetch;
+  const calls = [];
+  let reply = { ok: true, id: "abc" };
+  globalThis.fetch = async (target, init) => {
+    calls.push({ target: String(target), init });
+    return new Response(JSON.stringify(reply), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const email = { to: "a@example.test", subject: "Code", text: "123456", idempotencyKey: "otp/1" };
+    assert.equal(await sendEmail(env, email), "abc");
+    assert.equal(calls[0].target, url);
+    assert.equal(calls[0].target.includes("s".repeat(40)), false);
+    const body = JSON.parse(calls[0].init.body);
+    assert.equal(body.secret, "s".repeat(40));
+    assert.equal(body.to, "a@example.test");
+    assert.equal(body.idempotencyKey, "otp/1");
+    reply = { ok: false };
+    await assert.rejects(sendEmail(env, email), /Rejected/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test("sign-in test mode: up to 10 valid addresses, matched without case", async () => {
+  const { isSignInTestEmail } = await import("../dist/config/environment.js");
+  const env = parseEnvironment({ SIGN_IN_TEST_EMAILS: " Tester@Example.test , other@example.test" });
+  assert.equal(isSignInTestEmail(env, "tester@example.test"), true);
+  assert.equal(isSignInTestEmail(env, "someone@example.test"), false);
+  assert.equal(isSignInTestEmail(parseEnvironment({}), ""), false);
+  assert.throws(() => parseEnvironment({ SIGN_IN_TEST_EMAILS: "not-an-email" }), /SIGN_IN_TEST_EMAILS/);
+  assert.throws(() => parseEnvironment({ SIGN_IN_TEST_EMAILS: Array.from({ length: 11 }, (_, i) => `t${i}@example.test`).join(",") }), /SIGN_IN_TEST_EMAILS/);
+});
 test("hosting settings: PORT fallback and proxy hop count", () => {
   assert.equal(parseEnvironment({ PORT: "10000" }).API_PORT, 10000);
   assert.equal(parseEnvironment({ PORT: "10000", API_PORT: "4100" }).API_PORT, 4100);
   assert.equal(parseEnvironment({}).API_PORT, 4000);
+  assert.equal(parseEnvironment({}).API_HOST, "127.0.0.1");
+  assert.equal(parseEnvironment({ PORT: "10000" }).API_HOST, "0.0.0.0");
+  assert.equal(parseEnvironment({ PORT: "10000", API_HOST: "127.0.0.1" }).API_HOST, "127.0.0.1");
   assert.equal(parseEnvironment({ TRUST_PROXY_HOPS: "1" }).TRUST_PROXY_HOPS, 1);
   assert.throws(() => parseEnvironment({ TRUST_PROXY_HOPS: "9" }), /TRUST_PROXY_HOPS/);
   assert.throws(

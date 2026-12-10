@@ -9,6 +9,7 @@ import { useSession } from "@/features/auth";
 import { AuthHeading, AuthSteps, authField, authPrimary } from "@/features/auth/auth-ui";
 import { authErrorMessage } from "@/features/auth/error-message";
 import { pendingEmail, safeNext } from "@/features/auth/pending-email";
+import { testCode } from "@/features/auth/test-code";
 import { api } from "@/lib/api";
 
 /**
@@ -41,7 +42,8 @@ export function SignInForm({ mode = "sign-in" }: { mode?: "sign-in" | "sign-up" 
     setFieldError(undefined);
     setLoading(true);
     try {
-      await api.auth.requestEmailOtp(parsed.data);
+      const reply = await api.auth.requestEmailOtp(parsed.data);
+      testCode.set(reply.testCode ?? null);
       pendingEmail.set(parsed.data.email);
       router.push(`/verify?next=${encodeURIComponent(next)}${signUp ? "&new=1" : ""}`);
     } catch (caught) {

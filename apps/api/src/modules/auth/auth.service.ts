@@ -12,7 +12,7 @@ import {
   randomInt,
   randomUUID,
 } from "node:crypto";
-import { ENVIRONMENT, Environment } from "../../config/environment";
+import { ENVIRONMENT, Environment, isSignInTestEmail } from "../../config/environment";
 import { OTP_EMAIL, OtpEmail } from "../../integrations/email/email.adapter";
 import { AuthRepository } from "./auth.repository";
 import type { Identity } from "./auth.types";
@@ -51,7 +51,10 @@ export class AuthService {
     if (!(await this.repository.rateLimit(this.digest(key), maximum, seconds)))
       throw new HttpException("Too many requests", 429);
   }
-  async requestOtp(email: string, ip: string): Promise<{ message: string }> {
+  async requestOtp(
+    email: string,
+    ip: string,
+  ): Promise<{ message: string; testCode?: string }> {
     await this.limit(`request-ip:${ip}`, 20, 3600);
     await this.limit(`request-email:${email}`, 5, 3600);
     const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
@@ -63,6 +66,11 @@ export class AuthService {
         this.digest(`otp:${email}:${code}`),
       )
     ) {
+      // Test mode (SIGN_IN_TEST_EMAILS): the code goes back to the screen, not by email.
+      if (isSignInTestEmail(this.env, email)) {
+        process.stdout.write("[test mode] patient sign-in code returned to the screen\n");
+        return { message: "Test mode: your code is shown on screen.", testCode: code };
+      }
       try {
         await this.email.send(email, code, id);
       } catch {

@@ -10,6 +10,7 @@ import { otpCodeSchema } from "@health-aid/validation";
 import { useSession } from "@/features/auth";
 import { authErrorMessage } from "@/features/auth/error-message";
 import { pendingEmail, safeNext } from "@/features/auth/pending-email";
+import { testCode } from "@/features/auth/test-code";
 import { api } from "@/lib/api";
 
 const RESEND_SECONDS = 60;
@@ -24,6 +25,7 @@ export function VerifyForm() {
   const { signIn } = useSession();
   // Read the pending email from sessionStorage without a setState-in-effect round trip.
   const email = useSyncExternalStore(noopSubscribe, pendingEmail.get, () => null);
+  const shownCode = useSyncExternalStore(testCode.subscribe, testCode.get, () => null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
@@ -52,6 +54,7 @@ export function VerifyForm() {
     try {
       const user = await signIn(email, value);
       pendingEmail.clear();
+      testCode.set(null);
       router.replace(user.onboardingRequired ? "/onboarding" : next);
     } catch (caught) {
       setError(authErrorMessage(caught));
@@ -65,8 +68,9 @@ export function VerifyForm() {
     if (!email) return;
     setError(undefined);
     try {
-      await api.auth.requestEmailOtp({ email });
-      setNotice("If sign-in is available, a new code has been sent.");
+      const reply = await api.auth.requestEmailOtp({ email });
+      testCode.set(reply.testCode ?? null);
+      setNotice(reply.testCode ? "Here's a new code." : "If sign-in is available, a new code has been sent.");
       setCooldown(RESEND_SECONDS);
     } catch (caught) {
       setError(authErrorMessage(caught));
@@ -87,6 +91,13 @@ export function VerifyForm() {
       <AuthHeading title="Check your email">
         We sent a 6-digit code to <span className="font-medium text-text">{email ?? "your email"}</span>. It expires in 10 minutes.
       </AuthHeading>
+
+      {shownCode && (
+        <Alert tone="warning" title="Test mode" className="mt-6">
+          Email isn&apos;t set up yet, so the code is shown here for this test address:{" "}
+          <span className="font-mono text-base font-semibold tracking-[0.2em]">{shownCode}</span>
+        </Alert>
+      )}
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
         <label htmlFor="otp" className="sr-only">6-digit code</label>

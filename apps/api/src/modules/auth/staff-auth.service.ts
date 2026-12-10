@@ -14,7 +14,7 @@ import {
   type AuthenticationResponseJSON,
   type RegistrationResponseJSON,
 } from "@simplewebauthn/server";
-import { ENVIRONMENT, Environment } from "../../config/environment";
+import { ENVIRONMENT, Environment, isSignInTestEmail } from "../../config/environment";
 import { OTP_EMAIL, OtpEmail } from "../../integrations/email/email.adapter";
 import { AuthRepository } from "./auth.repository";
 import { AuthService, hashToken } from "./auth.service";
@@ -65,7 +65,7 @@ export class StaffAuthService {
       throw new HttpException("Too many requests", 429);
   }
 
-  async requestOtp(email: string, ip: string) {
+  async requestOtp(email: string, ip: string): Promise<{ message: string; testCode?: string }> {
     this.relyingParty();
     await this.limit(`staff-request-ip:${ip}`, 20, 3600);
     await this.limit(`staff-request-email:${email}`, 5, 3600);
@@ -80,6 +80,12 @@ export class StaffAuthService {
           this.digest(`staff-otp:${email}:${code}`),
         )
       ) {
+        // Test mode (SIGN_IN_TEST_EMAILS): the code goes back to the screen. A passkey is still
+        // required after it, so the code alone never opens a staff account.
+        if (isSignInTestEmail(this.env, email)) {
+          process.stdout.write("[test mode] staff sign-in code returned to the screen\n");
+          return { message: "Test mode: your code is shown on screen.", testCode: code };
+        }
         try {
           await this.email.send(email, code, id);
         } catch {

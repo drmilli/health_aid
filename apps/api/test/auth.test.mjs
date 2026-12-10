@@ -39,6 +39,7 @@ test("email OTP, sessions and onboarding end to end", async (t) => {
         NODE_ENV: "test",
         AUTH_OTP_SECRET: "synthetic-test-secret-32-characters-long",
         DATA_PROCESSING_CONSENT_VERSION: "test-v1",
+        SIGN_IN_TEST_EMAILS: "tester@example.test",
       }),
     )
     .overrideProvider(DatabaseService)
@@ -86,6 +87,27 @@ test("email OTP, sessions and onboarding end to end", async (t) => {
       assert.equal(result.status, 200);
       return result;
     }
+    await t.test(
+      "test mode returns the code only for listed addresses, without emailing it",
+      async () => {
+        const requested = await call("/auth/email/request-otp", {
+          email: "Tester@Example.test",
+        });
+        assert.equal(requested.status, 202);
+        assert.match(requested.body.testCode, /^\d{6}$/);
+        assert.equal(mail.has("tester@example.test"), false);
+        const verified = await call("/auth/email/verify-otp", {
+          email: "tester@example.test",
+          code: requested.body.testCode,
+        });
+        assert.equal(verified.status, 200);
+        const other = await call("/auth/email/request-otp", {
+          email: "not-a-tester@example.test",
+        });
+        assert.equal(other.body.testCode, undefined);
+        assert.ok(mail.has("not-a-tester@example.test"));
+      },
+    );
     let session;
     await t.test(
       "normalized email -> OTP -> patient session; no code or refresh token in JSON",

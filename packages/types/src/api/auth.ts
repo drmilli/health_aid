@@ -19,7 +19,7 @@ export interface SessionResponse {
 export function authApi(client: ApiClient) {
   return {
     requestEmailOtp: (input: RequestOtpInput) =>
-      client.request<{ message: string }>("/auth/email/request-otp", {
+      client.request<{ message: string; testCode?: string }>("/auth/email/request-otp", {
         method: "POST",
         body: input,
         auth: false,
@@ -60,7 +60,7 @@ export function staffAuthApi(client: ApiClient) {
   const post = <T>(path: string, body: unknown) =>
     client.request<T>(`/auth/staff${path}`, { method: "POST", body, auth: false, withCredentials: true });
   return {
-    requestEmailOtp: (input: RequestOtpInput) => post<{ message: string }>("/email/request-otp", input),
+    requestEmailOtp: (input: RequestOtpInput) => post<{ message: string; testCode?: string }>("/email/request-otp", input),
     verifyEmailOtp: (input: VerifyOtpInput) => post<StaffTicket>("/email/verify-otp", input),
     /** WebAuthn creation options (JSON) for a first passkey; needs the one-time setup code. */
     registrationOptions: (ticket: string, setupCode: string) =>
