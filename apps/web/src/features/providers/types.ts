@@ -9,7 +9,7 @@ export interface Provider {
   id: string;
   name: string;
   title: string | null;
-  /** Catalogue slug for sample data; free text from the directory API. */
+  /** Specialty from the directory API (catalogue slug when it maps to one). */
   specialty: string;
   specialtyLabel: string;
   facility: string | null;
@@ -24,11 +24,14 @@ export interface Provider {
   languages: string[];
   formats: ConsultFormat[];
   about: string;
-  source: "sample" | "directory";
+  source: "directory";
+  /** Live providers: the bookable service used for fee, formats and slots. */
+  serviceId?: string | null;
 }
 
 export interface DaySlots {
   /** Local calendar date in Africa/Lagos, YYYY-MM-DD. */
   date: string;
-  times: { time: string; available: boolean }[];
+  /** `slotId` is set for live slots; booking reserves that exact slot. */
+  times: { time: string; available: boolean; slotId?: string }[];
 }

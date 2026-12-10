@@ -4,14 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3000",
-    "build": "next build",
-    "start": "next start --port 3000",
+    "dev": "node init && next dev --port 3000",
+    "build": "node init && next build",
+    "start": "node init && next start --port 3000",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test test/*.test.mts"
   },
   "dependencies": {
+    "@daily-co/daily-js": "^0.95.0",
     "@health-aid/types": "workspace:*",
     "@health-aid/ui": "workspace:*",
     "@health-aid/validation": "workspace:*",

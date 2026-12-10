@@ -1,4 +1,5 @@
 import type { ApiClient } from "./client";
+import type { ClinicalArtifact, ConsultationRecord } from "./telehealth";
 import type { HistoryPage } from "./users";
 export interface Payment {
   id: string;
@@ -80,6 +81,19 @@ export function paymentsApi(client: ApiClient) {
 }
 export function recordFilesApi(client: ApiClient) {
   return {
+    /** The patient's consultations, newest first. */
+    timeline: (offset = 0) =>
+      client.request<HistoryPage<ConsultationRecord>>(
+        `/records/timeline?offset=${offset}`,
+      ),
+    /** Reviewed clinical documents and attached files for one consultation (patients never see drafts). */
+    consultation: (consultationId: string, offset = 0) =>
+      client.request<{
+        artifacts: HistoryPage<ClinicalArtifact>;
+        files: HistoryPage<RecordFile>;
+      }>(
+        `/records/consultations/${encodeURIComponent(consultationId)}?offset=${offset}`,
+      ),
     upload: (
       consultationId: string,
       body: { idempotencyKey: string; contentBase64: string },
@@ -125,5 +139,94 @@ export function safeguardsApi(client: ApiClient) {
         `/clinical/safeguards/consultations/${encodeURIComponent(consultationId)}/assessments/${encodeURIComponent(id)}/resolve`,
         { method: "POST", body },
       ),
+  };
+}
+/** Payment details shown with a refund, dispute or flagged payment. No patient or clinical details. */
+export interface FinancePaymentSummary {
+  paymentId: string;
+  provider: "paystack" | "whop" | "wallet";
+  amountMinor: number;
+  currency: "NGN";
+  paymentStatus: "pending" | "paid" | "paid_unallocated" | "review_required";
+  paidAt: string | null;
+  purpose: "booking" | "pharmacy" | "equipment";
+  organizationName: string;
+  settlementStatus: "held" | "approved" | "paid" | "blocked" | null;
+}
+export interface RefundCase extends FinancePaymentSummary {
+  id: string;
+  status: "requested" | "approved" | "rejected" | "processing" | "completed" | "failed";
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  evidenceReference: string | null;
+  externalReference: string | null;
+  providerRefundId: string | null;
+  reviewedBy: string | null;
+  completedBy: string | null;
+}
+export interface DisputeCase extends FinancePaymentSummary {
+  id: string;
+  status: "open" | "won" | "lost";
+  version: number;
+  category: string | null;
+  dueAt: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolutionReference: string | null;
+  providerDisputeId: string;
+}
+export interface FlaggedPayment extends FinancePaymentSummary {
+  createdAt: string;
+  events: string[];
+}
+/** Finance staff: refunds, disputes and payments flagged for review. */
+export function adminFinanceApi(client: ApiClient) {
+  const e = encodeURIComponent;
+  const post = <T>(path: string, body: unknown = {}) =>
+    client.request<T>(path, { method: "POST", body });
+  return {
+    refunds: (offset = 0) =>
+      client.request<HistoryPage<RefundCase>>(
+        `/admin/finance/refunds?offset=${offset}`,
+      ),
+    /** approved / rejected by one admin; completed (done outside Health Aid) by a different admin. */
+    reviewRefund: (
+      id: string,
+      body: {
+        status: "approved" | "rejected" | "completed";
+        evidenceReference: string;
+        externalReference: string;
+      },
+    ) => post<RefundCase>(`/admin/finance/refunds/${e(id)}/review`, body),
+    /** Sends an approved Paystack refund. Must be a different admin from the approver. */
+    sendRefund: (id: string, version: number) =>
+      post<{ id: string; status: RefundCase["status"]; version: number }>(
+        `/admin/finance/refunds/${e(id)}/send`,
+        { version },
+      ),
+    checkRefund: (id: string) =>
+      post<{ id: string; status: RefundCase["status"]; version: number }>(
+        `/admin/finance/refunds/${e(id)}/check`,
+      ),
+    disputes: (offset = 0) =>
+      client.request<HistoryPage<DisputeCase>>(
+        `/admin/finance/disputes?offset=${offset}`,
+      ),
+    resolveDispute: (
+      id: string,
+      body: { version: number; outcome: "won" | "lost"; evidenceReference: string },
+    ) =>
+      post<{ id: string; status: string }>(
+        `/admin/finance/disputes/${e(id)}/resolve`,
+        body,
+      ),
+    flagged: (offset = 0) =>
+      client.request<HistoryPage<FlaggedPayment>>(
+        `/admin/finance/flagged?offset=${offset}`,
+      ),
+    /** Asks the provider again about a payment (queues a fresh check). */
+    reconcile: (paymentId: string) =>
+      post<{ queued: true }>(`/admin/finance/payments/${e(paymentId)}/reconcile`),
   };
 }

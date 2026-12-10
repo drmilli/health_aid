@@ -10,11 +10,11 @@ export const metadata: Metadata = {
 
 function SpecialtyCard({ specialty }: { specialty: Specialty }) {
   return (
-    <li className="flex flex-col rounded-3xl border border-border bg-surface p-6 shadow-sm transition hover:border-brand-200 hover:shadow-md">
+    <li className="flex flex-col rounded-3xl bg-surface p-6 ring-1 ring-border transition hover:ring-brand-300">
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-lg font-medium text-brand-700">{specialty.name}</h3>
         {specialty.enhancedPrivacy && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-medium text-brand-700">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-text-muted ring-1 ring-border">
             <Shield className="size-3" /> Extra privacy
           </span>
         )}
@@ -57,11 +57,11 @@ export default function SpecialtiesPage() {
       </section>
 
       <section aria-label="How referrals and privacy work" className="mx-auto grid max-w-7xl gap-5 px-4 pb-24 sm:px-6 lg:grid-cols-3">
-        <div className="rounded-3xl bg-gradient-to-br from-brand-500 to-brand-700 p-8 text-white lg:col-span-2">
+        <div className="rounded-3xl bg-brand-900 p-8 text-white lg:col-span-2">
           <h2 className="text-xl font-medium">When you need to be seen in person</h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/85">{referral}</p>
         </div>
-        <div className="rounded-3xl bg-brand-50 p-8">
+        <div className="rounded-3xl bg-[#eef3f6] p-8">
           <h2 className="flex items-center gap-2 text-xl font-medium text-brand-900">
             <Shield className="size-5 text-brand-600" /> Extra privacy
           </h2>
@@ -73,7 +73,7 @@ export default function SpecialtiesPage() {
       </section>
 
       <section aria-labelledby="wellness-title" className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
-        <div className="flex flex-col gap-4 rounded-3xl border border-dashed border-brand-200 p-8 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 rounded-3xl p-8 ring-1 ring-border sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 id="wellness-title" className="text-xl font-medium text-brand-900">{wellness.name}</h2>
             <p className="mt-2 text-sm text-text-muted">{wellness.note}</p>

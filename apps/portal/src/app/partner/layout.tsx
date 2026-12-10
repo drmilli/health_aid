@@ -6,13 +6,13 @@ const items: PortalNavItem[] = [
   { href: "/partner/onboarding", label: "Onboarding", icon: "FileIcon" },
   { href: "/partner/services", label: "Services & prices", icon: "ListIcon" },
   { href: "/partner/calendar", label: "Availability", icon: "CalendarIcon" },
-  { href: "/partner/bookings", label: "Bookings", icon: "BuildingIcon", badge: "6" },
-  { href: "/partner/orders", label: "Orders", icon: "PackageIcon", badge: "3" },
+  { href: "/partner/bookings", label: "Bookings", icon: "BuildingIcon" },
+  { href: "/partner/orders", label: "Orders", icon: "PackageIcon" },
   { href: "/partner/results", label: "Results upload", icon: "FlaskIcon" },
   { href: "/partner/inventory", label: "Inventory", icon: "ChartIcon" },
   { href: "/partner/payouts", label: "Payouts & reports", icon: "WalletIcon" },
 ];
 
 export default function PartnerLayout({ children }: { children: ReactNode }) {
-  return <PortalShell workspace="Partner" root="/partner" org="Demo Diagnostics Lab" items={items}>{children}</PortalShell>;
+  return <PortalShell workspace="Partner" root="/partner" org="Your organisation" items={items}>{children}</PortalShell>;
 }

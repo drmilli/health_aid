@@ -22,6 +22,12 @@ import {
 @Controller("ai")
 export class AiController {
   constructor(private readonly service: AiService) {}
+  @Get("status")
+  @Header("Cache-Control", "no-store")
+  @Authorize({ permissions: ["access:read:self"] })
+  status(@Req() r: AuthenticatedRequest) {
+    return this.service.status(r.identity.userId);
+  }
   @Put("consent") @Authorize({ permissions: ["access:read:self"] }) consent(
     @Req() r: AuthenticatedRequest,
     @Body() d: AiConsentDto,

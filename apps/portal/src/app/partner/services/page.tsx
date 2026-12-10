@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
-import { DemoGate, PageHeader, SampleNote } from "@/components/kit";
-import { ServicesScreen } from "./services-screen";
+import { PlaceholderPage } from "@health-aid/ui";
 
 export const metadata: Metadata = { title: "Services & prices" };
 
+// Not connected to the API yet: needs staff sign-in and this workspace's API module.
 export default function Page() {
-  return (
-    <DemoGate title="Services" description="Services, packages and prices." todo="Service and price management via the partner API.">
-      <PageHeader title="Services & prices" description="Prices are shown to patients before they pay. Changes apply to new bookings only." />
-      <ServicesScreen />
-      <SampleNote />
-    </DemoGate>
-  );
+  return <PlaceholderPage title="Services" description="Services, packages and prices." todo="Service and price management via the partner API." />;
 }

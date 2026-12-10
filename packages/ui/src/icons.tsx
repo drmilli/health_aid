@@ -49,6 +49,7 @@ export const LogoutIcon = icon(<><path d="M14.5 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1
 export const AlertIcon = icon(<><path d="M12 3.5 21 19.5H3L12 3.5Z" /><path d="M12 10v4M12 17h.01" /></>);
 export const PlusIcon = icon(<path d="M12 5v14M5 12h14" />);
 export const LockIcon = icon(<><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5v-3a4 4 0 0 1 8 0v3" /></>);
+export const KeyIcon = icon(<><circle cx="8" cy="15" r="4" /><path d="m10.8 12.2 8.7-8.7M17 6l2.5 2.5M14.5 8.5 17 11" /></>);
 export const ReceiptIcon = icon(<><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2v-17Z" /><path d="M9 8h6M9 12h6" /></>);
 export const MoreIcon = icon(<><circle cx="12" cy="5.5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="18.5" r="1" /></>);
 export const PillIcon = icon(<><rect x="3.5" y="8.25" width="17" height="7.5" rx="3.75" transform="rotate(-45 12 12)" /><path d="m9.35 9.35 5.3 5.3" /></>);

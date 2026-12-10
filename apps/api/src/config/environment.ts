@@ -24,13 +24,41 @@ export const environmentSchema = z
     API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     API_HOST: z.string().default("127.0.0.1"),
     TRUST_PROXY_IPS: z.string().default(""),
+    /**
+     * Number of reverse-proxy hops to trust when proxy IPs aren't fixed (Render: 1). Express then
+     * takes the client address from the right of X-Forwarded-For, so callers can't forge it.
+     */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
     CORS_ORIGINS: z
       .string()
       .default("http://localhost:3000,http://localhost:3001"),
+    /**
+     * Where the payment page sends the patient afterwards, e.g. https://app.example.com/payments/return.
+     * Paystack appends ?reference=<payment id>. The page must not treat the redirect as proof of payment.
+     */
+    PAYMENT_RETURN_URL: z.string().optional(),
     DATABASE_URL: optionalSecret,
     AUTH_OTP_SECRET: optionalSecret,
-    EMAIL_PROVIDER: z.enum(["disabled", "resend"]).default("disabled"),
+    /**
+     * "gmail" sends through a Gmail or Google Workspace account (an app password, over SMTP port 465).
+     * "console" prints sign-in codes to the API's own output, for local development only.
+     */
+    EMAIL_PROVIDER: z.enum(["disabled", "gmail", "resend", "console"]).default("disabled"),
     RESEND_API_KEY: optionalSecret,
+    GMAIL_USER: z.preprocess((value) => (value === "" ? undefined : value), z.email().optional()),
+    /** A 16-character Google app password (spaces allowed), never the account's normal password. */
+    GMAIL_APP_PASSWORD: z.preprocess(
+      (value) => (typeof value === "string" ? value.replace(/\s+/g, "") || undefined : value),
+      z.string().length(16).optional(),
+    ),
+    /**
+     * Staff passkeys. WEBAUTHN_RP_ID is the domain passkeys belong to (e.g. "example.com"; the portal
+     * must be on it or a subdomain). WEBAUTHN_ORIGINS lists the portal origin(s) allowed to use them.
+     * Staff sign-in is unavailable until both are set.
+     */
+    WEBAUTHN_RP_ID: optionalSecret,
+    WEBAUTHN_ORIGINS: optionalSecret,
+    /** Optional for Gmail: defaults to "Health Aid <GMAIL_USER>". */
     EMAIL_FROM: optionalSecret,
     DATA_PROCESSING_CONSENT_VERSION: optionalSecret,
     TELEHEALTH_CONSENT_VERSION: optionalSecret,
@@ -136,6 +164,26 @@ export const environmentSchema = z
       });
     }
     if (
+      env.EMAIL_PROVIDER === "console" &&
+      (env.NODE_ENV === "production" || !env.AUTH_OTP_SECRET)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_PROVIDER"],
+        message: "Console codes are for local development only and need an OTP secret",
+      });
+    }
+    if (
+      env.EMAIL_PROVIDER === "gmail" &&
+      (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD || !env.AUTH_OTP_SECRET)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_PROVIDER"],
+        message: "Gmail account, app password and OTP secret required",
+      });
+    }
+    if (
       env.EMAIL_PROVIDER === "resend" &&
       (!env.RESEND_API_KEY || !env.EMAIL_FROM || !env.AUTH_OTP_SECRET)
     ) {
@@ -145,6 +193,12 @@ export const environmentSchema = z
         message: "Email credentials and OTP secret required",
       });
     }
+    if (env.TRUST_PROXY_HOPS > 0 && env.TRUST_PROXY_IPS.trim())
+      ctx.addIssue({
+        code: "custom",
+        path: ["TRUST_PROXY_HOPS"],
+        message: "Use either TRUST_PROXY_IPS or TRUST_PROXY_HOPS, not both",
+      });
     for (const address of env.TRUST_PROXY_IPS.split(",")
       .map((value) => value.trim())
       .filter(Boolean)) {
@@ -191,6 +245,55 @@ export const environmentSchema = z
         });
       }
     }
+    if (env.WEBAUTHN_RP_ID || env.WEBAUTHN_ORIGINS) {
+      const rpId = env.WEBAUTHN_RP_ID ?? "";
+      const corsOrigins = env.CORS_ORIGINS.split(",").map((value) => value.trim());
+      const valid =
+        /^[a-z0-9.-]+$/.test(rpId) &&
+        !!env.WEBAUTHN_ORIGINS &&
+        env.WEBAUTHN_ORIGINS.split(",").every((origin) => {
+          try {
+            const url = new URL(origin.trim());
+            return (
+              url.origin === origin.trim() &&
+              corsOrigins.includes(url.origin) &&
+              (url.protocol === "https:" || (env.NODE_ENV !== "production" && url.hostname === "localhost")) &&
+              (url.hostname === rpId || url.hostname.endsWith(`.${rpId}`))
+            );
+          } catch {
+            return false;
+          }
+        });
+      if (!valid)
+        ctx.addIssue({
+          code: "custom",
+          path: ["WEBAUTHN_ORIGINS"],
+          message:
+            "Set WEBAUTHN_RP_ID and WEBAUTHN_ORIGINS together; each origin must be on CORS_ORIGINS, on the RP domain, and HTTPS (localhost allowed outside production)",
+        });
+    }
+    if (env.PAYMENT_RETURN_URL) {
+      try {
+        const url = new URL(env.PAYMENT_RETURN_URL);
+        const origins = env.CORS_ORIGINS.split(",").map((value) =>
+          value.trim(),
+        );
+        if (
+          !origins.includes(url.origin) ||
+          url.search ||
+          url.hash ||
+          (env.NODE_ENV === "production" && url.protocol !== "https:")
+        )
+          throw new Error();
+      } catch {
+        ctx.addIssue({
+          code: "custom",
+          path: ["PAYMENT_RETURN_URL"],
+          message:
+            "Use a URL on one of CORS_ORIGINS, without query or fragment; HTTPS in production",
+        });
+      }
+    }
     if (env.DATABASE_URL) {
       try {
         const url = new URL(env.DATABASE_URL);
@@ -218,7 +321,10 @@ export type Environment = z.infer<typeof environmentSchema>;
 export const ENVIRONMENT = Symbol("ENVIRONMENT");
 
 export function parseEnvironment(input: NodeJS.ProcessEnv): Environment {
-  const result = environmentSchema.safeParse(input);
+  // Hosts such as Render assign the listening port through PORT.
+  const source =
+    input.API_PORT || !input.PORT ? input : { ...input, API_PORT: input.PORT };
+  const result = environmentSchema.safeParse(source);
   if (!result.success) {
     // Never stringify the input or a validator error that might include secrets.
     throw new Error(

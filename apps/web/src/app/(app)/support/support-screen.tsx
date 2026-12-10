@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { cn } from "@health-aid/ui";
-import { AlertIcon, ChatIcon, ChevronRight, SearchIcon, SendIcon, AssistantIcon } from "@/components/app/icons";
-import { Badge, Body, ChoiceChips, Field, Panel, Screen, inputClass, smallPrimary } from "@/components/app/kit";
+import { useCallback, useEffect, useState } from "react";
+import { isApiError, type SupportMessage, type SupportTicket } from "@health-aid/types";
+import { Alert, cn, Spinner } from "@health-aid/ui";
+import { AlertIcon, AssistantIcon, ChatIcon, ChevronRight, SearchIcon, SendIcon } from "@/components/app/icons";
+import { Badge, Body, ChoiceChips, Field, Panel, Screen, inputClass, secondaryButton, smallPrimary } from "@/components/app/kit";
 import { ScreenHeader } from "@/components/app/screen-header";
-import { useStore, type Ticket } from "@/features/commerce/store-provider";
-import { dayParts } from "@/features/providers/format";
-import { env } from "@/lib/env";
+import { useSession } from "@/features/auth";
+import { api } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api-errors";
 
 const faqs = [
   { q: "Is Health Aid an emergency service?", a: "No. If you or someone else needs urgent help, contact local emergency services or go to the nearest hospital." },
@@ -16,43 +17,214 @@ const faqs = [
   { q: "Can the AI assistant diagnose me?", a: "No. It suggests which kind of specialist to see and helps you use the app. It never diagnoses or prescribes." },
   { q: "How do cancellations and refunds work?", a: "Each partner's cancellation and refund policy is shown before you pay. Refunds go back to your payment method or wallet, and you can track their status in Wallet." },
   { q: "Who can see my health records?", a: "You, and anyone you choose to share them with. Sharing is time-limited and you can revoke it at any time. Private care records stay private unless you share them individually." },
-  { q: "Can I manage care for my family?", a: "Yes. Add family members under Family to book care, keep records and get reminders for them, with permission controls." },
 ];
 
-const statusInfo: Record<Ticket["status"], { label: string; tone: "brand" | "warning" | "success" }> = {
-  open: { label: "Open", tone: "brand" },
-  awaiting_you: { label: "Needs your reply", tone: "warning" },
+type Category = SupportTicket["category"];
+const categories: { value: Category; label: string }[] = [
+  { value: "booking", label: "Booking" },
+  { value: "payment", label: "Payment" },
+  { value: "account", label: "Account" },
+  { value: "technical", label: "Something's not working" },
+  { value: "complaint", label: "Complaint" },
+];
+const categoryLabel = Object.fromEntries(categories.map((item) => [item.value, item.label])) as Record<Category, string>;
+
+const stateInfo: Record<SupportTicket["state"], { label: string; tone: "brand" | "warning" | "success" | "muted" }> = {
+  open: { label: "Waiting for support", tone: "brand" },
+  in_progress: { label: "Being looked at", tone: "brand" },
+  escalated: { label: "With a senior team member", tone: "warning" },
   resolved: { label: "Resolved", tone: "success" },
+  closed: { label: "Closed", tone: "muted" },
 };
 
-function TicketThread({ ticket }: { ticket: Ticket }) {
-  const { replyTicket } = useStore();
+const stamp = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" });
+// Stored on the ticket for staff: shows the change came from the patient in the app.
+const evidenceReference = "patient-app";
+
+function supportError(error: unknown): string {
+  if (isApiError(error) && error.code === "CONFLICT")
+    return "This request has changed, or you already have 20 open requests. Refresh the page and try again.";
+  return apiErrorMessage(error);
+}
+
+async function allMessages(ticketId: string): Promise<SupportMessage[]> {
+  const all: SupportMessage[] = [];
+  for (let offset = 0; ; offset += 50) {
+    const page = await api.support.messages(ticketId, offset);
+    all.push(...page.items);
+    if (page.items.length < page.limit) return all;
+  }
+}
+
+function TicketThread({ ticket, userId, onChanged }: { ticket: SupportTicket; userId: string; onChanged: (ticket: SupportTicket) => void }) {
+  const [messages, setMessages] = useState<SupportMessage[] | null>(null);
   const [draft, setDraft] = useState("");
+  // One key per reply, kept across retries so a repeated tap never sends it twice.
+  const [replyKey, setReplyKey] = useState(() => crypto.randomUUID());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const finished = ticket.state === "resolved" || ticket.state === "closed";
+
+  useEffect(() => {
+    let live = true;
+    allMessages(ticket.id).then(
+      (all) => { if (live) setMessages(all); },
+      (caught) => { if (live) setError(supportError(caught)); },
+    );
+    return () => { live = false; };
+  }, [ticket.id]);
+
+  async function reply() {
+    const body = draft.trim();
+    if (!body) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const message = await api.support.message(ticket.id, { requestKey: replyKey, body });
+      setMessages((current) => [...(current ?? []), message]);
+      setDraft("");
+      setReplyKey(crypto.randomUUID());
+    } catch (caught) {
+      setError(supportError(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function act(action: "escalate" | "close" | "reopen") {
+    setBusy(true);
+    setError(null);
+    try {
+      onChanged(await api.support.action(ticket.id, { version: ticket.version, action, evidenceReference }));
+    } catch (caught) {
+      setError(supportError(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <div className="mt-3 rounded-2xl bg-surface-muted p-3">
-      <ol className="space-y-2">
-        {ticket.messages.map((message, index) => (
-          <li key={index} className={cn("max-w-[85%] rounded-2xl px-3.5 py-2 text-sm", message.from === "you" ? "ml-auto bg-brand-600 text-white" : "bg-surface text-text ring-1 ring-border")}>{message.text}</li>
-        ))}
-      </ol>
-      <form className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); if (draft.trim()) { replyTicket(ticket.id, draft.trim()); setDraft(""); } }}>
-        <label htmlFor={`reply-${ticket.id}`} className="sr-only">Reply</label>
-        <input id={`reply-${ticket.id}`} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a reply" className="h-10 flex-1 rounded-full bg-surface px-4 text-sm outline-none ring-1 ring-border focus:ring-brand-300" />
-        <button type="submit" aria-label="Send reply" className="grid size-10 place-items-center rounded-full bg-brand-600 text-white"><SendIcon className="size-4" /></button>
-      </form>
+    <div className="mt-3 space-y-3 rounded-2xl bg-surface-muted p-3">
+      {error && <Alert tone="danger">{error}</Alert>}
+      {messages === null ? (
+        !error && <Spinner size="sm" label="Loading messages" />
+      ) : (
+        <ol className="space-y-2">
+          {messages.map((message) => {
+            const mine = message.sender_id === userId;
+            return (
+              <li key={message.id} className={cn("max-w-[85%]", mine && "ml-auto")}>
+                <p className={cn("whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm", mine ? "bg-brand-600 text-white" : "bg-surface text-text ring-1 ring-border")}>{message.body}</p>
+                <p className={cn("mt-0.5 px-1 text-[11px] text-text-muted", mine && "text-right")}>{mine ? "You" : "Health Aid support"} · {stamp.format(new Date(message.created_at))}</p>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      {finished ? (
+        <p className="text-xs text-text-muted">This request is {ticket.state}. Reopen it if you still need help.</p>
+      ) : (
+        <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void reply(); }}>
+          <label htmlFor={`reply-${ticket.id}`} className="sr-only">Reply</label>
+          <input id={`reply-${ticket.id}`} value={draft} maxLength={4000} onChange={(event) => setDraft(event.target.value)} placeholder="Write a reply" className="h-10 flex-1 rounded-full bg-surface px-4 text-sm outline-none ring-1 ring-border focus:ring-brand-300" />
+          <button type="submit" disabled={busy || !draft.trim()} aria-label="Send reply" className="grid size-10 place-items-center rounded-full bg-brand-600 text-white disabled:opacity-50"><SendIcon className="size-4" /></button>
+        </form>
+      )}
+
+      <div className="flex flex-wrap gap-3 text-xs">
+        {(ticket.state === "open" || ticket.state === "in_progress") && (
+          <button type="button" disabled={busy} onClick={() => void act("escalate")} className="font-medium text-brand-700 hover:underline disabled:opacity-50">Ask for a senior team member</button>
+        )}
+        {ticket.state === "resolved" && (
+          <button type="button" disabled={busy} onClick={() => void act("close")} className="font-medium text-brand-700 hover:underline disabled:opacity-50">Close request</button>
+        )}
+        {finished && (
+          <button type="button" disabled={busy} onClick={() => void act("reopen")} className="font-medium text-brand-700 hover:underline disabled:opacity-50">Reopen</button>
+        )}
+      </div>
     </div>
   );
 }
 
-export function SupportScreen({ topic }: { topic: string | null }) {
-  const { tickets, openTicket } = useStore();
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState<number | null>(null);
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [category, setCategory] = useState(topic === "order" ? "Order" : "Booking");
+function ContactForm({ onCreated }: { onCreated: (ticket: SupportTicket) => void }) {
+  const [category, setCategory] = useState<Category>("booking");
+  const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  // One key per request, kept across retries so a repeated tap never opens two requests.
+  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const visibleFaqs = faqs.filter((item) => `${item.q} ${item.a}`.toLowerCase().includes(query.toLowerCase()));
+  const ready = subject.trim().length > 0 && message.trim().length >= 5;
+
+  async function send() {
+    setBusy(true);
+    setError(null);
+    try {
+      const ticket = await api.support.create({ requestKey, category, subject: subject.trim(), message: message.trim() });
+      onCreated(ticket);
+      setSubject("");
+      setMessage("");
+      setRequestKey(crypto.randomUUID());
+      setSent(true);
+    } catch (caught) {
+      setError(supportError(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); if (ready) void send(); }}>
+      {sent && <Alert tone="success">Request sent. Replies appear under Your requests, and we&apos;ll notify you when support answers.</Alert>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      <ChoiceChips name="category" value={category} onChange={(value) => { setCategory(value); setSent(false); }} options={categories} />
+      <Field label="Subject">
+        <input value={subject} maxLength={160} onChange={(event) => { setSubject(event.target.value); setSent(false); }} className={inputClass} />
+      </Field>
+      <Field label="Tell us what happened" hint="Don't include card numbers or passwords.">
+        <textarea value={message} maxLength={4000} onChange={(event) => setMessage(event.target.value)} rows={4} className={`${inputClass} h-auto py-3`} />
+      </Field>
+      {category === "complaint" && <p className="text-xs text-text-muted">You can ask for a senior team member to take over, and track the request here.</p>}
+      <button type="submit" disabled={busy || !ready} className={`${smallPrimary} w-full`}>{busy ? "Sending…" : "Send"}</button>
+    </form>
+  );
+}
+
+export function SupportScreen() {
+  const { session } = useSession();
+  const userId = session.status === "authenticated" ? session.user.id : "";
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const [articles, setArticles] = useState<{ q: string; a: string }[]>([]);
+  const [tickets, setTickets] = useState<SupportTicket[] | null>(null);
+  const [ticketsError, setTicketsError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const loadTickets = useCallback(
+    () => api.support.list(0).then((page) => { setTicketsError(null); setTickets(page.items); }, (caught) => setTicketsError(supportError(caught))),
+    [],
+  );
+
+  useEffect(() => {
+    let live = true;
+    api.support.list(0).then(
+      (page) => { if (live) setTickets(page.items); },
+      (caught) => { if (live) setTicketsError(supportError(caught)); },
+    );
+    api.support.help(0).then(
+      (page) => { if (live) setArticles(page.items.map((item) => ({ q: item.title, a: item.body }))); },
+      () => { /* The built-in questions still show. */ },
+    );
+    return () => { live = false; };
+  }, []);
+
+  const visible = [...articles, ...faqs].filter((item) => `${item.q} ${item.a}`.toLowerCase().includes(query.toLowerCase()));
+
+  function replaceTicket(ticket: SupportTicket) {
+    setTickets((current) => current?.map((item) => (item.id === ticket.id ? ticket : item)) ?? [ticket]);
+  }
 
   return (
     <Screen wide>
@@ -72,36 +244,46 @@ export function SupportScreen({ topic }: { topic: string | null }) {
 
           <Panel title="Frequently asked questions">
             <ul className="divide-y divide-border">
-              {visibleFaqs.map((item, index) => (
+              {visible.map((item) => (
                 <li key={item.q}>
-                  <button type="button" aria-expanded={open === index} onClick={() => setOpen(open === index ? null : index)} className="flex w-full items-center justify-between gap-3 py-3.5 text-left text-sm font-medium">
-                    {item.q}<ChevronRight className={cn("size-4 shrink-0 text-text-muted transition", open === index && "rotate-90")} />
+                  <button type="button" aria-expanded={open === item.q} onClick={() => setOpen(open === item.q ? null : item.q)} className="flex w-full items-center justify-between gap-3 py-3.5 text-left text-sm font-medium">
+                    {item.q}<ChevronRight className={cn("size-4 shrink-0 text-text-muted transition", open === item.q && "rotate-90")} />
                   </button>
-                  {open === index && <p className="pb-4 text-sm leading-relaxed text-text-muted">{item.a}</p>}
+                  {open === item.q && <p className="whitespace-pre-wrap pb-4 text-sm leading-relaxed text-text-muted">{item.a}</p>}
                 </li>
               ))}
-              {visibleFaqs.length === 0 && <li className="py-4 text-sm text-text-muted">No matching questions. Send us a message instead.</li>}
+              {visible.length === 0 && <li className="py-4 text-sm text-text-muted">No matching questions. Send us a message instead.</li>}
             </ul>
           </Panel>
 
-          {env.demoMode && (
-            <Panel title="Your requests">
-              {tickets.length === 0 ? <p className="text-sm text-text-muted">No support requests yet.</p> : (
-                <ul className="space-y-3">
-                  {tickets.map((ticket) => (
-                    <li key={ticket.id} className="rounded-2xl ring-1 ring-border">
-                      <button type="button" aria-expanded={expanded === ticket.id} onClick={() => setExpanded(expanded === ticket.id ? null : ticket.id)} className="flex w-full items-center gap-3 p-3 text-left">
-                        <ChatIcon className="size-5 text-brand-500" />
-                        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{ticket.subject}</span><span className="text-xs text-text-muted">{ticket.id} · updated {dayParts(ticket.updated).medium}</span></span>
-                        <Badge tone={statusInfo[ticket.status].tone}>{statusInfo[ticket.status].label}</Badge>
-                      </button>
-                      {expanded === ticket.id && <div className="px-3 pb-3"><TicketThread ticket={ticket} /></div>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Panel>
-          )}
+          <Panel title="Your requests">
+            {ticketsError ? (
+              <div className="space-y-3">
+                <Alert tone="danger">{ticketsError}</Alert>
+                <button type="button" onClick={() => void loadTickets()} className={secondaryButton}>Try again</button>
+              </div>
+            ) : tickets === null ? (
+              <Spinner size="sm" label="Loading your requests" />
+            ) : tickets.length === 0 ? (
+              <p className="text-sm text-text-muted">No support requests yet.</p>
+            ) : (
+              <ul className="space-y-3">
+                {tickets.map((ticket) => (
+                  <li key={ticket.id} className="rounded-2xl ring-1 ring-border">
+                    <button type="button" aria-expanded={expanded === ticket.id} onClick={() => setExpanded(expanded === ticket.id ? null : ticket.id)} className="flex w-full items-center gap-3 p-3 text-left">
+                      <ChatIcon className="size-5 shrink-0 text-brand-500" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{ticket.subject}</span>
+                        <span className="text-xs text-text-muted">{categoryLabel[ticket.category]} · {stamp.format(new Date(ticket.created_at))}</span>
+                      </span>
+                      <Badge tone={stateInfo[ticket.state].tone}>{stateInfo[ticket.state].label}</Badge>
+                    </button>
+                    {expanded === ticket.id && <div className="px-3 pb-3"><TicketThread ticket={ticket} userId={userId} onChanged={replaceTicket} /></div>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
@@ -110,22 +292,7 @@ export function SupportScreen({ topic }: { topic: string | null }) {
             <span className="flex-1"><span className="block font-semibold text-brand-900">Ask the assistant</span><span className="block text-xs text-text-muted">Quick answers about using Health Aid</span></span>
           </Link>
           <Panel title="Contact support">
-            {env.demoMode ? (
-              sent ? (
-                <p className="text-sm text-success-700">Request sent (sample). You&apos;ll see replies under Your requests.</p>
-              ) : (
-                <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); if (message.trim().length < 5) return; const ticket = openTicket(`${category}: ${message.trim().slice(0, 40)}`, message.trim()); setExpanded(ticket.id); setMessage(""); setSent(true); }}>
-                  <ChoiceChips name="category" value={category} onChange={setCategory} options={["Booking", "Order", "Payment", "Account", "Complaint"].map((value) => ({ value, label: value }))} />
-                  <Field label="Tell us what happened" hint="Don't include card numbers or passwords.">
-                    <textarea value={message} onChange={(event) => setMessage(event.target.value)} rows={4} className={`${inputClass} h-auto py-3`} />
-                  </Field>
-                  {category === "Complaint" && <p className="text-xs text-text-muted">Complaints are escalated to a senior team member, and you&apos;ll get a reference to track it.</p>}
-                  <button type="submit" disabled={message.trim().length < 5} className={`${smallPrimary} w-full`}>Send</button>
-                </form>
-              )
-            ) : (
-              <p className="text-sm text-text-muted">In-app support chat and ticketing are coming soon.</p>
-            )}
+            <ContactForm onCreated={(ticket) => { setTickets((current) => [ticket, ...(current ?? [])]); setExpanded(ticket.id); }} />
           </Panel>
         </aside>
       </Body>

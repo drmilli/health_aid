@@ -17,11 +17,14 @@ import { Authorize } from "../../common/decorators/authorize.decorator";
 import { Public } from "../../common/decorators/public.decorator";
 import type { AuthenticatedRequest } from "../../common/guards/default-deny.guard";
 import { PaymentsRepository } from "./payments.repository";
+import { RefundsDisputesRepository } from "./refunds-disputes.repository";
 import {
   CheckoutDto,
   FinancePolicyDto,
   SettlementDto,
   RefundReviewDto,
+  RefundSendDto,
+  DisputeResolveDto,
 } from "./payments.dto";
 import { TelehealthPageDto } from "../telehealth/dto/telehealth.dto";
 @Controller("payments")
@@ -63,7 +66,10 @@ export class PaymentsController {
 @Controller("admin/finance")
 @Authorize({ permissions: ["admin:finance:manage"] })
 export class FinanceController {
-  constructor(private readonly service: PaymentsRepository) {}
+  constructor(
+    private readonly service: PaymentsRepository,
+    private readonly cases: RefundsDisputesRepository,
+  ) {}
   @Post("policies") policy(
     @Req() r: AuthenticatedRequest,
     @Body() d: FinancePolicyDto,
@@ -93,7 +99,39 @@ export class FinanceController {
     @Req() r: AuthenticatedRequest,
     @Query() q: TelehealthPageDto,
   ) {
-    return this.service.refunds(r.identity.userId, q.offset);
+    return this.cases.refunds(r.identity.userId, q.offset);
+  }
+  @Post("refunds/:id/send") @Header("Cache-Control", "no-store") send(
+    @Req() r: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() d: RefundSendDto,
+  ) {
+    return this.cases.send(r.identity.userId, id, d.version);
+  }
+  @Post("refunds/:id/check") @Header("Cache-Control", "no-store") check(
+    @Req() r: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.cases.check(r.identity.userId, id);
+  }
+  @Get("disputes") @Header("Cache-Control", "no-store") disputes(
+    @Req() r: AuthenticatedRequest,
+    @Query() q: TelehealthPageDto,
+  ) {
+    return this.cases.disputes(r.identity.userId, q.offset);
+  }
+  @Post("disputes/:id/resolve") @Header("Cache-Control", "no-store") resolve(
+    @Req() r: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() d: DisputeResolveDto,
+  ) {
+    return this.cases.resolve(r.identity.userId, id, d);
+  }
+  @Get("flagged") @Header("Cache-Control", "no-store") flagged(
+    @Req() r: AuthenticatedRequest,
+    @Query() q: TelehealthPageDto,
+  ) {
+    return this.cases.flagged(r.identity.userId, q.offset);
   }
   @Post("refunds/:id/review") refund(
     @Req() r: AuthenticatedRequest,

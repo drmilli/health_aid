@@ -33,3 +33,11 @@ export class RefundReviewDto {
   @IsString() @Length(3, 200) evidenceReference!: string;
   @IsString() @Length(3, 150) externalReference!: string;
 }
+export class RefundSendDto {
+  @IsInt() @Min(1) version!: number;
+}
+export class DisputeResolveDto {
+  @IsInt() @Min(1) version!: number;
+  @IsIn(["won", "lost"]) outcome!: "won" | "lost";
+  @IsString() @Length(3, 200) evidenceReference!: string;
+}

@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
-import { PackageIcon } from "@/components/app/icons";
-import { PreviewGate } from "@/features/commerce/preview-gate";
-import { OrderScreen } from "./order-screen";
+import { OrdersScreen } from "../orders-screen";
 
 export const metadata: Metadata = { title: "Order" };
 
-export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ placed?: string }> }) {
-  const [{ id }, { placed }] = await Promise.all([params, searchParams]);
-  return (
-    <PreviewGate title="Order" icon={PackageIcon} backHref="/dashboard" description="Order tracking is coming soon.">
-      <OrderScreen id={id} placed={placed === "1"} />
-    </PreviewGate>
-  );
+/** The orders list with this order opened (used after placing or paying for an order). */
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <OrdersScreen openId={id} />;
 }

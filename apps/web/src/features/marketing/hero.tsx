@@ -25,8 +25,8 @@ export function Hero() {
 
           <div className="flex flex-1 flex-col justify-between gap-10 px-5 pb-8 pt-10 sm:px-8 lg:pt-16">
             <div className="max-w-xl">
-              <p className="inline-flex items-center gap-2 rounded-full bg-white/15 py-1.5 pl-1.5 pr-4 text-xs font-medium text-white backdrop-blur-md">
-                <span className="grid size-6 place-items-center rounded-full bg-white text-brand-600">
+              <p className="inline-flex items-center gap-2 rounded-full bg-brand-900/70 py-1.5 pl-1.5 pr-4 text-xs font-medium text-white ring-1 ring-white/15">
+                <span className="grid size-6 place-items-center rounded-full bg-white text-brand-900">
                   <Shield className="size-3.5" />
                 </span>
                 {hero.badge}
@@ -36,10 +36,10 @@ export function Hero() {
               </h1>
               <Link
                 href={hero.cta.href}
-                className="group mt-8 inline-flex items-center gap-3 rounded-full bg-white py-1.5 pl-5 pr-1.5 text-sm font-medium text-brand-900 shadow-sm transition hover:bg-brand-50"
+                className="group mt-8 inline-flex items-center gap-3 rounded-full bg-white py-1.5 pl-5 pr-1.5 text-sm font-medium text-brand-900 transition hover:bg-brand-50"
               >
                 {hero.cta.label}
-                <span className="grid size-8 place-items-center rounded-full bg-brand-600 text-white transition-transform group-hover:translate-x-0.5">
+                <span className="grid size-8 place-items-center rounded-full bg-brand-900 text-white transition-transform group-hover:translate-x-0.5">
                   <ArrowRight className="size-4" />
                 </span>
               </Link>
@@ -52,19 +52,19 @@ export function Hero() {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:w-[460px]">
-                <div className="rounded-3xl border border-white/30 bg-white/15 p-5 text-white backdrop-blur-md">
+                <div className="rounded-2xl bg-brand-900/80 p-5 text-white ring-1 ring-white/15">
                   <p className="text-xs text-white/80">{hero.stat.label}</p>
                   <p className="mt-6 text-5xl font-medium tracking-tight">{hero.stat.value}</p>
                   <p className="mt-3 text-xs leading-relaxed text-white/80">{hero.stat.detail}</p>
                 </div>
-                <ul className="grid grid-cols-2 gap-2 rounded-3xl border border-white/30 bg-white/15 p-3 backdrop-blur-md">
+                <ul className="grid grid-cols-2 gap-2 rounded-2xl bg-brand-900/80 p-3 ring-1 ring-white/15">
                   {hero.pills.map((pill, index) => (
                     <li
                       key={pill}
                       className={
                         index === 1
-                          ? "flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-white py-3 text-xs font-medium text-brand-700 shadow-sm"
-                          : "flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/30 py-3 text-xs text-white"
+                          ? "flex flex-col items-center justify-center gap-1.5 rounded-xl bg-white py-3 text-xs font-medium text-brand-900"
+                          : "flex flex-col items-center justify-center gap-1.5 rounded-xl py-3 text-xs text-white ring-1 ring-white/20"
                       }
                     >
                       <Check className="size-4" />

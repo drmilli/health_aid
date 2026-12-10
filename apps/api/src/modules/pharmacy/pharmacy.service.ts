@@ -92,7 +92,11 @@ export class PharmacyService {
       return {
         items: (
           await c.query(
-            "SELECT id,organization_id,sku,name,strength,prescription_required,price_minor,currency,stock,version FROM pharmacy_products WHERE organization_id=ANY($1::uuid[]) AND active AND NOT restricted AND NOT cold_chain ORDER BY name,id LIMIT 50 OFFSET $2",
+            // The pharmacy's public listing name and location, so patients know who they're ordering from.
+            `SELECT p.id,p.organization_id,p.sku,p.name,p.strength,p.prescription_required,p.price_minor,p.currency,p.stock,p.version,
+                    o.name AS pharmacy_name,pp.city AS pharmacy_city,pp.state AS pharmacy_state
+             FROM pharmacy_products p JOIN organizations o ON o.id=p.organization_id JOIN partner_profiles pp ON pp.organization_id=p.organization_id
+             WHERE p.organization_id=ANY($1::uuid[]) AND p.active AND NOT p.restricted AND NOT p.cold_chain ORDER BY p.name,p.id LIMIT 50 OFFSET $2`,
             [ids, offset],
           )
         ).rows,

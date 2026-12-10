@@ -29,9 +29,6 @@ export const Heart = (p: SVGProps<SVGSVGElement>) => (
 export const Shield = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3Z" /><path d="M9 12l2 2 4-4" /></svg>
 );
-export const Sparkle = (p: SVGProps<SVGSVGElement>) => (
-  <svg {...base} {...p}><path d="M12 3v6M12 15v6M3 12h6M15 12h6" /></svg>
-);
 export const Menu = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><path d="M4 7h16M4 12h16M4 17h16" /></svg>
 );
@@ -46,9 +43,6 @@ export const Clipboard = (p: SVGProps<SVGSVGElement>) => (
 );
 export const Chat = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><path d="M5 18.5V7a2.5 2.5 0 0 1 2.5-2.5h9A2.5 2.5 0 0 1 19 7v6a2.5 2.5 0 0 1-2.5 2.5H9L5 18.5Z" /></svg>
-);
-export const Stars = (p: SVGProps<SVGSVGElement>) => (
-  <svg {...base} {...p}><path d="M10 4l1.6 4.4L16 10l-4.4 1.6L10 16l-1.6-4.4L4 10l4.4-1.6L10 4Z" /><path d="M18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8L18 14Z" /></svg>
 );
 export const Stethoscope = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><path d="M6 3v5a4 4 0 0 0 8 0V3" /><path d="M10 12v2a5 5 0 0 0 10 0v-2" /><circle cx="20" cy="10" r="2" /></svg>

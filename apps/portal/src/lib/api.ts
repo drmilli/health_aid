@@ -1,10 +1,23 @@
-import { createApiClient, healthApi } from "@health-aid/types";
+import { adminFinanceApi, adminOperationsApi, clinicalApi, createApiClient, directoryApi, healthApi, providerScheduleApi, recordFilesApi, reviewsApi, staffAuthApi, telehealthApi } from "@health-aid/types";
+import { tokenStore } from "@/features/auth/token-store";
 import { env } from "./env";
 
-// Staff authentication (MFA) is not implemented in the API yet; add getAccessToken
-// and onUnauthorized here when it is.
-export const apiClient = createApiClient({ baseUrl: env.apiBaseUrl });
+/** The only way the portal talks to the backend. The API enforces roles, MFA and consent on every call. */
+export const apiClient = createApiClient({
+  baseUrl: env.apiBaseUrl,
+  getAccessToken: tokenStore.get,
+  onUnauthorized: () => tokenStore.refresh(),
+});
 
 export const api = {
   health: healthApi(apiClient),
+  staffAuth: staffAuthApi(apiClient),
+  telehealth: telehealthApi(apiClient),
+  clinical: clinicalApi(apiClient),
+  records: recordFilesApi(apiClient),
+  directory: directoryApi(apiClient),
+  admin: adminOperationsApi(apiClient),
+  schedule: providerScheduleApi(apiClient),
+  finance: adminFinanceApi(apiClient),
+  reviews: reviewsApi(apiClient),
 };

@@ -280,8 +280,14 @@ export class PaymentsRepository {
     if (!event) return { received: true };
     await transaction(this.db, async (c) => {
       await c.query(
-        "INSERT INTO payment_events(provider,event_id,payment_reference,event_type) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING",
-        [provider, event.id, event.reference, event.type],
+        "INSERT INTO payment_events(provider,event_id,payment_reference,event_type,detail) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
+        [
+          provider,
+          event.id,
+          event.reference,
+          event.type,
+          event.detail ? JSON.stringify(event.detail) : null,
+        ],
       );
     });
     return { received: true };
@@ -346,7 +352,61 @@ export class PaymentsRepository {
             )
           ).rows[0];
           if (e.processed_at) return;
-          if (
+          const refundEvent = ["refund.processed", "refund.created"].includes(
+            event.event_type,
+          );
+          const disputeEvent = [
+            "charge.dispute.create",
+            "dispute.created",
+          ].includes(event.event_type);
+          // A refund Health Aid sent: the provider says it has gone through.
+          const ours = refundEvent
+            ? (
+                await c.query(
+                  "SELECT id,provider_refund_id FROM refund_requests WHERE payment_id=$1 AND status IN ('approved','processing') FOR UPDATE",
+                  [p.id],
+                )
+              ).rows[0]
+            : undefined;
+          if (ours) {
+            await c.query(
+              "UPDATE refund_requests SET status='completed',external_reference=COALESCE(external_reference,$2),version=version+1,updated_at=now() WHERE id=$1",
+              [
+                ours.id,
+                ours.provider_refund_id ??
+                  `${event.provider}:${event.event_id}`,
+              ],
+            );
+            await c.query(
+              "UPDATE settlements SET status='blocked',version=version+1 WHERE payment_id=$1 AND status<>'paid'",
+              [p.id],
+            );
+          } else if (disputeEvent) {
+            const detail = (event.detail ?? {}) as {
+              disputeId?: string;
+              category?: string;
+              dueAt?: string;
+            };
+            await c.query(
+              `INSERT INTO payment_disputes(payment_id,provider,provider_dispute_id,category,due_at) VALUES($1,$2,$3,$4,$5)
+               ON CONFLICT(provider,provider_dispute_id) DO NOTHING`,
+              [
+                p.id,
+                event.provider,
+                detail.disputeId ?? event.event_id,
+                detail.category ?? null,
+                detail.dueAt ?? null,
+              ],
+            );
+            await c.query(
+              "UPDATE payments SET status='review_required' WHERE id=$1",
+              [p.id],
+            );
+            await c.query(
+              "UPDATE settlements SET status='blocked',version=version+1 WHERE payment_id=$1 AND status<>'paid'",
+              [p.id],
+            );
+          } else if (
             v.reversed ||
             v.currency !== p.currency ||
             v.amount !== p.amount_minor ||
@@ -585,22 +645,31 @@ export class PaymentsRepository {
       ).rows[0];
       if (
         (d.status === "completed" &&
-          (r.status !== "approved" || r.reviewed_by === actor)) ||
+          (!["approved", "processing"].includes(r.status) ||
+            r.reviewed_by === actor)) ||
         (d.status !== "completed" && r.status !== "requested")
       )
         throw new ConflictException();
       const out = (
         await c.query(
-          "UPDATE refund_requests SET status=$2,evidence_reference=$3,reviewed_by=$4,external_reference=$5 WHERE id=$1 RETURNING *",
-          [
-            id,
-            d.status,
-            d.evidenceReference,
-            actor,
-            d.status === "completed" ? d.externalReference : null,
-          ],
+          d.status === "completed"
+            ? "UPDATE refund_requests SET status='completed',external_reference=$3,completed_by=$2,version=version+1,updated_at=now() WHERE id=$1 RETURNING *"
+            : `UPDATE refund_requests SET status=$2,evidence_reference=$3,reviewed_by=$4,version=version+1,updated_at=now(),
+                 amount_minor=CASE WHEN $2='approved' THEN (SELECT amount_minor FROM payments WHERE id=payment_id) ELSE amount_minor END
+               WHERE id=$1 RETURNING *`,
+          d.status === "completed"
+            ? [id, actor, d.externalReference]
+            : [id, d.status, d.evidenceReference, actor],
         )
       ).rows[0];
+      // A rejected refund releases the partner's payout again, unless something else holds it.
+      if (d.status === "rejected")
+        await c.query(
+          `UPDATE settlements s SET status='held',version=version+1 WHERE s.payment_id=$1 AND s.status='blocked'
+             AND EXISTS(SELECT 1 FROM payments p WHERE p.id=s.payment_id AND p.status='paid')
+             AND NOT EXISTS(SELECT 1 FROM payment_disputes d WHERE d.payment_id=s.payment_id AND d.status<>'won')`,
+          [r.payment_id],
+        );
       await audit(c, actor, "payment", r.payment_id);
       return out;
     });

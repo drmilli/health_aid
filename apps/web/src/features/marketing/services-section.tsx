@@ -28,7 +28,7 @@ export function ServicesSection() {
               className="aspect-[4/3] rounded-3xl"
             >
               {item.status && (
-                <span className="absolute right-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-medium text-brand-700 shadow-sm">
+                <span className="absolute right-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-medium text-brand-900">
                   {item.status}
                 </span>
               )}

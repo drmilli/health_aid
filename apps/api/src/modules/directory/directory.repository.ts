@@ -332,7 +332,11 @@ export class DirectoryRepository {
   async queue(actor: string, kind: Kind, offset: number) {
     return this.transaction(async (c) => {
       const result = await c.query(
-        `SELECT ${idColumn[kind]} AS id,status,version,updated_at FROM ${table[kind]} ORDER BY updated_at,${idColumn[kind]} LIMIT 50 OFFSET $1`,
+        kind === "provider"
+          ? `SELECT p.id,p.status,p.version,p.updated_at,p.display_name AS name,p.specialty AS detail,p.licence_expires_on,p.verification_expires_at
+             FROM provider_profiles p ORDER BY (p.status='pending') DESC,p.updated_at,p.id LIMIT 50 OFFSET $1`
+          : `SELECT p.organization_id AS id,p.status,p.version,p.updated_at,o.name,p.category AS detail,NULL::date AS licence_expires_on,p.verification_expires_at
+             FROM partner_profiles p JOIN organizations o ON o.id=p.organization_id ORDER BY (p.status='pending') DESC,p.updated_at,p.organization_id LIMIT 50 OFFSET $1`,
         [offset],
       );
       for (const row of result.rows)
@@ -456,9 +460,14 @@ export class DirectoryRepository {
       where.push(`EXISTS(SELECT 1 FROM appointment_slots sl JOIN provider_profiles pr ON pr.id=sl.provider_id JOIN partner_profiles pa ON pa.organization_id=bookable_services.organization_id
      WHERE sl.service_id=bookable_services.id AND sl.enabled AND sl.starts_at>now() AND sl.ends_at<=LEAST(pr.verification_expires_at,pr.licence_expires_on::timestamptz,pa.verification_expires_at)
      AND NOT EXISTS(SELECT 1 FROM bookings b WHERE b.slot_id=sl.id AND (b.status='confirmed' OR (b.status='held' AND b.hold_expires_at>now()))))`);
+    if (q.minRating !== undefined) add("rating_average>=?", q.minRating);
+    const order =
+      q.sort === "rating"
+        ? "rating_average DESC NULLS LAST,rating_count DESC,name,id"
+        : "name,id";
     values.push(q.offset);
     const result = await this.database.pool.query(
-      `SELECT * FROM bookable_services ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY name,id LIMIT 50 OFFSET $${values.length}`,
+      `SELECT * FROM bookable_services ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY ${order} LIMIT 50 OFFSET $${values.length}`,
       values,
     );
     return { items: result.rows, offset: q.offset, limit: 50 };

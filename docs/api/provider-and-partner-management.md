@@ -16,7 +16,7 @@ All paths below are under `/v1/directory`; responses use `Cache-Control: no-stor
 | --- | --- | --- |
 | GET | `/providers`, `/partners` | Public, verified and unexpired listings; `offset`, page size 50 |
 | GET | `/providers/:id`, `/partners/:id` | Public verified detail; otherwise 404 |
-| GET / POST | `/admin/providers`, `/admin/partners` | Admin queue / create draft |
+| GET / POST | `/admin/providers`, `/admin/partners` | Admin queue (pending first; includes name, specialty or category, licence and verification expiry) / create draft |
 | GET / PUT | `/admin/providers/:id`, `/admin/partners/:id` | Admin private detail / full profile replacement |
 | POST | `/admin/providers/:id/submit`, `/admin/partners/:id/submit` | Admin submit for review |
 | POST | `/admin/providers/:id/review`, `/admin/partners/:id/review` | Admin verification/rejection/suspension |

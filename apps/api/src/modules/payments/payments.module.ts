@@ -5,6 +5,7 @@ import { Module } from "@nestjs/common";
 import { DatabaseModule } from "../../database/database.module";
 import { BookingsModule } from "../bookings/bookings.module";
 import { PaymentsRepository } from "./payments.repository";
+import { RefundsDisputesRepository } from "./refunds-disputes.repository";
 import {
   PaymentsController,
   FinanceController,
@@ -23,6 +24,7 @@ import {
   ],
   providers: [
     PaymentsRepository,
+    RefundsDisputesRepository,
     PaymentsService,
     { provide: PAYMENT_GATEWAY, useClass: HttpPaymentGateway },
   ],

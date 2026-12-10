@@ -247,6 +247,64 @@ export class ClinicalRepository {
       return { enabled: dto.enabled };
     });
   }
+  /** Whether this clinician may prescribe, and the medicines they can choose from (enabled only). */
+  async prescribing(identity: Identity) {
+    if (!identity.roles.includes("provider") || !identity.mfaVerified)
+      throw new ForbiddenException();
+    return this.tx(async (c) => {
+      const scope = (
+        await c.query<{ enabled: boolean }>(
+          "SELECT enabled FROM prescribing_scopes WHERE provider_user_id=$1",
+          [identity.userId],
+        )
+      ).rows[0];
+      const formulary = scope?.enabled
+        ? (
+            await c.query<{ code: string; name: string; strength: string }>(
+              "SELECT code,name,strength FROM prescribing_formulary WHERE enabled ORDER BY name,strength,code LIMIT 500",
+            )
+          ).rows
+        : [];
+      return { enabled: scope?.enabled ?? false, formulary };
+    });
+  }
+  /** A clinician's prescribing permission, for admins (keyed by the clinician's user id). */
+  async scopeFor(actor: string, providerId: string) {
+    return this.tx(async (c) => {
+      const row = (
+        await c.query(
+          "SELECT enabled,evidence_reference,updated_at FROM prescribing_scopes WHERE provider_user_id=$1",
+          [providerId],
+        )
+      ).rows[0];
+      await c.query(
+        `INSERT INTO audit_events(actor_user_id,action,resource_type,resource_id) VALUES($1,'read','user',$2)`,
+        [actor, providerId],
+      );
+      return row
+        ? {
+            enabled: row.enabled,
+            evidenceReference: row.evidence_reference,
+            updatedAt: row.updated_at,
+          }
+        : { enabled: false, evidenceReference: null, updatedAt: null };
+    });
+  }
+  /** The whole medicine list, switched off entries included, for admins. */
+  async formularyList(actor: string) {
+    return this.tx(async (c) => {
+      const items = (
+        await c.query(
+          "SELECT code,name,strength,enabled,evidence_reference AS \"evidenceReference\",updated_at AS \"updatedAt\" FROM prescribing_formulary ORDER BY name,strength,code LIMIT 1000",
+        )
+      ).rows;
+      await c.query(
+        `INSERT INTO audit_events(actor_user_id,action,resource_type,resource_id) VALUES($1,'read','user',$1)`,
+        [actor],
+      );
+      return { items };
+    });
+  }
   async formulary(actor: string, code: string, dto: FormularyDto) {
     if (dto.restricted || !/^[A-Za-z0-9_-]{1,60}$/.test(code))
       throw new BadRequestException();

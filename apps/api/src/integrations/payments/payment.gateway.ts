@@ -30,7 +30,24 @@ export interface PaymentGateway {
     provider: PaymentProvider,
     raw: Buffer,
     headers: Record<string, string | string[] | undefined>,
-  ): { id: string; type: string; reference: string } | null;
+  ): WebhookEvent | null;
+  /** Sends a full refund of a paid transaction. Paystack only; it finishes later. */
+  refund(
+    provider: PaymentProvider,
+    input: { reference: string; amount: number; refundId: string },
+  ): Promise<ProviderRefund>;
+  refundStatus(provider: PaymentProvider, id: string): Promise<ProviderRefund>;
+}
+export interface WebhookEvent {
+  id: string;
+  type: string;
+  reference: string;
+  /** For disputes: the provider's dispute id, category and response deadline. */
+  detail?: { disputeId?: string; category?: string; dueAt?: string };
+}
+export interface ProviderRefund {
+  id: string;
+  status: "pending" | "processed" | "failed";
 }
 function equal(a: string, b: string) {
   const x = Buffer.from(a),
@@ -43,6 +60,11 @@ export function minorUnits(value: string): number {
   const n = Number(BigInt(a!) * 100n + BigInt(b.padEnd(2, "0")));
   if (!Number.isSafeInteger(n)) throw new ServiceUnavailableException();
   return n;
+}
+function refundState(status: string): ProviderRefund["status"] {
+  if (status === "processed") return "processed";
+  if (["failed", "reversed"].includes(status)) return "failed";
+  return "pending";
 }
 @Injectable()
 export class HttpPaymentGateway implements PaymentGateway {
@@ -103,6 +125,9 @@ export class HttpPaymentGateway implements PaymentGateway {
             amount: input.amount,
             currency: "NGN",
             email: input.email,
+            ...(this.env.PAYMENT_RETURN_URL
+              ? { callback_url: this.env.PAYMENT_RETURN_URL }
+              : {}),
           }),
         );
       if (r.data.reference !== input.id)
@@ -212,11 +237,57 @@ export class HttpPaymentGateway implements PaymentGateway {
         (r.refunded_amount ? minorUnits(r.refunded_amount.amount) > 0 : false),
     };
   }
+  async refund(
+    provider: PaymentProvider,
+    input: { reference: string; amount: number; refundId: string },
+  ): Promise<ProviderRefund> {
+    if (
+      provider !== "paystack" ||
+      !/^[A-Za-z0-9_-]{1,150}$/.test(input.reference)
+    )
+      throw new ServiceUnavailableException();
+    const r = z
+      .object({
+        status: z.literal(true),
+        data: z.object({
+          id: z.union([z.number().int().safe(), z.string()]),
+          status: z.string(),
+          amount: z.number().int().safe(),
+        }),
+      })
+      .parse(
+        await this.call(
+          provider,
+          "/refund",
+          { transaction: input.reference, amount: input.amount },
+          input.refundId,
+        ),
+      );
+    if (r.data.amount !== input.amount) throw new ServiceUnavailableException();
+    return { id: String(r.data.id), status: refundState(r.data.status) };
+  }
+  async refundStatus(
+    provider: PaymentProvider,
+    id: string,
+  ): Promise<ProviderRefund> {
+    if (provider !== "paystack" || !/^[A-Za-z0-9_-]{1,100}$/.test(id))
+      throw new ServiceUnavailableException();
+    const r = z
+      .object({
+        status: z.literal(true),
+        data: z.object({
+          id: z.union([z.number().int().safe(), z.string()]),
+          status: z.string(),
+        }),
+      })
+      .parse(await this.call(provider, "/refund/" + encodeURIComponent(id)));
+    return { id: String(r.data.id), status: refundState(r.data.status) };
+  }
   webhook(
     provider: PaymentProvider,
     raw: Buffer,
     headers: Record<string, string | string[] | undefined>,
-  ) {
+  ): WebhookEvent | null {
     const h = (name: string) =>
       typeof headers[name] === "string" ? (headers[name] as string) : "";
     if (!Buffer.isBuffer(raw) || !raw.length) throw new UnauthorizedException();
@@ -281,6 +352,9 @@ export class HttpPaymentGateway implements PaymentGateway {
         payment_id?: string;
         payment?: { id: string };
         transaction?: { id?: string | number; reference?: string };
+        transaction_reference?: string;
+        category?: string;
+        due_at?: string;
       };
     };
     try {
@@ -300,6 +374,9 @@ export class HttpPaymentGateway implements PaymentGateway {
                 reference: z.string().optional(),
               })
               .optional(),
+            transaction_reference: z.string().optional(),
+            category: z.string().max(60).optional(),
+            due_at: z.string().max(40).optional(),
           }),
         })
         .parse(JSON.parse(raw.toString("utf8")));
@@ -320,11 +397,29 @@ export class HttpPaymentGateway implements PaymentGateway {
         type === "charge.success"
           ? event.data.reference
           : (event.data.transaction?.reference ??
+            event.data.transaction_reference ??
             (event.data.transaction?.id
               ? "external:" + event.data.transaction.id
               : undefined));
       if (!reference) throw new UnauthorizedException();
-      return { id: type + ":" + event.data.id, type, reference };
+      const dueAt =
+        event.data.due_at && !Number.isNaN(Date.parse(event.data.due_at))
+          ? new Date(event.data.due_at).toISOString()
+          : undefined;
+      return {
+        id: type + ":" + event.data.id,
+        type,
+        reference,
+        ...(type === "charge.dispute.create"
+          ? {
+              detail: {
+                disputeId: String(event.data.id),
+                category: event.data.category,
+                dueAt,
+              },
+            }
+          : {}),
+      };
     }
     if (
       !["payment.succeeded", "refund.created", "dispute.created"].includes(type)
@@ -335,6 +430,13 @@ export class HttpPaymentGateway implements PaymentGateway {
         ? String(event.data.id)
         : (event.data.payment_id ?? event.data.payment?.id);
     if (!reference) throw new UnauthorizedException();
-    return { id: h("webhook-id"), type, reference };
+    return {
+      id: h("webhook-id"),
+      type,
+      reference,
+      ...(type === "dispute.created"
+        ? { detail: { disputeId: String(event.data.id) } }
+        : {}),
+    };
   }
 }

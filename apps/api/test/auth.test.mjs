@@ -17,6 +17,7 @@ test("email OTP, sessions and onboarding end to end", async (t) => {
     "0002_email_auth.sql",
     "0003_authorization.sql",
     "0004_profiles.sql",
+    "0014_staff_passkeys.sql",
   ])
     await db.exec(
       await readFile(

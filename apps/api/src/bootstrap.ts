@@ -11,7 +11,14 @@ export function configureApplication(app: INestApplication): void {
     .map((value) => value.trim())
     .filter(Boolean);
   const server: Express = app.getHttpAdapter().getInstance();
-  server.set("trust proxy", proxyIps.length ? proxyIps : false);
+  server.set(
+    "trust proxy",
+    proxyIps.length
+      ? proxyIps
+      : env.TRUST_PROXY_HOPS > 0
+        ? env.TRUST_PROXY_HOPS
+        : false,
+  );
   app.use(helmet());
   (app as NestExpressApplication).useBodyParser("json", { limit: "14mb" });
   app.setGlobalPrefix("v1");

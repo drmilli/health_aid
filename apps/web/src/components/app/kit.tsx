@@ -191,7 +191,3 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-/** Small "sample" marker for synthetic demo content. */
-export function SampleTag() {
-  return <Badge tone="warning">Sample</Badge>;
-}

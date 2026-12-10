@@ -8,11 +8,11 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "dev": "turbo run dev",
-    "dev:api": "turbo run dev --filter=@health-aid/api",
-    "dev:web": "turbo run dev --filter=@health-aid/web",
-    "dev:portal": "turbo run dev --filter=@health-aid/portal",
-    "build": "turbo run build",
+    "dev": "node init && turbo run dev",
+    "dev:api": "node init && turbo run dev --filter=@health-aid/api",
+    "dev:web": "node init && turbo run dev --filter=@health-aid/web",
+    "dev:portal": "node init && turbo run dev --filter=@health-aid/portal",
+    "build": "node init && turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",

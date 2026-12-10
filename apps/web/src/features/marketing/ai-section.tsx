@@ -1,6 +1,6 @@
 import { ai } from "./content";
 import { Eyebrow } from "./eyebrow";
-import { Alert, Chat, Check, Lock, Search, Stars, Stethoscope, Tag } from "./icons";
+import { Alert, Chat, Check, Lock, Search, Stethoscope, Tag } from "./icons";
 import { LandingImage } from "./landing-image";
 
 const guardIcons = { stethoscope: Stethoscope, tag: Tag, alert: Alert, lock: Lock };
@@ -18,22 +18,22 @@ function ConversationTile() {
       className="min-h-[560px] rounded-3xl lg:col-span-5 lg:row-span-2"
     >
       <div className="absolute inset-0 bg-gradient-to-t from-brand-900/80 via-brand-900/10 to-transparent" />
-      <p className="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">
-        <Stars className="size-3.5" /> {photo.label}
+      <p className="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full bg-brand-900/80 px-3 py-1.5 text-xs font-medium text-white ring-1 ring-white/15">
+        {photo.label}
       </p>
       <figure className="absolute inset-x-4 bottom-4 space-y-2.5 sm:inset-x-5 sm:bottom-5">
         <figcaption className="sr-only">Illustrative example of AI specialist guidance, not a real conversation.</figcaption>
-        <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-white/20 px-4 py-3 text-sm text-white backdrop-blur-md">
+        <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-brand-900/85 px-4 py-3 text-sm text-white">
           {preview.question}
         </p>
-        <div className="max-w-[92%] rounded-2xl rounded-bl-md bg-white p-4 text-sm text-text shadow-xl">
-          <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand-600">
-            <Stars className="size-3" /> {preview.disclaimer}
+        <div className="max-w-[92%] rounded-2xl rounded-bl-md bg-white p-4 text-sm text-text">
+          <p className="text-[11px] font-medium text-text-muted">
+            {preview.disclaimer}
           </p>
           <p className="mt-2 leading-relaxed">{preview.answer}</p>
           <ul className="mt-3 flex flex-wrap gap-1.5">
             {preview.specialties.map((specialty) => (
-              <li key={specialty} className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
+              <li key={specialty} className="rounded-full px-3 py-1 text-xs font-medium text-brand-900 ring-1 ring-border">
                 {specialty}
               </li>
             ))}
@@ -47,20 +47,20 @@ function ConversationTile() {
 function SearchTile() {
   const { search } = ai;
   return (
-    <article className="grid gap-6 rounded-3xl bg-brand-50 p-6 sm:p-8 md:grid-cols-2 md:items-center lg:col-span-7">
+    <article className="grid gap-6 rounded-3xl bg-[#eef3f6] p-6 sm:p-8 md:grid-cols-2 md:items-center lg:col-span-7">
       <div>
         <h3 className="text-xl font-medium text-brand-900">{search.title}</h3>
         <p className="mt-2 text-sm leading-relaxed text-text-muted">{search.body}</p>
       </div>
-      <div aria-hidden="true" className="rounded-2xl bg-white p-3 shadow-sm">
-        <div className="flex items-center gap-2 rounded-xl border border-brand-200 px-3 py-2.5 text-sm text-text">
-          <Search className="size-4 shrink-0 text-brand-500" />
+      <div aria-hidden="true" className="rounded-2xl bg-white p-3 ring-1 ring-border">
+        <div className="flex items-center gap-2 rounded-xl px-3 py-2.5 ring-1 ring-border text-sm text-text">
+          <Search className="size-4 shrink-0 text-text-muted" />
           <span className="truncate">{search.query}</span>
         </div>
         <ul className="mt-2 divide-y divide-border">
           {search.results.map((result) => (
             <li key={result.name} className="flex items-center gap-3 px-1 py-2.5">
-              <span className="size-8 shrink-0 rounded-full bg-gradient-to-br from-brand-200 to-brand-400" />
+              <span className="size-8 shrink-0 rounded-full bg-brand-100" />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium text-text">{result.name}</span>
                 <span className="block text-xs text-text-muted">{result.meta}</span>
@@ -79,11 +79,11 @@ function SearchTile() {
 function SummaryTile() {
   const { summary } = ai;
   return (
-    <article className="flex flex-col rounded-3xl border border-border bg-surface p-6 shadow-sm sm:p-8 lg:col-span-4">
+    <article className="flex flex-col rounded-3xl bg-surface p-6 ring-1 ring-border sm:p-8 lg:col-span-4">
       <div aria-hidden="true" className="rounded-2xl bg-surface-muted p-4">
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-text">Intake summary</span>
-          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-brand-700 shadow-sm">For your clinician</span>
+          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-brand-900 ring-1 ring-border">For your clinician</span>
         </div>
         <dl className="mt-3 space-y-2.5">
           {summary.rows.map((row, index) => (
@@ -103,11 +103,9 @@ function SummaryTile() {
 function SupportTile() {
   const { support } = ai;
   return (
-    <article className="flex flex-col justify-between gap-6 rounded-3xl bg-gradient-to-br from-brand-500 to-brand-700 p-6 text-white sm:p-8 lg:col-span-3">
-      <span className="grid size-11 place-items-center rounded-2xl bg-white/15">
-        <Chat className="size-5" />
-      </span>
-      <p aria-hidden="true" className="w-fit rounded-2xl rounded-bl-md bg-white/15 px-3.5 py-2 text-sm backdrop-blur">
+    <article className="flex flex-col justify-between gap-6 rounded-3xl bg-brand-900 p-6 text-white sm:p-8 lg:col-span-3">
+      <Chat className="size-6 text-white/80" />
+      <p aria-hidden="true" className="w-fit rounded-2xl rounded-bl-md bg-white/10 px-3.5 py-2 text-sm">
         {support.question}
       </p>
       <div>
@@ -125,7 +123,7 @@ export function AiSection() {
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <Eyebrow>{ai.eyebrow}</Eyebrow>
-            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700">{ai.status}</span>
+            <span className="rounded-full px-2.5 py-0.5 text-xs font-medium text-text-muted ring-1 ring-border">{ai.status}</span>
           </div>
           <h2 id="ai-title" className="mt-4 max-w-xl text-3xl font-medium leading-tight tracking-tight text-brand-900 sm:text-4xl">
             {ai.title}
@@ -141,14 +139,12 @@ export function AiSection() {
         <SupportTile />
       </div>
 
-      <ul aria-label="AI safeguards" className="mt-5 grid gap-px overflow-hidden rounded-3xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+      <ul aria-label="AI safeguards" className="mt-5 grid gap-px overflow-hidden rounded-3xl bg-border ring-1 ring-border sm:grid-cols-2 lg:grid-cols-4">
         {ai.guardrails.map((rule) => {
           const Icon = guardIcons[rule.icon];
           return (
             <li key={rule.text} className="flex items-center gap-3 bg-surface px-5 py-4 text-sm text-text">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600">
-                <Icon className="size-4" />
-              </span>
+              <Icon className="size-5 shrink-0 text-brand-700" />
               {rule.text}
             </li>
           );

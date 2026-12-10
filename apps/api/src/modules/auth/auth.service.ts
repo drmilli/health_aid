@@ -74,7 +74,7 @@ export class AuthService {
       message: "If sign-in is available, a verification code has been sent.",
     };
   }
-  private tokens() {
+  tokens() {
     const accessToken = randomBytes(32).toString("base64url");
     const refreshToken = randomBytes(32).toString("base64url");
     return {
@@ -107,11 +107,11 @@ export class AuthService {
     if (!identity) throw new UnauthorizedException();
     return identity;
   }
-  async refresh(token: string, ip: string) {
+  async refresh(token: string, ip: string, kind: "patient" | "staff" = "patient") {
     await this.limit(`refresh-ip:${ip}`, 60, 900);
     if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new UnauthorizedException();
     const tokens = this.tokens();
-    const userId = await this.repository.rotate(hashToken(token), tokens);
+    const userId = await this.repository.rotate(hashToken(token), tokens, kind);
     if (!userId) throw new UnauthorizedException();
     return {
       accessToken: tokens.accessToken,

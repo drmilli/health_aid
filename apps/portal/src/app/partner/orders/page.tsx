@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
-import { DemoGate, PageHeader, SampleNote } from "@/components/kit";
-import { OrdersScreen } from "./orders-screen";
+import { PlaceholderPage } from "@health-aid/ui";
 
 export const metadata: Metadata = { title: "Orders" };
 
+// Not connected to the API yet: needs staff sign-in and this workspace's API module.
 export default function Page() {
-  return (
-    <DemoGate title="Orders" description="Pharmacy and product orders." todo="Order management via the partner API.">
-      <PageHeader title="Orders" description="Verify prescriptions, suggest substitutions and dispatch. A licensed pharmacist must approve prescription items." />
-      <OrdersScreen />
-      <SampleNote />
-    </DemoGate>
-  );
+  return <PlaceholderPage title="Orders" description="Pharmacy and product orders." todo="Order management via the partner API." />;
 }

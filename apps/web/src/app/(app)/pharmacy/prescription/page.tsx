@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
+import { ComingSoonScreen } from "@/components/app/coming-soon-screen";
 import { UploadIcon } from "@/components/app/icons";
-import { PreviewGate } from "@/features/commerce/preview-gate";
-import { PrescriptionScreen } from "./prescription-screen";
 
 export const metadata: Metadata = { title: "Upload prescription" };
 
+// Not connected to the API yet. Hidden from navigation until it is.
 export default function Page() {
-  return (
-    <PreviewGate title="Upload prescription" icon={UploadIcon} backHref="/pharmacy" description="Upload a prescription for a licensed pharmacist to verify and fill.">
-      <PrescriptionScreen />
-    </PreviewGate>
-  );
+  return <ComingSoonScreen title="Upload prescription" icon={UploadIcon} backHref="/pharmacy" description="Upload a prescription for a licensed pharmacist to verify and fill." />;
 }

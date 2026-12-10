@@ -31,11 +31,11 @@ export function ValuesSection() {
           sizes="(min-width: 1024px) 33vw, 100vw"
           className="min-h-[360px] rounded-3xl"
         />
-        <div className="flex min-h-[360px] flex-col justify-between rounded-3xl bg-gradient-to-br from-brand-400 to-brand-600 p-7 text-white">
+        <div className="flex min-h-[360px] flex-col justify-between rounded-3xl bg-brand-900 p-7 text-white">
           <p className="text-xl font-medium leading-snug">{values.commitment}</p>
           <ul className="flex flex-wrap gap-2">
             {values.items.map((item) => (
-              <li key={item.name} className="rounded-full border border-white/30 bg-white/10 px-3.5 py-2 text-xs backdrop-blur">
+              <li key={item.name} className="rounded-full px-3.5 py-2 text-xs ring-1 ring-white/25">
                 {item.name}
               </li>
             ))}

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { GeistSans } from "geist/font/sans";
+import { StaffSessionProvider } from "@/features/auth/staff-session";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
@@ -21,7 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        {children}
+        <StaffSessionProvider>{children}</StaffSessionProvider>
       </body>
     </html>
   );

@@ -6,11 +6,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Spinner, TextField } from "@health-aid/ui";
 import { requestOtpSchema } from "@health-aid/validation";
 import { useSession } from "@/features/auth";
-import { AuthHeading, AuthSteps, OrDivider, authField, authPrimary, authSecondary } from "@/features/auth/auth-ui";
+import { AuthHeading, AuthSteps, authField, authPrimary } from "@/features/auth/auth-ui";
 import { authErrorMessage } from "@/features/auth/error-message";
 import { pendingEmail, safeNext } from "@/features/auth/pending-email";
 import { api } from "@/lib/api";
-import { env } from "@/lib/env";
 
 /**
  * Email step for both sign-in and sign-up. The API uses one passwordless flow for both:
@@ -19,7 +18,7 @@ import { env } from "@/lib/env";
 export function SignInForm({ mode = "sign-in" }: { mode?: "sign-in" | "sign-up" }) {
   const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
-  const { session, enterDemo } = useSession();
+  const { session } = useSession();
   const [email, setEmail] = useState("");
   const [fieldError, setFieldError] = useState<string>();
   const [error, setError] = useState<string>();
@@ -80,25 +79,6 @@ export function SignInForm({ mode = "sign-in" }: { mode?: "sign-in" | "sign-up" 
           {signUp ? "Create account" : "Continue"}
         </button>
       </form>
-
-      {env.demoMode && (
-        <div className="mt-6 space-y-6">
-          <OrDivider />
-          <div>
-            <button
-              type="button"
-              className={authSecondary}
-              onClick={() => {
-                enterDemo();
-                router.replace("/dashboard");
-              }}
-            >
-              Explore the demo
-            </button>
-            <p className="mt-2 text-center text-xs text-text-muted">Sample data only. No account needed.</p>
-          </div>
-        </div>
-      )}
 
       <p className="mt-8 text-center text-sm text-text-muted">
         {signUp ? "Already have an account? " : "New to Health Aid? "}

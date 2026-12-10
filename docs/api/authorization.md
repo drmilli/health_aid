@@ -25,7 +25,7 @@ Apply migration `0003_authorization.sql` through `corepack pnpm db:migrate` befo
 | Vendor | Own access summary/logout; organization read and inventory management within assigned organization scope |
 | Admin | Own access summary/logout; verification, user administration and disputes; no wildcard clinical or organization access |
 
-All staff-role identities require server-established MFA in the policy service. Patient email OTP still refuses staff identities and does not set MFA evidence. Therefore staff/organization workflows remain inaccessible through production login until staff MFA is implemented. The schema and service-level tests prepare those rules; they do not create a staff login bypass.
+All staff-role identities require server-established MFA in the policy service. Patient email OTP still refuses staff identities and does not set MFA evidence. Staff sign in through the portal with an emailed code plus a passkey, which records MFA evidence on the session (see [staff-sign-in.md](staff-sign-in.md)). The schema and service-level tests prepare those rules; they do not create a staff login bypass.
 
 There is no public role-assignment or organization-membership mutation endpoint. Provisioning/admin workflows require their own authorization, audit and MFA implementation. Never populate roles from registration/profile input.
 

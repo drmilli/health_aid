@@ -35,8 +35,15 @@ export interface Consultation {
   expiresAt: string;
   createdAt: string;
 }
+/** A consultation in the patient's own timeline, with the clinician's public listing details. */
+export interface ConsultationRecord extends Consultation {
+  providerName: string;
+  specialty: string;
+}
 export interface ConsultationDetail extends Consultation {
   intakeAnswers: Record<string, unknown>;
+  /** Only for the assigned clinician (accepted or in-progress visit); null if the patient has no profile. */
+  patient?: { firstName: string; lastName: string } | null;
   presence: {
     self: boolean;
     connection: "connected" | "reconnecting" | "disconnected";
@@ -110,7 +117,7 @@ export function telehealthApi(client: ApiClient) {
         body,
       }),
     mine: (offset = 0) =>
-      client.request<HistoryPage<Consultation>>(
+      client.request<HistoryPage<ConsultationRecord>>(
         `/telehealth/me?offset=${offset}`,
       ),
     queue: (offset = 0) =>
@@ -193,6 +200,21 @@ export function clinicalApi(client: ApiClient) {
         method: "POST",
         body: { version, reviewed: true },
       }),
+    /** The signed-in clinician's prescribing permission and the medicines they can prescribe. */
+    prescribing: () =>
+      client.request<{ enabled: boolean; formulary: { code: string; name: string; strength: string }[] }>(
+        "/clinical/prescribing/me",
+      ),
+    /** Admin: a clinician's prescribing permission (by the clinician's user id). */
+    prescribingScope: (providerUserId: string) =>
+      client.request<{
+        enabled: boolean;
+        evidenceReference: string | null;
+        updatedAt: string | null;
+      }>(`/clinical/prescribing-scopes/${e(providerUserId)}`),
+    /** Admin: the whole medicine list, switched-off entries included. */
+    formularyList: () =>
+      client.request<{ items: FormularyEntry[] }>("/clinical/formulary"),
     setPrescribingScope: (
       providerUserId: string,
       enabled: boolean,
@@ -217,4 +239,12 @@ export function clinicalApi(client: ApiClient) {
         { method: "PUT", body },
       ),
   };
+}
+export interface FormularyEntry {
+  code: string;
+  name: string;
+  strength: string;
+  enabled: boolean;
+  evidenceReference: string;
+  updatedAt: string;
 }
