@@ -8,6 +8,7 @@ import * as webpush from "web-push";
 import { z } from "zod";
 import { ENVIRONMENT, Environment } from "../../config/environment";
 import { sendEmail } from "../email/email.sender";
+import { notificationEmail } from "../email/email.templates";
 import { sensitiveNotification } from "../../common/security/sensitive-record-policy";
 export const NOTIFICATION_TRANSPORT = Symbol("NOTIFICATION_TRANSPORT");
 export interface NotificationTransport {
@@ -140,8 +141,7 @@ export class NotificationHttpTransport implements NotificationTransport {
       if (typeof target !== "string") throw new Error();
       return await sendEmail(this.env, {
         to: target,
-        subject: template.title,
-        text: template.body,
+        ...notificationEmail(this.env.PUBLIC_APP_URL, template.title, template.body),
         idempotencyKey: `notification/${id}`,
       });
     } catch {

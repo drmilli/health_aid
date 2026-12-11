@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
 import { createTransport, type Transporter } from "nodemailer";
 import { z } from "zod";
-import type { Environment } from "../../config/environment";
+import { parseSender, type Environment } from "../../config/environment";
 
 export interface OutgoingEmail {
   to: string;
   subject: string;
   text: string;
+  /** Optional branded version; mail apps show it, and fall back to `text`. */
+  html?: string;
   /** Stable per message, so a retry can be recognised as the same email. */
   idempotencyKey: string;
 }
@@ -73,6 +75,7 @@ export async function sendEmail(
       to: email.to,
       subject: email.subject,
       text: email.text,
+      ...(email.html ? { html: email.html } : {}),
       messageId,
     });
     if ((info.rejected?.length ?? 0) > 0) throw new Error("Rejected");
@@ -92,6 +95,7 @@ export async function sendEmail(
         to: [email.to],
         subject: email.subject,
         text: email.text,
+        ...(email.html ? { html: email.html } : {}),
       }),
       redirect: "error",
       signal: AbortSignal.timeout(10000),
@@ -99,6 +103,34 @@ export async function sendEmail(
     if (!response.ok) throw new Error("Rejected");
     return z.object({ id: z.string().max(200) }).parse(await response.json())
       .id;
+  }
+  if (env.EMAIL_PROVIDER === "brevo") {
+    const sender = parseSender(from);
+    if (!env.BREVO_API_KEY || !sender) throw new Error("Email not configured");
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": env.BREVO_API_KEY,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender: { email: sender.email, name: sender.name ?? "Health Aid" },
+        to: [{ email: email.to }],
+        subject: email.subject,
+        textContent: email.text,
+        ...(email.html ? { htmlContent: email.html } : {}),
+        // Lets a duplicate be recognised in Brevo's logs; Brevo has no idempotency key.
+        headers: {
+          "X-Health-Aid-Message": createHash("sha256").update(email.idempotencyKey).digest("hex").slice(0, 32),
+        },
+      }),
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw new Error("Rejected");
+    return z.object({ messageId: z.string().max(200) }).parse(await response.json())
+      .messageId;
   }
   if (env.EMAIL_PROVIDER === "appsscript") {
     if (!env.APPS_SCRIPT_URL || !env.APPS_SCRIPT_SECRET)
@@ -113,6 +145,7 @@ export async function sendEmail(
         to: email.to,
         subject: email.subject,
         text: email.text,
+        ...(email.html ? { html: email.html } : {}),
         name: from.replace(/\s*<.*$/, "").slice(0, 60) || "Health Aid",
         idempotencyKey: email.idempotencyKey,
       }),

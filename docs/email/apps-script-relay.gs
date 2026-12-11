@@ -31,6 +31,7 @@ function doPost(e) {
       to: data.to,
       subject: data.subject.slice(0, 200),
       body: data.text.slice(0, 10000),
+      htmlBody: typeof data.html === 'string' ? data.html.slice(0, 200000) : undefined,
       name: typeof data.name === 'string' && data.name ? data.name.slice(0, 60) : 'Health Aid',
     });
     cache.put(key, '1', 21600);

@@ -5,12 +5,13 @@ import {
 } from "@nestjs/common";
 import { ENVIRONMENT, Environment } from "../../config/environment";
 import { sendEmail } from "./email.sender";
+import { signInCodeEmail } from "./email.templates";
 export const OTP_EMAIL = Symbol("OTP_EMAIL");
 export interface OtpEmail {
   send(email: string, code: string, challengeId: string): Promise<void>;
 }
 /**
- * Sends sign-in codes with the configured provider (Gmail, Resend or Apps Script); disabled until configured.
+ * Sends sign-in codes with the configured provider (Brevo, Gmail, Resend or Apps Script); disabled until configured.
  * Never logs codes, except with EMAIL_PROVIDER=console, which the environment refuses in
  * production: it prints the code to the API's own output so sign-in can be tried locally.
  */
@@ -23,12 +24,8 @@ export class EmailOtpSender implements OtpEmail {
       return;
     }
     try {
-      await sendEmail(this.env, {
-        to: email,
-        subject: "Your Health Aid sign-in code",
-        text: `Your Health Aid code is ${code}. It expires in 10 minutes. Do not share it. If you did not request this code, ignore this email.`,
-        idempotencyKey: `otp/${challengeId}`,
-      });
+      const message = signInCodeEmail(this.env.PUBLIC_APP_URL, code);
+      await sendEmail(this.env, { to: email, ...message, idempotencyKey: `otp/${challengeId}` });
     } catch {
       throw new ServiceUnavailableException();
     }

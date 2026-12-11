@@ -49,7 +49,14 @@ export const environmentSchema = z
      * "gmail" sends through a Gmail or Google Workspace account (an app password, over SMTP port 465).
      * "console" prints sign-in codes to the API's own output, for local development only.
      */
-    EMAIL_PROVIDER: z.enum(["disabled", "gmail", "resend", "appsscript", "console"]).default("disabled"),
+    EMAIL_PROVIDER: z.enum(["disabled", "brevo", "gmail", "resend", "appsscript", "console"]).default("disabled"),
+    /**
+     * "brevo" sends through Brevo's HTTPS API (works where mail ports are blocked). EMAIL_FROM must
+     * be an address on a domain verified in Brevo, e.g. "Health Aid <no-reply@healthaid.cc>".
+     */
+    BREVO_API_KEY: optionalSecret,
+    /** The public website, used for links and the logo in emails. */
+    PUBLIC_APP_URL: z.string().default("https://healthaid.cc"),
     /**
      * "appsscript" sends through a Google Apps Script web app on the sending Gmail account, over
      * HTTPS (for hosts that block mail ports). APPS_SCRIPT_URL is the web app's /exec address;
@@ -200,6 +207,37 @@ export const environmentSchema = z
         code: "custom",
         path: ["EMAIL_PROVIDER"],
         message: "Gmail account, app password and OTP secret required",
+      });
+    }
+    if (
+      env.EMAIL_PROVIDER === "brevo" &&
+      (!env.BREVO_API_KEY || !env.EMAIL_FROM || !env.AUTH_OTP_SECRET)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_PROVIDER"],
+        message: "Brevo API key, EMAIL_FROM and OTP secret required",
+      });
+    }
+    if (env.EMAIL_FROM && !parseSender(env.EMAIL_FROM))
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_FROM"],
+        message: 'Use "Name <address@domain>" or just the address',
+      });
+    try {
+      const site = new URL(env.PUBLIC_APP_URL);
+      if (
+        site.origin !== env.PUBLIC_APP_URL.replace(/\/+$/, "") ||
+        (site.protocol !== "https:" &&
+          !(env.NODE_ENV !== "production" && site.hostname === "localhost"))
+      )
+        throw new Error();
+    } catch {
+      ctx.addIssue({
+        code: "custom",
+        path: ["PUBLIC_APP_URL"],
+        message: "Use the site's https origin, e.g. https://healthaid.cc",
       });
     }
     if (
@@ -393,6 +431,14 @@ export const environmentSchema = z
     }
   });
 export type Environment = z.infer<typeof environmentSchema>;
+
+/** Splits "Name <address@domain>" (or a bare address) into its parts; null if malformed. */
+export function parseSender(value: string): { name?: string; email: string } | null {
+  const trimmed = value.trim();
+  const match = /^(?:"?([^"<>]{1,80}?)"?\s*)?<([^<>\s@]+@[^<>\s@]+\.[^<>\s@]+)>$/.exec(trimmed);
+  if (match) return { name: match[1]?.trim() || undefined, email: match[2]! };
+  return /^[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+$/.test(trimmed) ? { email: trimmed } : null;
+}
 
 /** Test-mode addresses (see SIGN_IN_TEST_EMAILS), lower-cased. */
 export function isSignInTestEmail(env: Environment, email: string): boolean {

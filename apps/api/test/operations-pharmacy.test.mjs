@@ -898,7 +898,10 @@ test("notification transports use discreet content and validate provider accepta
       "email-accepted",
     );
     const payload = JSON.parse(calls[0].init.body);
-    assert.equal(payload.text, "Sign in to view your update.");
+    // Discreet: the generic title and "sign in" message, in the branded template, and nothing else.
+    assert.equal(payload.subject, "Health Aid update");
+    assert.match(payload.text, /^Health Aid update\n\nSign in to view your update\./);
+    assert.match(payload.html, /Sign in to view your update\./);
     assert.equal(
       calls[0].init.headers["Idempotency-Key"],
       "notification/job-1",

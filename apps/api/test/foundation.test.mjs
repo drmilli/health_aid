@@ -111,6 +111,51 @@ test("web proxy: visitor address trusted only with the shared secret; headers al
   assert.equal(run(trustedProxyAddress(undefined), { "x-health-aid-proxy-secret": secret, "x-health-aid-client-ip": "102.89.1.2" }), undefined);
   assert.throws(() => parseEnvironment({ API_PROXY_SECRET: "short" }), /API_PROXY_SECRET/);
 });
+test("Brevo email: settings checked, sender parsed, HTML and text sent, failures refused", async () => {
+  const secret = "x".repeat(32);
+  const base = { EMAIL_PROVIDER: "brevo", BREVO_API_KEY: "xkeysib-test", AUTH_OTP_SECRET: secret };
+  assert.throws(() => parseEnvironment({ ...base }), /EMAIL_PROVIDER/);
+  assert.throws(() => parseEnvironment({ ...base, EMAIL_FROM: "Health Aid no-reply@healthaid.cc" }), /EMAIL_FROM/);
+  assert.throws(() => parseEnvironment({ PUBLIC_APP_URL: "http://healthaid.cc", NODE_ENV: "production", DATABASE_URL: "postgresql://u:p@db.example/x?sslmode=verify-full", CORS_ORIGINS: "https://healthaid.cc" }), /PUBLIC_APP_URL/);
+  assert.throws(() => parseEnvironment({ PUBLIC_APP_URL: "https://healthaid.cc/path" }), /PUBLIC_APP_URL/);
+  const env = parseEnvironment({ ...base, EMAIL_FROM: "Health Aid <no-reply@healthaid.cc>" });
+  const { sendEmail } = await import("../dist/integrations/email/email.sender.js");
+  const { signInCodeEmail } = await import("../dist/integrations/email/email.templates.js");
+  const original = globalThis.fetch;
+  const calls = [];
+  let status = 201;
+  globalThis.fetch = async (target, init) => {
+    calls.push({ target: String(target), init });
+    return new Response(JSON.stringify({ messageId: "<m1@brevo>" }), { status, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const message = signInCodeEmail(env.PUBLIC_APP_URL, "123456");
+    assert.equal(await sendEmail(env, { to: "a@example.test", ...message, idempotencyKey: "otp/1" }), "<m1@brevo>");
+    assert.equal(calls[0].target, "https://api.brevo.com/v3/smtp/email");
+    assert.equal(calls[0].init.headers["api-key"], "xkeysib-test");
+    const body = JSON.parse(calls[0].init.body);
+    assert.deepEqual(body.sender, { email: "no-reply@healthaid.cc", name: "Health Aid" });
+    assert.deepEqual(body.to, [{ email: "a@example.test" }]);
+    assert.match(body.htmlContent, /123456/);
+    assert.match(body.textContent, /Your code: 123456/);
+    status = 400;
+    await assert.rejects(sendEmail(env, { to: "a@example.test", ...message, idempotencyKey: "otp/2" }), /Rejected/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test("email templates escape inserted text and never add health details", async () => {
+  const { notificationEmail, signInCodeEmail } = await import("../dist/integrations/email/email.templates.js");
+  const note = notificationEmail("https://healthaid.cc", "Health Aid update", "<script>x</script>");
+  assert.equal(note.html.includes("<script>"), false);
+  assert.match(note.html, /&lt;script&gt;/);
+  assert.match(note.html, /https:\/\/healthaid\.cc\/dashboard/);
+  const code = signInCodeEmail("https://healthaid.cc", "654321");
+  assert.equal(code.subject, "Your Health Aid sign-in code");
+  // The code is in the body only, never the subject or the preview line.
+  assert.equal(code.subject.includes("654321"), false);
+  assert.equal(/display:none[^>]*>[^<]*654321/.test(code.html), false);
+});
 test("sign-in test mode: up to 10 valid addresses, matched without case", async () => {
   const { isSignInTestEmail } = await import("../dist/config/environment.js");
   const env = parseEnvironment({ SIGN_IN_TEST_EMAILS: " Tester@Example.test , other@example.test" });
