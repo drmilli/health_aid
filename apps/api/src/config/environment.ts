@@ -86,8 +86,15 @@ export const environmentSchema = z
     WEBAUTHN_ORIGINS: optionalSecret,
     /** Optional for Gmail: defaults to "Health Aid <GMAIL_USER>". */
     EMAIL_FROM: optionalSecret,
-    DATA_PROCESSING_CONSENT_VERSION: optionalSecret,
-    TELEHEALTH_CONSENT_VERSION: optionalSecret,
+    // Spaces around a pasted value would otherwise make every consent check fail.
+    DATA_PROCESSING_CONSENT_VERSION: z.preprocess(
+      (value) => (typeof value === "string" ? value.trim() || undefined : value),
+      z.string().min(1).optional(),
+    ),
+    TELEHEALTH_CONSENT_VERSION: z.preprocess(
+      (value) => (typeof value === "string" ? value.trim() || undefined : value),
+      z.string().min(1).optional(),
+    ),
     VIDEO_PROVIDER: z.enum(["disabled", "daily"]).default("disabled"),
     DAILY_API_KEY: optionalSecret,
     PAYSTACK_SECRET_KEY: optionalSecret,

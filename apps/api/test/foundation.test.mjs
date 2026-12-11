@@ -156,6 +156,12 @@ test("email templates escape inserted text and never add health details", async 
   assert.equal(code.subject.includes("654321"), false);
   assert.equal(/display:none[^>]*>[^<]*654321/.test(code.html), false);
 });
+test("consent versions ignore surrounding spaces", () => {
+  const env = parseEnvironment({ DATA_PROCESSING_CONSENT_VERSION: " 2026-12-v1 ", TELEHEALTH_CONSENT_VERSION: "2026-12-v1\n" });
+  assert.equal(env.DATA_PROCESSING_CONSENT_VERSION, "2026-12-v1");
+  assert.equal(env.TELEHEALTH_CONSENT_VERSION, "2026-12-v1");
+  assert.equal(parseEnvironment({ DATA_PROCESSING_CONSENT_VERSION: "  " }).DATA_PROCESSING_CONSENT_VERSION, undefined);
+});
 test("sign-in test mode: up to 10 valid addresses, matched without case", async () => {
   const { isSignInTestEmail } = await import("../dist/config/environment.js");
   const env = parseEnvironment({ SIGN_IN_TEST_EMAILS: " Tester@Example.test , other@example.test" });
