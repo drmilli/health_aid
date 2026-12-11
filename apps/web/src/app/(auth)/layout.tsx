@@ -1,8 +1,12 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@health-aid/ui";
 import { CheckIcon } from "@/components/app/icons";
+
+/** Signed-in and sign-in pages stay out of search results. */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 const benefits = ["Verified doctors, hospitals and labs", "Video, voice or chat consultations", "Records that stay private unless you share them"];
 

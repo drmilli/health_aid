@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import Link from "next/link";
 import { Alert } from "@health-aid/ui";
 import { contactPage, PageHero, SectionHeading } from "@/features/marketing";
 import { ArrowRight, Plus } from "@/features/marketing/icons";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact",
   description: "How to reach the Health Aid team as a patient, caregiver, partner or clinician.",
-};
+  path: "/contact",
+  shareTitle: "Contact Health Aid",
+  shareDescription: "Whether you're a patient, a caregiver or a healthcare provider, here's how to reach the right team.",
+});
 
 export default function ContactPage() {
   const { hero, details, channels, faqs } = contactPage;

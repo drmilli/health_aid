@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import { Alert } from "@health-aid/ui";
 import { CtaBand, PageHero, SectionHeading, specialtiesPage, type Specialty } from "@/features/marketing";
 import { Shield } from "@/features/marketing/icons";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Specialties",
   description: "Telehealth and in-person care across a wide range of specialties on Health Aid.",
-};
+  path: "/specialties",
+  shareTitle: "Care across the specialties you need",
+  shareDescription: "See a clinician online or in person: general care, skin, teeth, eyes, women's health, mental health and more.",
+});
 
 function SpecialtyCard({ specialty }: { specialty: Specialty }) {
   return (

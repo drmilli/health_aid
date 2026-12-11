@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import { aboutPage, CtaBand, PageHero, SectionHeading } from "@/features/marketing";
 import { LandingImage } from "@/features/marketing/landing-image";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "About",
   description: "Health Aid connects patients with verified providers in one trusted place.",
-};
+  path: "/about",
+  shareTitle: "About Health Aid",
+  shareDescription: "One trusted place for all your healthcare: verified clinicians, clear prices and private records.",
+});
 
 export default function AboutPage() {
   const { hero, purpose, problems, journey, audiences, trust } = aboutPage;
