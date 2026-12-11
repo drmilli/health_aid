@@ -39,6 +39,7 @@ test("diagnostics, preventive services, wallet and logistics", async (t) => {
     "0010_care_wallet_logistics.sql",
     "0011_specialties_equipment_scale_ai.sql",
     "0015_refunds_disputes.sql",
+    "0016_wallet_topup_provider.sql",
   ])
     await db.exec(
       await readFile(
@@ -122,15 +123,14 @@ test("diagnostics, preventive services, wallet and logistics", async (t) => {
       return { query, release };
     },
   };
+  const env = parseEnvironment({
+    NODE_ENV: "test",
+    DATA_PROCESSING_CONSENT_VERSION: "test-v1",
+    TELEHEALTH_CONSENT_VERSION: "tele-v1",
+  });
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ENVIRONMENT)
-    .useValue(
-      parseEnvironment({
-        NODE_ENV: "test",
-        DATA_PROCESSING_CONSENT_VERSION: "test-v1",
-        TELEHEALTH_CONSENT_VERSION: "tele-v1",
-      }),
-    )
+    .useValue(env)
     .overrideProvider(DatabaseService)
     .useValue({ pool })
     .overrideProvider(AuthService)
@@ -1078,7 +1078,7 @@ test("diagnostics, preventive services, wallet and logistics", async (t) => {
           await import("../dist/modules/wallet/wallet.service.js");
         const credit = (
           await db.query(
-            "SELECT * FROM wallet_topups WHERE status='credited' LIMIT 1",
+            "SELECT * FROM wallet_topups WHERE status='credited' AND provider='paystack' LIMIT 1",
           )
         ).rows[0];
         verified.set(credit.id, {
@@ -1110,6 +1110,94 @@ test("diagnostics, preventive services, wallet and logistics", async (t) => {
           requestKey: randomUUID(),
           bookingId: paidBooking.id,
         });
+      },
+    );
+    await t.test(
+      "admins read the wallet limits; Whop top-ups are credited from the webhook's payment id",
+      async () => {
+        const state = await ok(
+          "/admin/wallet/policies/current",
+          "GET",
+          undefined,
+          "admin",
+        );
+        assert.equal(state.policy.enabled, true);
+        assert.equal(state.policy.max_balance_minor, 100000);
+        assert.equal(state.provider, "paystack");
+        assert.equal(state.providerReady, false);
+        await fail("/admin/wallet/policies/current", "GET", undefined, "other");
+        const { PaymentsRepository } =
+          await import("../dist/modules/payments/payments.repository.js");
+        const before = (await ok("/wallet", "GET", undefined, "other"))
+          .balanceMinor;
+        env.WHOP_NGN_ENABLED = "true";
+        try {
+          assert.equal(
+            (
+              await ok(
+                "/admin/wallet/policies/current",
+                "GET",
+                undefined,
+                "admin",
+              )
+            ).provider,
+            "whop",
+          );
+          const topup = await ok(
+            "/wallet/topups",
+            "POST",
+            {
+              requestKey: randomUUID(),
+              amountMinor: 5000,
+            },
+            "other",
+          );
+          assert.equal(topup.provider, "whop");
+          // No Whop payment id yet: checking it changes nothing.
+          assert.equal(
+            (
+              await ok(
+                `/wallet/topups/${topup.id}/reconcile`,
+                "POST",
+                {},
+                "other",
+              )
+            ).status,
+            "pending",
+          );
+          verified.set("pay_synthetic_topup", {
+            reference: topup.id,
+            externalId: "pay_synthetic_topup",
+            amount: 5000,
+            currency: "NGN",
+            paid: true,
+            reversed: false,
+          });
+          const hook = await call("/payments/webhooks/whop", "POST", {
+            id: "evt_synthetic_topup",
+            type: "payment.succeeded",
+            reference: "pay_synthetic_topup",
+          });
+          assert.equal(hook.status, 200);
+          await app.get(PaymentsRepository).processEvents();
+          assert.equal(
+            (
+              await ok(
+                `/wallet/topups/${topup.id}/reconcile`,
+                "POST",
+                {},
+                "other",
+              )
+            ).status,
+            "credited",
+          );
+          assert.equal(
+            (await ok("/wallet", "GET", undefined, "other")).balanceMinor,
+            before + 5000,
+          );
+        } finally {
+          env.WHOP_NGN_ENABLED = "false";
+        }
       },
     );
   } finally {

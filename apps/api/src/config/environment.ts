@@ -104,6 +104,8 @@ export const environmentSchema = z
     WHOP_ACCOUNT_ID: optionalSecret,
     WHOP_MODE: z.enum(["sandbox", "live"]).default("sandbox"),
     WHOP_NGN_ENABLED: z.enum(["false", "true"]).default("false"),
+    /** Run the payment and operations workers inside the API, for hosts without cron jobs. */
+    RUN_JOBS_IN_API: z.enum(["false", "true"]).default("false"),
     FILE_SCAN_URL: optionalSecret,
     FILE_SCAN_TOKEN: optionalSecret,
     AFRICAS_TALKING_API_KEY: optionalSecret,

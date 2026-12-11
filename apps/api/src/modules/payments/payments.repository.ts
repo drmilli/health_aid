@@ -330,6 +330,12 @@ export class PaymentsRepository {
             )
           ).rows[0];
           if (!seed) {
+            // Not a booking or order payment: it may be a wallet top-up. Whop's webhook is the only
+            // place its payment id comes from, so keep it; the top-up is then checked and credited.
+            await c.query(
+              "UPDATE wallet_topups SET external_reference=CASE WHEN provider='whop' THEN COALESCE(external_reference,$3) ELSE external_reference END,next_check_at=now() WHERE id::text=$1 AND provider=$2 AND status='pending'",
+              [v.reference, event.provider, v.externalId],
+            );
             await c.query(
               "UPDATE payment_events SET processed_at=now() WHERE provider=$1 AND event_id=$2",
               [event.provider, event.event_id],

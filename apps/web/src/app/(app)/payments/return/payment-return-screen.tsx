@@ -51,7 +51,7 @@ export function PaymentReturnScreen() {
     let topup: WalletTopup | null = null;
     const readTopup = async () => {
       try {
-        // Asks the server to verify the top-up with Paystack now; it refuses until the payment clears.
+        // Asks the server to verify the top-up with the payment provider now; it refuses until the payment clears.
         return await wallet.reconcile(reference);
       } catch {
         return wallet.readTopup(reference);

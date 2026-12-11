@@ -127,6 +127,21 @@ export interface WalletPolicyInput {
   maxTransactionMinor: number;
   evidenceReference: string;
 }
+export interface WalletPolicy {
+  id: string;
+  enabled: boolean;
+  max_balance_minor: number;
+  max_transaction_minor: number;
+  evidence_reference: string;
+  created_at: string;
+}
+/** The wallet limits in force (none until an administrator sets them) and the top-up payment provider. */
+export interface WalletPolicyState {
+  policy: WalletPolicy | null;
+  provider: "paystack" | "whop";
+  /** False when the provider's keys aren't set on the API, so top-ups can't reach a payment page. */
+  providerReady: boolean;
+}
 export interface WalletPurchaseInput {
   requestKey: string;
   bookingId?: string;
@@ -294,8 +309,10 @@ export function walletApi(c: ApiClient) {
       ),
     refund: (id: string) =>
       c.request(`/wallet/refunds/${enc(id)}`, { method: "POST" }),
+    currentPolicy: () =>
+      c.request<WalletPolicyState>("/admin/wallet/policies/current"),
     policy: (body: WalletPolicyInput) =>
-      c.request("/admin/wallet/policies", { method: "POST", body }),
+      c.request<WalletPolicy>("/admin/wallet/policies", { method: "POST", body }),
     promotion: (body: {
       requestKey: string;
       userId: string;

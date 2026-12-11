@@ -156,6 +156,11 @@ export class HttpPaymentGateway implements PaymentGateway {
                 adaptive_pricing_enabled: false,
               },
               metadata: { payment_reference: input.id },
+              ...(this.env.PAYMENT_RETURN_URL
+                ? {
+                    redirect_url: `${this.env.PAYMENT_RETURN_URL}?reference=${encodeURIComponent(input.id)}`,
+                  }
+                : {}),
             },
             input.id,
           ),

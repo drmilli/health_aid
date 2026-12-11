@@ -113,7 +113,7 @@ function WalletView({ txns, balance, frozen, receipt, onTopUp, onRefresh, topUpE
           <Panel title="Top up your wallet">
             <ChoiceChips name="amount" value={amount} onChange={setAmount} options={amounts.map((value) => ({ value: String(value), label: moneyLabel(value) }))} />
             <p className="mt-3 text-xs text-text-muted">
-              You&apos;ll pay by card, bank transfer or USSD on a secure Paystack page, then come back here.
+              You&apos;ll pay on a secure payment page, then come back here. Your balance updates once the payment is confirmed, usually within a couple of minutes.
             </p>
             {topUpError && <div className="mt-3"><Alert tone="danger">{topUpError}</Alert></div>}
             <button type="button" disabled={busy} onClick={() => void topUp()} className={`${smallPrimary} mt-4 disabled:opacity-50`}>

@@ -11,7 +11,9 @@ import { transaction, audit } from "../../database/transaction";
 import {
   PAYMENT_GATEWAY,
   PaymentGateway,
+  type PaymentProvider,
 } from "../../integrations/payments/payment.gateway";
+import { ENVIRONMENT, type Environment } from "../../config/environment";
 import { PaymentsService } from "../payments/payments.service";
 import { UsersService } from "../users";
 import type { Identity } from "../auth/auth.types";
@@ -29,7 +31,36 @@ export class WalletService {
     private readonly payments: PaymentsService,
     private readonly users: UsersService,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
+    @Inject(ENVIRONMENT) private readonly env: Environment,
   ) {}
+  /** Whop when it is switched on for naira, otherwise Paystack. */
+  private topupProvider(): PaymentProvider {
+    return this.env.WHOP_NGN_ENABLED === "true" ? "whop" : "paystack";
+  }
+  /** The limits in force now (or none), and whether top-ups can reach a payment page. */
+  currentPolicy(actor: string) {
+    return transaction(this.db, async (c) => {
+      const p = (
+        await c.query(
+          "SELECT id,enabled,max_balance_minor,max_transaction_minor,evidence_reference,created_at FROM wallet_policies ORDER BY created_at DESC,id DESC LIMIT 1",
+        )
+      ).rows[0];
+      if (p) await audit(c, actor, "wallet", p.id, "read");
+      const provider = this.topupProvider();
+      return {
+        policy: p ?? null,
+        provider,
+        providerReady:
+          provider === "whop"
+            ? Boolean(
+                this.env.WHOP_API_KEY &&
+                this.env.WHOP_ACCOUNT_ID &&
+                this.env.WHOP_WEBHOOK_SECRET,
+              )
+            : Boolean(this.env.PAYSTACK_SECRET_KEY),
+      };
+    });
+  }
   policy(actor: string, d: WalletPolicyDto) {
     return transaction(this.db, async (c) => {
       if (d.maxTransactionMinor > d.maxBalanceMinor)
@@ -171,15 +202,15 @@ export class WalletService {
         throw new ConflictException();
       const out = (
         await c.query(
-          "INSERT INTO wallet_topups(user_id,request_key,amount_minor) VALUES($1,$2,$3) RETURNING *",
-          [i.userId, d.requestKey, d.amountMinor],
+          "INSERT INTO wallet_topups(user_id,request_key,amount_minor,provider) VALUES($1,$2,$3,$4) RETURNING *",
+          [i.userId, d.requestKey, d.amountMinor, this.topupProvider()],
         )
       ).rows[0];
       await audit(c, i.userId, "wallet", out.id);
       return out;
     });
     if (!r.checkout_url && r.status === "pending") {
-      const url = await this.gateway.checkout("paystack", {
+      const url = await this.gateway.checkout(r.provider, {
         id: r.id,
         amount: r.amount_minor,
         email: i.email,
@@ -207,8 +238,13 @@ export class WalletService {
     });
   }
   async reconcile(user: string, id: string) {
-    await this.topupRead(user, id);
-    const v = await this.gateway.verify("paystack", id);
+    const t = await this.topupRead(user, id);
+    // Whop looks payments up by its own id, which arrives with its webhook. Until then it stays pending.
+    if (t.provider === "whop" && !t.external_reference) return t;
+    const v = await this.gateway.verify(
+      t.provider,
+      t.provider === "whop" ? t.external_reference : id,
+    );
     await transaction(this.db, async (c) => {
       await this.lock(c, user);
       const r = (

@@ -26,6 +26,7 @@ import { HealthController } from "./health/health.controller";
 import { StatusController } from "./health/status.controller";
 import { DefaultDenyGuard } from "./common/guards/default-deny.guard";
 import { StorageModule } from "./integrations/storage/storage.module";
+import { BackgroundJobsService } from "./jobs/background-jobs.service";
 @Module({
   imports: [
     SpecialtiesModule,
@@ -53,6 +54,9 @@ import { StorageModule } from "./integrations/storage/storage.module";
     LogisticsModule,
   ],
   controllers: [HealthController, StatusController],
-  providers: [{ provide: APP_GUARD, useClass: DefaultDenyGuard }],
+  providers: [
+    { provide: APP_GUARD, useClass: DefaultDenyGuard },
+    BackgroundJobsService,
+  ],
 })
 export class AppModule {}

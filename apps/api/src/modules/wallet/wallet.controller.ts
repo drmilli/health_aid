@@ -69,6 +69,11 @@ export class WalletAdminController {
   ) {
     return this.service.reviewQueue(r.identity.userId, q.offset);
   }
+  @Get("policies/current") @Header("Cache-Control", "no-store") current(
+    @Req() r: AuthenticatedRequest,
+  ) {
+    return this.service.currentPolicy(r.identity.userId);
+  }
   @Post("policies") policy(
     @Req() r: AuthenticatedRequest,
     @Body() d: WalletPolicyDto,
