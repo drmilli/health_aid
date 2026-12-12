@@ -11,6 +11,16 @@ import {
   Max,
   Min,
 } from "class-validator";
+export const EQUIPMENT_CATEGORIES = [
+  "mobility",
+  "monitoring",
+  "respiratory",
+  "beds_furniture",
+  "consumables",
+  "hygiene_supplies",
+  "mother_baby",
+  "other",
+];
 export class EquipmentProductDto {
   @ApiProperty({ type: "string", minLength: 1, maxLength: 60 })
   @IsString()
@@ -71,6 +81,10 @@ export class EquipmentProductDto {
   @IsInt()
   @Min(1)
   version?: number;
+  @ApiPropertyOptional({ type: "string", enum: EQUIPMENT_CATEGORIES })
+  @IsOptional()
+  @IsIn(EQUIPMENT_CATEGORIES)
+  category?: string;
 }
 export class EquipmentOrderDto {
   @ApiProperty({ type: "string", format: "uuid" })

@@ -52,6 +52,7 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
     "0012_service_ratings.sql",
     "0015_refunds_disputes.sql",
     "0016_wallet_topup_provider.sql",
+    "0017_equipment_categories_hygiene.sql",
   ])
     await db.exec(
       await readFile(
@@ -431,7 +432,10 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
           },
           "admin",
         );
-        assert.equal((await ok("/equipment/catalogue", "GET")).items.length, 1);
+        const listed = (await ok("/equipment/catalogue", "GET")).items;
+        assert.equal(listed.length, 1);
+        assert.equal(listed[0].category, "other");
+        assert.equal(listed[0].vendor_name, "Synthetic Equipment Supplier");
         const create = {
           productId: product.id,
           requestKey: randomUUID(),
@@ -1023,6 +1027,44 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
         await fail("/directory/search?sort=price", "GET");
       },
     );
+    await t.test("fumigation and hygiene requests are quoted and scheduled by operations staff", async () => {
+      const day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+      const body = {
+        requestKey: randomUUID(),
+        service: "fumigation",
+        property: "home",
+        rooms: 4,
+        address: "12 Synthetic Close, Lekki",
+        city: "Lagos",
+        preferredDate: day,
+        timeWindow: "morning",
+        notes: "Cockroaches in the kitchen",
+      };
+      let request = await ok("/hygiene/requests", "POST", body);
+      assert.equal(request.state, "submitted");
+      assert.equal((await ok("/hygiene/requests", "POST", body)).id, request.id);
+      await fail("/hygiene/requests", "POST", { ...body, rooms: 5 });
+      await fail("/hygiene/requests", "POST", { ...body, requestKey: randomUUID(), preferredDate: "2020-01-01" });
+      await fail("/hygiene/requests", "POST", { ...body, requestKey: randomUUID(), service: "surgery" });
+      assert.equal((await ok("/hygiene/requests", "GET", undefined, "other")).items.length, 0);
+      await fail("/hygiene/admin/requests", "GET");
+      const queue = await ok("/hygiene/admin/requests?state=submitted", "GET", undefined, "admin");
+      assert.ok(queue.items.some((item) => item.id === request.id && item.first_name === "Test"));
+      await fail(`/hygiene/admin/requests/${request.id}`, "POST", { version: request.version, action: "complete" }, "admin");
+      await fail(`/hygiene/admin/requests/${request.id}`, "POST", { version: request.version, action: "quote" }, "admin");
+      request = await ok(`/hygiene/admin/requests/${request.id}`, "POST", { version: request.version, action: "quote", quoteMinor: 2500000, note: "Includes two treatments" }, "admin");
+      assert.equal(request.state, "quoted");
+      assert.equal(request.quote_minor, 2500000);
+      request = await ok(`/hygiene/admin/requests/${request.id}`, "POST", { version: request.version, action: "schedule", scheduledFor: `${day}T09:00:00.000Z` }, "admin");
+      assert.equal(request.state, "scheduled");
+      await fail(`/hygiene/requests/${request.id}/cancel`, "POST", { version: request.version });
+      await fail(`/hygiene/requests/${request.id}/cancel`, "POST", { version: request.version }, "other");
+      request = await ok(`/hygiene/admin/requests/${request.id}`, "POST", { version: request.version, action: "complete" }, "admin");
+      assert.equal(request.state, "completed");
+      const second = await ok("/hygiene/requests", "POST", { ...body, requestKey: randomUUID(), service: "disinfection" });
+      const cancelled = await ok(`/hygiene/requests/${second.id}/cancel`, "POST", { version: second.version });
+      assert.equal(cancelled.state, "cancelled");
+    });
   } finally {
     await app.close();
     await db.close();

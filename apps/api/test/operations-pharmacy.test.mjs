@@ -45,6 +45,7 @@ test("notifications, support, admin and pharmacy", async (t) => {
     "0014_staff_passkeys.sql",
     "0015_refunds_disputes.sql",
     "0016_wallet_topup_provider.sql",
+    "0017_equipment_categories_hygiene.sql",
   ])
     await db.exec(
       await readFile(

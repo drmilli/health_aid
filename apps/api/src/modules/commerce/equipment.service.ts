@@ -29,7 +29,7 @@ export class EquipmentService {
     return transaction(this.db, async (c) => ({
       items: (
         await c.query(
-          "SELECT p.id,p.organization_id,p.sku,p.name,p.specifications,p.certification_reference,p.warranty_months,p.usage_guide,p.returns_policy,p.price_minor,p.rental_daily_minor,p.deposit_minor,p.stock,p.installation_available,p.version FROM equipment_products p JOIN partner_profiles o ON o.organization_id=p.organization_id WHERE p.active AND p.compliance_approved AND o.category='equipment_vendor' AND o.status='verified' AND o.verification_expires_at>now() ORDER BY p.name,p.id LIMIT 50 OFFSET $1",
+          "SELECT p.id,p.organization_id,org.name AS vendor_name,o.city AS vendor_city,p.category,p.sku,p.name,p.specifications,p.certification_reference,p.warranty_months,p.usage_guide,p.returns_policy,p.price_minor,p.rental_daily_minor,p.deposit_minor,p.stock,p.installation_available,p.version FROM equipment_products p JOIN partner_profiles o ON o.organization_id=p.organization_id JOIN organizations org ON org.id=p.organization_id WHERE p.active AND p.compliance_approved AND o.category='equipment_vendor' AND o.status='verified' AND o.verification_expires_at>now() ORDER BY p.name,p.id LIMIT 50 OFFSET $1",
           [offset],
         )
       ).rows,
@@ -88,17 +88,18 @@ export class EquipmentService {
         d.stock,
         d.installationAvailable,
         d.active,
+        d.category ?? old?.category ?? "other",
       ];
       const r = old
         ? (
             await c.query(
-              "UPDATE equipment_products SET organization_id=$1,sku=$2,name=$3,specifications=$4,certification_reference=$5,warranty_months=$6,usage_guide=$7,returns_policy=$8,price_minor=$9,rental_daily_minor=$10,deposit_minor=$11,stock=$12,installation_available=$13,active=$14,version=version+1 WHERE id=$15 RETURNING *",
+              "UPDATE equipment_products SET organization_id=$1,sku=$2,name=$3,specifications=$4,certification_reference=$5,warranty_months=$6,usage_guide=$7,returns_policy=$8,price_minor=$9,rental_daily_minor=$10,deposit_minor=$11,stock=$12,installation_available=$13,active=$14,category=$15,version=version+1 WHERE id=$16 RETURNING *",
               [...values, id],
             )
           ).rows[0]
         : (
             await c.query(
-              "INSERT INTO equipment_products(organization_id,sku,name,specifications,certification_reference,warranty_months,usage_guide,returns_policy,price_minor,rental_daily_minor,deposit_minor,stock,installation_available,active) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *",
+              "INSERT INTO equipment_products(organization_id,sku,name,specifications,certification_reference,warranty_months,usage_guide,returns_policy,price_minor,rental_daily_minor,deposit_minor,stock,installation_available,active,category) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *",
               values,
             )
           ).rows[0];
@@ -246,7 +247,7 @@ export class EquipmentService {
         );
       const rows = (
         await c.query(
-          `SELECT id,state,mode,quantity,total_minor,deposit_minor,version,created_at FROM equipment_orders WHERE ${org ? "organization_id" : "patient_user_id"}=$1 ORDER BY created_at DESC,id LIMIT 50 OFFSET $2`,
+          `SELECT id,state,mode,quantity,rental_days,total_minor,deposit_minor,version,created_at,snapshot->>'name' AS product_name FROM equipment_orders WHERE ${org ? "organization_id" : "patient_user_id"}=$1 ORDER BY created_at DESC,id LIMIT 50 OFFSET $2`,
           [org ?? actor, offset],
         )
       ).rows;

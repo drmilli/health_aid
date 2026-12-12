@@ -11,6 +11,7 @@ const items: PortalNavItem[] = [
   { href: "/admin/audit-logs", label: "Audit log", icon: "ReceiptIcon" },
   { href: "/admin/orders", label: "Orders & bookings", icon: "PackageIcon" },
   { href: "/admin/disputes", label: "Disputes & refunds", icon: "AlertIcon" },
+  { href: "/admin/hygiene", label: "Fumigation & hygiene", icon: "SparklesIcon" },
   { href: "/admin/wallet", label: "Wallet settings", icon: "WalletIcon" },
   { href: "/admin/commissions", label: "Commissions & pricing", icon: "ReceiptIcon" },
   { href: "/admin/content", label: "Content moderation", icon: "FileIcon" },

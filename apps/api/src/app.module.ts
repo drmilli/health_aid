@@ -1,5 +1,6 @@
 import { SpecialtiesModule } from "./modules/specialties/specialties.module";
 import { EquipmentModule } from "./modules/commerce/equipment.module";
+import { HygieneModule } from "./modules/hygiene/hygiene.module";
 import { ReviewsModule } from "./modules/reviews/reviews.module";
 import { ScaleModule } from "./modules/scale/scale.module";
 import { AiModule } from "./modules/ai/ai.module";
@@ -31,6 +32,7 @@ import { BackgroundJobsService } from "./jobs/background-jobs.service";
   imports: [
     SpecialtiesModule,
     EquipmentModule,
+    HygieneModule,
     ReviewsModule,
     ScaleModule,
     AiModule,

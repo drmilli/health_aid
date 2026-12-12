@@ -2,26 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { ComponentType, ReactNode, SVGProps } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@health-aid/ui";
 import type { UserProfile } from "@health-aid/types";
 import {
   ArrowRight,
-  BuildingIcon,
-  CartIcon,
   AssistantIcon,
   CheckIcon,
   ChevronRight,
-  EyeOffIcon,
-  HeartIcon,
-  PillIcon,
-  VideoIcon,
 } from "@/components/app/icons";
 import type { Booking } from "@/features/bookings/bookings-provider";
 import { dayParts, formatLabels, timeLabel } from "@/features/providers/format";
 import { isAvailable } from "@/components/app/nav-items";
-
-type Icon = ComponentType<SVGProps<SVGSVGElement> & { className?: string }>;
 
 const providerFor = (booking: Booking) => booking.provider;
 export const byDateTime = (a: Booking, b: Booking) => (a.date + a.time).localeCompare(b.date + b.time);
@@ -153,32 +145,32 @@ export function CareRoutes() {
   );
 }
 
-type ListRoute = { href: string; title: string; sub: string; icon: Icon };
+type ServiceRoute = { href: string; title: string; sub: string; emoji: string; tint: string };
 
-const listRoutes: ListRoute[] = [
-  { href: "/consult/now", title: "See a clinician now", sub: "Free online visit, no booking", icon: VideoIcon },
-  { href: "/pharmacy", title: "Pharmacy", sub: "Medicines delivered or for pickup", icon: PillIcon },
-  { href: "/wellness", title: "Preventive & wellness", sub: "Screenings, vaccines, physio", icon: HeartIcon },
-  { href: "/shop", title: "Equipment", sub: "Monitors, mobility, supplies", icon: CartIcon },
-  { href: "/private-care", title: "Private care", sub: "Sexual and mental health, discreetly", icon: EyeOffIcon },
-  { href: "/facilities", title: "Find a facility", sub: "Hospitals, labs and pharmacies", icon: BuildingIcon },
+const serviceRoutes: ServiceRoute[] = [
+  { href: "/consult/now", title: "See a clinician now", sub: "Free online visit", emoji: "🩺", tint: "bg-accent-300/60" },
+  { href: "/pharmacy", title: "Pharmacy", sub: "Medicines delivered", emoji: "💊", tint: "bg-peach-200/70" },
+  { href: "/equipment", title: "Medical equipment", sub: "Buy or rent, supplies", emoji: "🦽", tint: "bg-olive-200/70" },
+  { href: "/hygiene", title: "Fumigation & hygiene", sub: "Pest control, disinfection", emoji: "🧴", tint: "bg-sky-100" },
+  { href: "/wellness", title: "Preventive & wellness", sub: "Screenings, vaccines, physio", emoji: "🌿", tint: "bg-brand-100" },
+  { href: "/private-care", title: "Private care", sub: "Sexual & mental health", emoji: "🔒", tint: "bg-coral-100" },
+  { href: "/facilities", title: "Find a facility", sub: "Hospitals, labs, pharmacies", emoji: "🏥", tint: "bg-sun-100" },
 ];
 
 export function MoreServices() {
-  const routes = listRoutes.filter((route) => isAvailable(route.href));
+  const routes = serviceRoutes.filter((route) => isAvailable(route.href));
   return (
     <section aria-labelledby="more-heading">
-      <SectionHeading id="more-heading" title="More services" />
-      <ul className={cn("overflow-hidden rounded-3xl bg-surface ring-1 ring-border", routes.length > 1 && "sm:grid sm:grid-cols-2 sm:gap-px sm:bg-border")}>
-        {routes.map(({ href, title, sub, icon: RouteIcon }, index) => (
-          <li key={href} className={cn("bg-surface", index > 0 && "border-t border-border sm:border-0")}>
-            <Link href={href} className="flex items-center gap-3.5 px-4 py-3.5 hover:bg-surface-muted">
-              <RouteIcon className="size-[22px] shrink-0 text-brand-700" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-medium text-text">{title}</span>
-                <span className="block truncate text-[13px] text-text-muted">{sub}</span>
+      <SectionHeading id="more-heading" title="Services" />
+      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:gap-3">
+        {routes.map(({ href, title, sub, emoji, tint }) => (
+          <li key={href}>
+            <Link href={href} className={cn("group flex h-full flex-col gap-3 rounded-3xl p-3.5 transition hover:-translate-y-0.5", tint)}>
+              <span aria-hidden className="grid size-11 place-items-center rounded-2xl bg-white text-[22px] shadow-sm">{emoji}</span>
+              <span className="min-w-0">
+                <span className="block text-[14px] font-semibold leading-snug text-text">{title}</span>
+                <span className="mt-0.5 block text-[12.5px] leading-snug text-text-muted">{sub}</span>
               </span>
-              <ChevronRight className="size-4 shrink-0 text-text-muted/70" />
             </Link>
           </li>
         ))}

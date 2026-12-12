@@ -40,6 +40,7 @@ test("diagnostics, preventive services, wallet and logistics", async (t) => {
     "0011_specialties_equipment_scale_ai.sql",
     "0015_refunds_disputes.sql",
     "0016_wallet_topup_provider.sql",
+    "0017_equipment_categories_hygiene.sql",
   ])
     await db.exec(
       await readFile(
