@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { EmptyState } from "@health-aid/ui";
-import { InitialsAvatar } from "@/components/app/avatar";
+import { ProfileAvatar } from "@/components/app/avatar";
 import { SearchIcon } from "@/components/app/icons";
 import { useSession } from "@/features/auth";
 import { useBookings } from "@/features/bookings/bookings-provider";
@@ -26,7 +26,6 @@ export function DashboardScreen({ providers, providersFailed }: { providers: Pro
   const user = session.status === "authenticated" ? session.user : null;
   const profile = user?.profile ?? null;
   const firstName = profile?.firstName;
-  const fullName = profile ? `${profile.firstName} ${profile.lastName}` : (user?.email ?? "");
   const { hello, date } = useMemo(() => greeting(), []);
   const { bookings } = useBookings();
 
@@ -41,7 +40,7 @@ export function DashboardScreen({ providers, providersFailed }: { providers: Pro
         </div>
         <NotificationsBell />
         <Link href="/settings" aria-label="Profile" className="shrink-0 lg:hidden">
-          <InitialsAvatar name={fullName} />
+          <ProfileAvatar gender={profile?.gender} />
         </Link>
       </header>
 

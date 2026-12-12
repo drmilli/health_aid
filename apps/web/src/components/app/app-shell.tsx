@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { cn, Logo } from "@health-aid/ui";
 import { useSession } from "@/features/auth";
-import { InitialsAvatar } from "./avatar";
+import { ProfileAvatar } from "./avatar";
 import { ChevronRight, PlusIcon } from "./icons";
 import { immersivePrefixes, isActive, sidebarGroups, tabItems } from "./nav-items";
 
@@ -62,7 +62,7 @@ function Sidebar() {
             aria-current={accountActive ? "page" : undefined}
             className={cn("flex items-center gap-3 rounded-xl p-2 hover:bg-white/10", accountActive && "bg-white/10")}
           >
-            <InitialsAvatar name={name} className="size-9 text-xs" />
+            <ProfileAvatar gender={user.profile?.gender} className="size-9 text-xl ring-0" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium text-white">{name}</span>
               <span className="block truncate text-xs text-white/60">View profile</span>
@@ -75,26 +75,36 @@ function Sidebar() {
   );
 }
 
+/** One colour from the brand palette per tab: the icon is tinted with it, and the current tab fills with it. */
+const tabColours: Record<string, { icon: string; pill: string }> = {
+  "/dashboard": { icon: "text-accent-400", pill: "bg-accent-400" },
+  "/search": { icon: "text-peach-200", pill: "bg-peach-200" },
+  "/assistant": { icon: "text-olive-200", pill: "bg-olive-200" },
+  "/bookings": { icon: "text-brand-200", pill: "bg-brand-200" },
+  "/settings": { icon: "text-cream", pill: "bg-cream" },
+};
+
 function BottomTabs() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Patient" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden">
-      <ul className="pointer-events-auto mx-auto flex h-16 max-w-md items-center justify-between rounded-full bg-brand-950 px-2 shadow-[0_10px_30px_-8px_rgba(28,46,28,0.6)]">
+    <nav aria-label="Patient" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(10px,env(safe-area-inset-bottom))] sm:px-4 lg:hidden">
+      <ul className="pointer-events-auto mx-auto grid max-w-lg grid-cols-5 gap-1 rounded-[28px] bg-brand-950 p-1.5 shadow-[0_10px_30px_-8px_rgba(28,46,28,0.6)]">
         {tabItems.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
+          const colour = tabColours[item.href] ?? { icon: "text-accent-400", pill: "bg-accent-400" };
           return (
-            <li key={item.href}>
+            <li key={item.href} className="min-w-0">
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-12 items-center justify-center rounded-full transition-all duration-300 ease-out",
-                  active ? "gap-2 bg-accent-400 pl-3.5 pr-4 text-brand-950" : "w-12 text-white/60 hover:text-white",
+                  "flex h-14 flex-col items-center justify-center gap-1 rounded-[22px] px-1 transition-colors duration-200",
+                  active ? cn(colour.pill, "text-brand-950") : "text-white/70 hover:bg-white/10 hover:text-white",
                 )}
               >
-                <Icon className="size-[22px] shrink-0" strokeWidth={active ? 2 : 1.75} />
-                <span className={cn("text-[13px] font-semibold", !active && "sr-only")}>{item.label}</span>
+                <Icon className={cn("size-[22px] shrink-0", !active && colour.icon)} strokeWidth={active ? 2.2 : 1.75} />
+                <span className={cn("max-w-full truncate text-[11px] leading-none", active ? "font-semibold" : "font-medium")}>{item.label}</span>
               </Link>
             </li>
           );

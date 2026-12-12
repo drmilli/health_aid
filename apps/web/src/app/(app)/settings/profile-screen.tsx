@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
-import { InitialsAvatar } from "@/components/app/avatar";
+import { ProfileAvatar } from "@/components/app/avatar";
 import { BellIcon, BookIcon, ChevronRight, FolderIcon, GlobeIcon, HelpIcon, LockIcon, LogoutIcon, PackageIcon, ReceiptIcon, UserIcon, UsersIcon } from "@/components/app/icons";
 import { isAvailable } from "@/components/app/nav-items";
 import { ScreenHeader } from "@/components/app/screen-header";
@@ -60,7 +60,7 @@ export function ProfileScreen() {
       <div className="space-y-5 px-4 lg:px-0">
         <section className="relative overflow-hidden rounded-3xl bg-brand-900 p-6 text-white">
           <div className="relative flex items-center gap-4">
-            <InitialsAvatar name={name} className="size-16 bg-white text-lg text-brand-900" />
+            <ProfileAvatar gender={profile?.gender} className="size-16 text-4xl ring-4 ring-white/20" />
             <div className="min-w-0">
               <p className="truncate text-xl font-semibold">{name}</p>
               <p className="truncate text-sm text-white/80">{user.email}</p>
