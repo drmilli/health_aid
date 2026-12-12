@@ -33,13 +33,13 @@ export function Logo({ className, variant = "dark", showWordmark = true }: LogoP
       role="img"
       aria-label="Health Aid"
       className={cn(
-        "inline-flex items-center gap-2",
-        variant === "light" && "rounded-full bg-white py-1.5 pl-2.5 pr-3.5 shadow-sm",
+        "inline-flex items-center gap-1.5 sm:gap-2",
+        variant === "light" && "rounded-full bg-white py-1.5 pl-2 pr-3 shadow-sm sm:pl-2.5 sm:pr-3.5",
         className,
       )}
     >
-      <img src={MARK.src} width={MARK.width} height={MARK.height} alt="" className="h-10 w-auto shrink-0" />
-      {showWordmark && <img src={WORDMARK.src} width={WORDMARK.width} height={WORDMARK.height} alt="" className="h-[27px] w-auto" />}
+      <img src={MARK.src} width={MARK.width} height={MARK.height} alt="" className="h-8 w-auto shrink-0 sm:h-10" />
+      {showWordmark && <img src={WORDMARK.src} width={WORDMARK.width} height={WORDMARK.height} alt="" className="h-[21px] w-auto sm:h-[27px]" />}
     </span>
   );
 }

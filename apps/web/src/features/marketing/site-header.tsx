@@ -13,11 +13,11 @@ export function SiteHeader({ variant = "solid" }: { variant?: "overlay" | "solid
         className={cn(
           "flex items-center justify-between gap-4",
           overlay
-            ? "mx-3 mt-3 h-16 rounded-full bg-brand-950/40 pl-4 pr-2 ring-1 ring-white/15 backdrop-blur-md sm:mx-5 sm:mt-5 sm:pl-6"
+            ? "mx-3 mt-3 h-16 rounded-full bg-brand-950/40 pl-2 pr-2 ring-1 ring-white/15 backdrop-blur-md sm:mx-5 sm:mt-5 sm:pl-6"
             : "mx-auto h-20 max-w-7xl px-4 sm:px-6",
         )}
       >
-        <Link href="/" aria-label="Health Aid home">
+        <Link href="/" aria-label="Health Aid home" className="shrink-0">
           <Logo variant={overlay ? "light" : "dark"} />
         </Link>
 
@@ -39,10 +39,11 @@ export function SiteHeader({ variant = "solid" }: { variant?: "overlay" | "solid
           </ul>
         </nav>
 
-        <div className="flex items-center gap-2">
-          <PillLink href="/sign-in" tone={overlay ? "lime" : "dark"}>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <PillLink href="/sign-in" tone={overlay ? "lime" : "dark"} className="max-[379px]:gap-0 max-[379px]:pl-1.5">
             <span className="hidden sm:inline">Book appointment</span>
-            <span className="sm:hidden">Book</span>
+            {/* Very narrow phones: just the arrow, with the name kept for screen readers. */}
+            <span className="sr-only min-[380px]:not-sr-only sm:hidden">Book</span>
           </PillLink>
 
           {/* Mobile menu: native disclosure, works without JavaScript. */}
