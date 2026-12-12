@@ -31,13 +31,13 @@ export const about = {
     label: "Kinds of services in one place",
     items: [
       "Hospitals & clinics",
+      "Pharmacies",
       "Laboratories",
       "Imaging centres",
-      "Pharmacies",
       "Wellness",
+      "Medical tourism (care abroad)",
+      "Fumigation services",
       "Medical equipment & consumables",
-      "Fumigation & hygiene",
-      "Medical referrals abroad (medical tourism)",
     ],
   },
   features: [
