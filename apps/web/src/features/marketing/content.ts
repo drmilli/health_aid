@@ -34,6 +34,7 @@ export const about = {
       "Pharmacies",
       "Laboratories",
       "Imaging centres",
+      "Physiotherapy",
       "Wellness",
       "Medical tourism (care abroad)",
       "Fumigation services",
