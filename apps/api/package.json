@@ -19,7 +19,8 @@
     "payments:process": "node scripts/payments-process.mjs",
     "files:process": "node scripts/files-process.mjs",
     "operations:process": "node scripts/operations-process.mjs",
-    "staff:setup-code": "pnpm build && node scripts/staff-setup-code.mjs"
+    "staff:setup-code": "pnpm build && node scripts/staff-setup-code.mjs",
+    "db:seed-demo": "node scripts/seed-demo.mjs"
   },
   "type": "commonjs",
   "dependencies": {
