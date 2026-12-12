@@ -80,25 +80,39 @@ function splitMoney(kobo: number) {
   return { whole: whole ?? "", fraction };
 }
 
+/** One palette colour per kind of money, used on its button, filter, icon tile and amount. */
+const kindColour: Record<WalletTxn["kind"], { tile: string; text: string }> = {
+  topup: { tile: "bg-accent-400", text: "text-accent-300" },
+  payment: { tile: "bg-peach-200", text: "text-peach-200" },
+  refund: { tile: "bg-olive-200", text: "text-olive-200" },
+  credit: { tile: "bg-cream", text: "text-cream" },
+};
+const filterColour: Record<Filter, string> = {
+  all: "bg-white text-brand-950",
+  topup: "bg-accent-400 text-brand-950",
+  payment: "bg-peach-200 text-brand-950",
+  refund: "bg-olive-200 text-brand-950",
+};
+
 /** Arrow for each kind of entry: money in points down-left, money out points up-right. */
 function EntryIcon({ kind }: { kind: WalletTxn["kind"] }) {
-  const tone = { topup: "text-accent-400", refund: "text-olive-200", credit: "text-peach-200", payment: "text-white/80" }[kind];
-  if (kind === "credit") return <SparklesIcon className={cn("size-5", tone)} />;
-  return <ArrowUpRight className={cn("size-5", tone, kind !== "payment" && "rotate-180")} />;
+  if (kind === "credit") return <SparklesIcon className="size-5 text-brand-950" />;
+  return <ArrowUpRight className={cn("size-5 text-brand-950", kind !== "payment" && "rotate-180")} />;
 }
 
-function ActionButton({ label, onClick, active, disabled, children }: { label: string; onClick?: () => void; active?: boolean; disabled?: boolean; children: ReactNode }) {
+function ActionButton({ label, tile, onClick, active, disabled, children }: { label: string; tile: string; onClick?: () => void; active?: boolean; disabled?: boolean; children: ReactNode }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-pressed={active} className="group flex flex-col items-center gap-2 disabled:opacity-50">
       <span
         className={cn(
-          "grid size-14 place-items-center rounded-2xl transition-colors",
-          active ? "bg-brand-950 text-accent-400 ring-2 ring-brand-950/20" : "bg-brand-950/90 text-accent-300 group-hover:bg-brand-950 group-disabled:group-hover:bg-brand-950/90",
+          "grid size-14 place-items-center rounded-2xl text-brand-950 transition-transform group-hover:-translate-y-0.5 group-disabled:group-hover:translate-y-0",
+          tile,
+          active && "ring-4 ring-white/70",
         )}
       >
         {children}
       </span>
-      <span className="text-xs font-semibold text-brand-950">{label}</span>
+      <span className="text-xs font-semibold text-white">{label}</span>
     </button>
   );
 }
@@ -125,7 +139,9 @@ export function WalletView({ txns, balance, frozen, receipt, onTopUp, onRefresh,
   }
 
   return (
-    <div className="min-h-dvh bg-brand-950 pb-6 text-white lg:min-h-full lg:pb-12">
+    <div className="relative isolate min-h-dvh overflow-hidden bg-brand-950 pb-6 text-white lg:min-h-full lg:pb-12">
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 -z-10 size-72 rounded-full bg-peach-200/25 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -left-28 top-64 -z-10 size-72 rounded-full bg-olive-200/20 blur-3xl" />
       <div className="mx-auto w-full max-w-3xl px-4 pt-4 lg:px-10 lg:pt-10">
         <header className="flex items-center justify-between gap-3">
           <Link href="/settings" aria-label="Back to profile" className="grid size-11 place-items-center rounded-2xl bg-white/10 transition-colors hover:bg-white/15">
@@ -142,7 +158,7 @@ export function WalletView({ txns, balance, frozen, receipt, onTopUp, onRefresh,
         </header>
 
         {/* Balance card */}
-        <section aria-label="Balance" className="mt-5 rounded-[30px] bg-gradient-to-br from-accent-300 via-accent-400 to-olive-200 p-5 text-brand-950 shadow-[0_20px_40px_-20px_rgba(177,204,159,0.6)] sm:p-6">
+        <section aria-label="Balance" className="mt-5 rounded-[30px] bg-gradient-to-br from-peach-200 via-olive-200 to-accent-400 p-5 text-brand-950 shadow-[0_24px_48px_-24px_rgba(245,216,186,0.55)] sm:p-6">
           <div className="flex items-center justify-between">
             <p className="flex items-center gap-2 text-sm font-medium"><WalletIcon className="size-4" />Health Aid wallet</p>
             <button type="button" onClick={() => setHidden((value) => !value)} aria-pressed={hidden} className="rounded-full bg-brand-950/10 px-3 py-1 text-xs font-semibold hover:bg-brand-950/15">
@@ -166,17 +182,17 @@ export function WalletView({ txns, balance, frozen, receipt, onTopUp, onRefresh,
             </p>
           )}
 
-          <div className="mt-6 grid grid-cols-4 gap-2 rounded-3xl bg-white/35 p-3 ring-1 ring-white/50">
-            <ActionButton label="Top up" onClick={() => setTopping((value) => !value)} active={topping} disabled={frozen}>
+          <div className="mt-6 grid grid-cols-4 gap-2 rounded-3xl bg-brand-950 p-3 shadow-inner">
+            <ActionButton label="Top up" tile="bg-accent-400" onClick={() => setTopping((value) => !value)} active={topping} disabled={frozen}>
               <PlusIcon className="size-6" />
             </ActionButton>
-            <ActionButton label="Payments" onClick={() => setFilter(filter === "payment" ? "all" : "payment")} active={filter === "payment"}>
+            <ActionButton label="Payments" tile="bg-peach-200" onClick={() => setFilter(filter === "payment" ? "all" : "payment")} active={filter === "payment"}>
               <ArrowUpRight className="size-6" />
             </ActionButton>
-            <ActionButton label="Refunds" onClick={() => setFilter(filter === "refund" ? "all" : "refund")} active={filter === "refund"}>
+            <ActionButton label="Refunds" tile="bg-olive-200" onClick={() => setFilter(filter === "refund" ? "all" : "refund")} active={filter === "refund"}>
               <ArrowUpRight className="size-6 rotate-180" />
             </ActionButton>
-            <ActionButton label="Statement" disabled>
+            <ActionButton label="Statement" tile="bg-cream" disabled>
               <DownloadIcon className="size-6" />
             </ActionButton>
           </div>
@@ -193,7 +209,10 @@ export function WalletView({ txns, balance, frozen, receipt, onTopUp, onRefresh,
 
           {topping && (
             <section aria-labelledby="topup-title" className="rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/10">
-              <h2 id="topup-title" className="text-xl font-medium">Top up your wallet</h2>
+              <h2 id="topup-title" className="flex items-center gap-2.5 text-xl font-medium">
+                <span className="grid size-9 place-items-center rounded-xl bg-accent-400 text-brand-950"><PlusIcon className="size-5" /></span>
+                Top up your wallet
+              </h2>
               <div role="radiogroup" aria-label="Amount" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {amounts.map((value) => {
                   const selected = String(value) === amount;
@@ -206,7 +225,7 @@ export function WalletView({ txns, balance, frozen, receipt, onTopUp, onRefresh,
                       onClick={() => setAmount(String(value))}
                       className={cn(
                         "rounded-2xl px-3 py-3 text-sm font-semibold tabular-nums transition-colors",
-                        selected ? "bg-accent-400 text-brand-950" : "bg-white/10 text-white hover:bg-white/15",
+                        selected ? "bg-peach-200 text-brand-950" : "bg-white/10 text-white hover:bg-white/15",
                       )}
                     >
                       {moneyLabel(value)}
@@ -238,7 +257,7 @@ export function WalletView({ txns, balance, frozen, receipt, onTopUp, onRefresh,
                   onClick={() => setFilter(item.value)}
                   className={cn(
                     "shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-colors",
-                    filter === item.value ? "bg-accent-400 text-brand-950" : "bg-white/10 text-white/80 hover:bg-white/15",
+                    filter === item.value ? filterColour[item.value] : "bg-white/10 text-white/80 hover:bg-white/15",
                   )}
                 >
                   {item.label}
@@ -253,7 +272,7 @@ export function WalletView({ txns, balance, frozen, receipt, onTopUp, onRefresh,
                 {visible.map((txn) => (
                   <li key={txn.id}>
                     <button type="button" onClick={() => setOpen(txn)} className="flex w-full items-center gap-3 rounded-2xl bg-white/[0.06] p-3 text-left ring-1 ring-white/5 transition-colors hover:bg-white/10">
-                      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/10">
+                      <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl", kindColour[txn.kind].tile)}>
                         <EntryIcon kind={txn.kind} />
                       </span>
                       <span className="min-w-0 flex-1">
@@ -262,7 +281,7 @@ export function WalletView({ txns, balance, frozen, receipt, onTopUp, onRefresh,
                           {dayParts(txn.date).medium} · {txn.status === "pending" ? "Pending" : kindName[txn.kind]}
                         </span>
                       </span>
-                      <span className={cn("shrink-0 text-sm font-semibold tabular-nums", txn.amountKobo < 0 ? "text-white/90" : "text-accent-400")}>
+                      <span className={cn("shrink-0 text-sm font-semibold tabular-nums", kindColour[txn.kind].text)}>
                         {hidden ? "••••" : signed(txn.amountKobo)}
                       </span>
                     </button>
