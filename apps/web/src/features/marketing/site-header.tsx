@@ -1,14 +1,22 @@
 import Link from "next/link";
 import { cn, Logo } from "@health-aid/ui";
 import { nav } from "./content";
-import { ArrowRight, Menu } from "./icons";
+import { Menu } from "./icons";
+import { PillLink } from "./pill-link";
 
 /** `overlay` sits on the hero photo; `solid` is used on inner marketing pages. */
 export function SiteHeader({ variant = "solid" }: { variant?: "overlay" | "solid" }) {
   const overlay = variant === "overlay";
   return (
     <header className={cn("relative z-20", !overlay && "border-b border-border bg-surface")}>
-      <div className={cn("flex h-20 items-center justify-between gap-4", overlay ? "px-5 sm:px-8" : "mx-auto max-w-7xl px-4 sm:px-6")}>
+      <div
+        className={cn(
+          "flex items-center justify-between gap-4",
+          overlay
+            ? "mx-3 mt-3 h-16 rounded-full bg-brand-950/40 pl-4 pr-2 ring-1 ring-white/15 backdrop-blur-md sm:mx-5 sm:mt-5 sm:pl-6"
+            : "mx-auto h-20 max-w-7xl px-4 sm:px-6",
+        )}
+      >
         <Link href="/" aria-label="Health Aid home">
           <Logo variant={overlay ? "light" : "dark"} />
         </Link>
@@ -21,7 +29,7 @@ export function SiteHeader({ variant = "solid" }: { variant?: "overlay" | "solid
                   href={item.href}
                   className={cn(
                     "transition-colors",
-                    overlay ? "text-white/85 hover:text-white" : "text-text-muted hover:text-brand-700",
+                    overlay ? "font-medium text-white/90 hover:text-accent-400" : "font-medium text-text-muted hover:text-brand-600",
                   )}
                 >
                   {item.label}
@@ -32,24 +40,10 @@ export function SiteHeader({ variant = "solid" }: { variant?: "overlay" | "solid
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/sign-in"
-            className={cn(
-              "group inline-flex items-center gap-3 rounded-full py-1.5 pl-4 sm:pl-5 pr-1.5 text-sm font-medium transition",
-              overlay ? "bg-white text-brand-900 hover:bg-brand-50" : "bg-brand-600 text-white hover:bg-brand-700",
-            )}
-          >
+          <PillLink href="/sign-in" tone={overlay ? "lime" : "dark"}>
             <span className="hidden sm:inline">Book appointment</span>
             <span className="sm:hidden">Book</span>
-            <span
-              className={cn(
-                "grid size-8 place-items-center rounded-full transition-transform group-hover:translate-x-0.5",
-                overlay ? "bg-brand-600 text-white" : "bg-white text-brand-700",
-              )}
-            >
-              <ArrowRight className="size-4" />
-            </span>
-          </Link>
+          </PillLink>
 
           {/* Mobile menu: native disclosure, works without JavaScript. */}
           <details className="group relative lg:hidden">
@@ -57,7 +51,7 @@ export function SiteHeader({ variant = "solid" }: { variant?: "overlay" | "solid
               aria-label="Menu"
               className={cn(
                 "grid size-10 cursor-pointer list-none place-items-center rounded-full [&::-webkit-details-marker]:hidden",
-                overlay ? "bg-brand-900/70 text-white ring-1 ring-white/15" : "bg-surface-muted text-text",
+                overlay ? "bg-brand-950/60 text-white ring-1 ring-white/15" : "bg-surface-muted text-text",
               )}
             >
               <Menu className="size-5" />

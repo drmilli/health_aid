@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { cn } from "@health-aid/ui";
-import { ArrowRight } from "./icons";
+import { PillLink } from "./pill-link";
 
 export interface ValueItem {
   name: string;
@@ -49,15 +48,7 @@ export function ValuesList({ items, thumbnail }: { items: ValueItem[]; thumbnail
           );
         })}
       </ul>
-      <Link
-        href="/sign-in"
-        className="group mt-8 inline-flex items-center gap-3 self-start rounded-full bg-brand-600 py-1.5 pl-5 pr-1.5 text-sm font-medium text-white transition hover:bg-brand-700"
-      >
-        Book appointment
-        <span className="grid size-8 place-items-center rounded-full bg-white text-brand-700 transition-transform group-hover:translate-x-0.5">
-          <ArrowRight className="size-4" />
-        </span>
-      </Link>
+      <PillLink href="/sign-in" tone="dark" className="mt-8 self-start">Book appointment</PillLink>
     </div>
   );
 }

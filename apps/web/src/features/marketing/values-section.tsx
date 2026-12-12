@@ -1,5 +1,6 @@
 import { values } from "./content";
 import { Eyebrow } from "./eyebrow";
+import { Headline } from "./headline";
 import { LandingImage } from "./landing-image";
 import { ValuesList } from "./values-list";
 
@@ -9,8 +10,8 @@ export function ValuesSection() {
       <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
         <div>
           <Eyebrow>{values.eyebrow}</Eyebrow>
-          <h2 id="values-title" className="mt-4 max-w-lg text-3xl font-medium leading-tight tracking-tight text-brand-900 sm:text-4xl">
-            {values.title}
+          <h2 id="values-title" className="mt-4 max-w-lg text-4xl font-medium leading-[1.05] text-brand-900 sm:text-5xl">
+            <Headline text={values.title} accentClassName="text-brand-600" />
           </h2>
         </div>
         <p className="max-w-md text-sm leading-relaxed text-text-muted lg:justify-self-end">{values.intro}</p>
@@ -31,11 +32,12 @@ export function ValuesSection() {
           sizes="(min-width: 1024px) 33vw, 100vw"
           className="min-h-[360px] rounded-3xl"
         />
-        <div className="flex min-h-[360px] flex-col justify-between rounded-3xl bg-brand-900 p-7 text-white">
-          <p className="text-xl font-medium leading-snug">{values.commitment}</p>
-          <ul className="flex flex-wrap gap-2">
+        <div className="relative flex min-h-[360px] flex-col justify-between overflow-hidden rounded-3xl bg-brand-950 p-7 text-white">
+          <span aria-hidden="true" className="absolute -right-16 -top-16 size-56 rounded-full bg-accent-400/20 blur-2xl" />
+          <p className="relative font-[family-name:var(--font-display)] text-3xl leading-tight">{values.commitment}</p>
+          <ul className="relative flex flex-wrap gap-2">
             {values.items.map((item) => (
-              <li key={item.name} className="rounded-full px-3.5 py-2 text-xs ring-1 ring-white/25">
+              <li key={item.name} className="rounded-full bg-white/5 px-3.5 py-2 text-xs ring-1 ring-accent-400/40 odd:bg-accent-400 odd:text-brand-950 odd:ring-0">
                 {item.name}
               </li>
             ))}

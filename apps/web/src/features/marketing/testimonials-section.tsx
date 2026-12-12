@@ -12,13 +12,14 @@ function initials(name: string) {
 
 function QuoteCard({ item }: { item: Testimonial }) {
   return (
-    <figure className="flex min-h-[300px] flex-col justify-between rounded-3xl bg-surface p-7 ring-1 ring-border">
+    <figure className="flex min-h-[300px] flex-col justify-between rounded-3xl bg-brand-50 p-7 ring-1 ring-brand-100">
       <div>
-        <p className="text-lg font-semibold text-text">{item.title}</p>
+        <span aria-hidden="true" className="block font-[family-name:var(--font-display)] text-6xl leading-none text-brand-400">&ldquo;</span>
+        <p className="font-[family-name:var(--font-display)] text-2xl font-medium text-brand-900">{item.title}</p>
         <blockquote className="mt-3 text-sm leading-relaxed text-text-muted">{item.quote}</blockquote>
       </div>
       <figcaption className="mt-8 flex items-center gap-3">
-        <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-brand-100 text-sm font-medium text-brand-800">
+        <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-accent-400 text-sm font-medium text-brand-950">
           {initials(item.name)}
         </span>
         <span>

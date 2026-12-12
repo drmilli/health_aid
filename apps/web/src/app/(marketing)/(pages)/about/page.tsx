@@ -23,7 +23,7 @@ export default function AboutPage() {
             key={item.label}
             className={
               index === 0
-                ? "rounded-3xl bg-[#eef3f6] p-8 sm:p-10"
+                ? "rounded-3xl bg-brand-50 p-8 sm:p-10"
                 : "rounded-3xl bg-brand-900 p-8 text-white sm:p-10"
             }
           >
@@ -48,7 +48,7 @@ export default function AboutPage() {
         </ol>
       </section>
 
-      <section aria-labelledby="journey-title" className="bg-[#eef3f6] py-24">
+      <section aria-labelledby="journey-title" className="bg-brand-50 py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <SectionHeading id="journey-title" eyebrow={journey.eyebrow} title={journey.title} center />
           <ol className="relative mt-14 grid gap-8 md:grid-cols-4 md:before:absolute md:before:inset-x-0 md:before:top-6 md:before:h-px md:before:bg-brand-200 md:before:content-['']">
@@ -91,7 +91,7 @@ export default function AboutPage() {
         <SectionHeading id="trust-title" eyebrow={trust.eyebrow} title={trust.title} />
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {trust.items.map((item) => (
-            <li key={item.title} className="rounded-3xl bg-[#eef3f6] p-2">
+            <li key={item.title} className="rounded-3xl bg-brand-50 p-2">
               <h3 className="px-4 pb-3 pt-4 font-medium text-brand-700">{item.title}</h3>
               <p className="rounded-2xl bg-surface p-4 text-sm leading-relaxed text-text-muted">{item.body}</p>
             </li>

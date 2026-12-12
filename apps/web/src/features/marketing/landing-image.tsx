@@ -7,9 +7,9 @@ import { cn, LogoMark } from "@health-aid/ui";
 type Tone = "sky" | "soft" | "deep";
 
 const fallbacks: Record<Tone, string> = {
-  sky: "#2f6f95",
-  soft: "#eef3f6",
-  deep: "#153f59",
+  sky: "#3c6b44",
+  soft: "#eef8ea",
+  deep: "#1f3a24",
 };
 
 export interface LandingImageProps {

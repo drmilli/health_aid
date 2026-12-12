@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { GeistSans } from "geist/font/sans";
 import { SessionProvider } from "@/features/auth";
 import { InstallPrompt } from "@/features/install/install-prompt";
 import { site } from "@/lib/site";
 import "@/styles/globals.css";
+import { fontVariables } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -21,11 +21,11 @@ export const metadata: Metadata = {
   icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#1d5d83" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#1f3a24" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-NG" className={GeistSans.variable}>
+    <html lang="en-NG" className={fontVariables}>
       <body className="min-h-dvh antialiased">
         <a
           href="#main"

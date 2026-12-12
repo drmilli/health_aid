@@ -21,12 +21,12 @@ interface Layout {
   note?: string;
 }
 
-const BRAND = "#1d5d83";
-const BRAND_DARK = "#123e58";
-const INK = "#13201b";
-const MUTED = "#5b6b64";
-const LINE = "#e3e9e6";
-const CANVAS = "#f3f6f5";
+const BRAND = "#2c7a27";
+const BRAND_DARK = "#1f3a24";
+const INK = "#1d2a22";
+const MUTED = "#4d6455";
+const LINE = "#d6e5d4";
+const CANVAS = "#f4fbf1";
 
 function escape(value: string): string {
   return value
@@ -85,7 +85,7 @@ function html(appUrl: string, layout: Layout): string {
         <!-- The mark is drawn with a styled cell, not an image, so it shows even when images are blocked. -->
         <a href="${escape(base)}" style="text-decoration:none;">
           <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-            <td width="40" height="40" align="center" valign="middle" style="width:40px;height:40px;background:${BRAND};border-radius:10px;font:700 26px/40px Arial,sans-serif;color:#ffffff;">+</td>
+            <td width="40" height="40" align="center" valign="middle" style="width:40px;height:40px;background:${BRAND_DARK};border-radius:10px;font:700 26px/40px Arial,sans-serif;color:#85fa6d;">+</td>
             <td style="padding-left:10px;font:700 20px/1 ${font};color:${BRAND_DARK};">Health Aid</td>
           </tr></table>
         </a>

@@ -14,7 +14,7 @@ export const nav = [
 
 export const hero = {
   badge: "Verified partners only",
-  title: "Your trusted partner in modern healthcare",
+  title: "Your _trusted_ partner in modern healthcare",
   cta: { href: "/sign-up", label: "Get started" },
   blurbTitle: "Care in one place",
   blurb:
@@ -58,7 +58,7 @@ export const about = {
 
 export const values = {
   eyebrow: "Why choose us",
-  title: "A simpler path to quality healthcare",
+  title: "A _simpler_ path to quality healthcare",
   intro: "Patient-centred care through verified providers, clear prices and support at every step.",
   items: [
     { name: "Compassion", body: "Care that treats people with dignity, including discreet options for sensitive needs." },
@@ -72,7 +72,7 @@ export const values = {
 
 export const approach = {
   eyebrow: "Approach",
-  title: "The Health Aid care model",
+  title: "The Health Aid _care_ model",
   intro: "Find the right provider, get seen, and follow through, without starting over at each step.",
   caption:
     "Our model brings clinicians, partner facilities and pharmacies into one connected journey, from first consultation to follow-up and recovery.",
@@ -91,7 +91,7 @@ export const testimonials: Testimonial[] = [];
 
 export const services = {
   eyebrow: "Services",
-  title: "Care that fits around your life",
+  title: "Care that fits around _your life_",
   intro: "Start with an online consultation or a visit to a verified facility. More services are on the way.",
   items: [
     {
@@ -122,7 +122,7 @@ export const services = {
 };
 
 export const footer = {
-  title: "Stay ahead of your health journey",
+  title: "Stay ahead of your _health journey_",
   body: "Create a free account to book care, keep your records together and manage care for your family.",
   cta: { href: "/sign-up", label: "Create your free account" },
   columns: [
@@ -142,7 +142,7 @@ export const footer = {
 export const ai = {
   eyebrow: "AI assistance",
   status: "Coming soon",
-  title: "Find the right care faster, with AI that knows its limits",
+  title: "Find the right care _faster_, with AI that knows its limits",
   intro:
     "Our assistant helps you search, choose the right specialist and get ready for your visit. Diagnosis and treatment always come from a qualified clinician.",
   photo: {

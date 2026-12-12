@@ -2,6 +2,7 @@ import { ai } from "./content";
 import { Eyebrow } from "./eyebrow";
 import { Alert, Chat, Check, Lock, Search, Stethoscope, Tag } from "./icons";
 import { LandingImage } from "./landing-image";
+import { Headline } from "./headline";
 
 const guardIcons = { stethoscope: Stethoscope, tag: Tag, alert: Alert, lock: Lock };
 
@@ -18,7 +19,7 @@ function ConversationTile() {
       className="min-h-[560px] rounded-3xl lg:col-span-5 lg:row-span-2"
     >
       <div className="absolute inset-0 bg-gradient-to-t from-brand-900/80 via-brand-900/10 to-transparent" />
-      <p className="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full bg-brand-900/80 px-3 py-1.5 text-xs font-medium text-white ring-1 ring-white/15">
+      <p className="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full bg-accent-400 px-3 py-1.5 text-xs font-medium text-brand-950">
         {photo.label}
       </p>
       <figure className="absolute inset-x-4 bottom-4 space-y-2.5 sm:inset-x-5 sm:bottom-5">
@@ -47,7 +48,7 @@ function ConversationTile() {
 function SearchTile() {
   const { search } = ai;
   return (
-    <article className="grid gap-6 rounded-3xl bg-[#eef3f6] p-6 sm:p-8 md:grid-cols-2 md:items-center lg:col-span-7">
+    <article className="grid gap-6 rounded-3xl bg-sun-100 p-6 sm:p-8 md:grid-cols-2 md:items-center lg:col-span-7">
       <div>
         <h3 className="text-xl font-medium text-brand-900">{search.title}</h3>
         <p className="mt-2 text-sm leading-relaxed text-text-muted">{search.body}</p>
@@ -103,7 +104,7 @@ function SummaryTile() {
 function SupportTile() {
   const { support } = ai;
   return (
-    <article className="flex flex-col justify-between gap-6 rounded-3xl bg-brand-900 p-6 text-white sm:p-8 lg:col-span-3">
+    <article className="flex flex-col justify-between gap-6 rounded-3xl bg-brand-950 p-6 text-white sm:p-8 lg:col-span-3">
       <Chat className="size-6 text-white/80" />
       <p aria-hidden="true" className="w-fit rounded-2xl rounded-bl-md bg-white/10 px-3.5 py-2 text-sm">
         {support.question}
@@ -123,10 +124,10 @@ export function AiSection() {
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <Eyebrow>{ai.eyebrow}</Eyebrow>
-            <span className="rounded-full px-2.5 py-0.5 text-xs font-medium text-text-muted ring-1 ring-border">{ai.status}</span>
+            <span className="rounded-full bg-sun-400 px-2.5 py-0.5 text-xs font-medium text-sun-800">{ai.status}</span>
           </div>
-          <h2 id="ai-title" className="mt-4 max-w-xl text-3xl font-medium leading-tight tracking-tight text-brand-900 sm:text-4xl">
-            {ai.title}
+          <h2 id="ai-title" className="mt-4 max-w-xl text-4xl font-medium leading-[1.05] text-brand-900 sm:text-5xl">
+            <Headline text={ai.title} accentClassName="text-brand-600" />
           </h2>
         </div>
         <p className="max-w-md text-sm leading-relaxed text-text-muted lg:justify-self-end">{ai.intro}</p>

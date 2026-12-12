@@ -62,7 +62,7 @@ export default function ContactPage() {
           ))}
         </ul>
 
-        <div className="mt-6 rounded-3xl bg-[#eef3f6] p-7">
+        <div className="mt-6 rounded-3xl bg-brand-50 p-7">
           <h3 className="font-medium text-brand-900">Contact details</h3>
           {contactRows.length ? (
             <dl className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -81,7 +81,7 @@ export default function ContactPage() {
         </div>
       </section>
 
-      <section aria-labelledby="faq-title" className="bg-[#eef3f6] py-24">
+      <section aria-labelledby="faq-title" className="bg-brand-50 py-24">
         <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-3">
           <SectionHeading id="faq-title" eyebrow="FAQ" title="Common questions" />
           <div className="divide-y divide-border rounded-3xl bg-surface ring-1 ring-border lg:col-span-2">

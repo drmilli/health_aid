@@ -1,27 +1,39 @@
 /*
  * Health Aid design tokens (Tailwind CSS v4 theme).
- * Placeholder palette: replace with the approved brand values when available.
  * Apps import this after `@import "tailwindcss";`.
  */
 @theme {
-  /* Brand: calm clinical blue-teal. */
-  --color-brand-50: #eef6fb;
-  --color-brand-100: #d7eaf5;
-  --color-brand-200: #b0d5ea;
-  --color-brand-300: #7fbadc;
-  --color-brand-400: #4f9ecb;
-  --color-brand-500: #2f88b9;
-  --color-brand-600: #23719e;
-  --color-brand-700: #1d5d83;
-  --color-brand-800: #1a4d6c;
-  --color-brand-900: #153f59;
-  --color-accent-400: #5ccfb5;
+  /* Brand: forest greens, from deep pine to fresh mint. */
+  --color-brand-50: #f1fbee;
+  --color-brand-100: #dcf5d4;
+  --color-brand-200: #bde9af;
+  --color-brand-300: #92d681;
+  --color-brand-400: #5fbb4f;
+  --color-brand-500: #3c9a32;
+  --color-brand-600: #2c7a27;
+  --color-brand-700: #256222;
+  --color-brand-800: #224d21;
+  --color-brand-900: #1f3a24;
+  --color-brand-950: #16261b;
+  /* Bright lime for main actions and highlights. Always pair with brand-900/950 text, never white. */
+  --color-accent-300: #b6fca7;
+  --color-accent-400: #85fa6d;
+  --color-accent-500: #63e64a;
+  /* A few cheerful extras for icon tiles and illustrations. */
+  --color-sun-100: #fff4c7;
+  --color-sun-400: #ffd84d;
+  --color-sun-800: #6b5200;
+  --color-coral-100: #ffe3da;
+  --color-coral-400: #ff8a65;
+  --color-coral-800: #8a3214;
+  --color-sky-100: #dff1ff;
+  --color-sky-800: #1d4f7a;
 
   --color-surface: #ffffff;
-  --color-surface-muted: #f3f8fb;
-  --color-border: #dbe6ee;
-  --color-text: #142635;
-  --color-text-muted: #5a6c7b;
+  --color-surface-muted: #f4fbf1;
+  --color-border: #d6e5d4;
+  --color-text: #1d2a22;
+  --color-text-muted: #4d6455;
 
   --color-danger-50: #fdecec;
   --color-danger-600: #b42318;
@@ -32,7 +44,11 @@
   --color-info-50: #eaf2fd;
   --color-info-700: #1d4f91;
 
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Headings: an elegant condensed serif. */
+  --font-display: var(--font-heading), "Iowan Old Style", Georgia, serif;
+  /* Small labels ("eyebrows") above headings. */
+  --font-mono: var(--font-label), ui-monospace, "SFMono-Regular", Menlo, monospace;
   --radius-control: 0.625rem;
   --radius-card: 1rem;
 }
@@ -43,6 +59,10 @@
     background: var(--color-surface-muted);
     font-family: var(--font-sans);
     -webkit-text-size-adjust: 100%;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
   :focus-visible {
     outline: 3px solid var(--color-brand-500);

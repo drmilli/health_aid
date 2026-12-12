@@ -27,13 +27,13 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <div className="sticky top-0 h-dvh p-4">
           <div className="relative h-full overflow-hidden rounded-[28px] bg-brand-900">
             <Image src="/images/landing/hero.jpg" alt="" fill priority sizes="50vw" className="object-cover object-[62%_30%]" />
-            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-brand-900 via-brand-900/40 to-transparent" />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-brand-950 via-brand-950/40 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-10 text-white xl:p-14">
-              <p className="max-w-md text-[34px] font-semibold leading-[1.12] tracking-tight">Care you can trust, wherever you are.</p>
+              <p className="max-w-md font-[family-name:var(--font-display)] text-5xl font-medium leading-[1.05]">Care you can <em className="font-normal italic text-accent-400">trust</em>, wherever you are.</p>
               <ul className="mt-7 space-y-3">
                 {benefits.map((item) => (
                   <li key={item} className="flex items-center gap-3 text-sm text-white/90">
-                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-white/15"><CheckIcon className="size-3" /></span>
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent-400 text-brand-950"><CheckIcon className="size-3" /></span>
                     {item}
                   </li>
                 ))}

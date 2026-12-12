@@ -65,7 +65,7 @@ export default function SpecialtiesPage() {
           <h2 className="text-xl font-medium">When you need to be seen in person</h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/85">{referral}</p>
         </div>
-        <div className="rounded-3xl bg-[#eef3f6] p-8">
+        <div className="rounded-3xl bg-brand-50 p-8">
           <h2 className="flex items-center gap-2 text-xl font-medium text-brand-900">
             <Shield className="size-5 text-brand-600" /> Extra privacy
           </h2>

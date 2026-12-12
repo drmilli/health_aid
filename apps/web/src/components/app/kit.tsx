@@ -136,11 +136,11 @@ export function StickyAction({ children, mobileOnly }: { children: ReactNode; mo
 }
 
 export const primaryButton =
-  "block w-full rounded-full bg-brand-600 py-4 text-center font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50";
+  "block w-full rounded-full bg-accent-400 py-4 text-center font-semibold text-brand-950 ring-1 ring-inset ring-brand-950/10 transition-colors hover:bg-accent-500 disabled:cursor-not-allowed disabled:opacity-50";
 export const secondaryButton =
   "inline-flex items-center justify-center gap-2 rounded-full border border-brand-200 bg-surface px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50";
 export const smallPrimary =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-accent-400 px-4 py-2.5 text-sm font-semibold text-brand-950 ring-1 ring-inset ring-brand-950/10 transition-colors hover:bg-accent-500 disabled:opacity-50";
 
 /** Radio chips (consult type, delivery method…). */
 export function ChoiceChips<T extends string>({ name, options, value, onChange }: { name: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
