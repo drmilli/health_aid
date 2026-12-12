@@ -64,11 +64,12 @@ function matches(provider: Provider, query: ProviderQuery): boolean {
   if (query.specialty) {
     const wanted = specialtyBySlug(query.specialty);
     const label = provider.specialtyLabel.toLowerCase();
-    if (provider.specialty !== query.specialty && (!wanted || !label.includes(wanted.short.toLowerCase()))) return false;
+    const sameName = wanted && [wanted.name, wanted.medical].some((name) => label === name.toLowerCase());
+    if (provider.specialty !== query.specialty && !sameName) return false;
   }
   const q = query.q?.trim().toLowerCase();
   if (!q) return true;
-  return [provider.name, provider.title, provider.facility, provider.city, provider.specialtyLabel, specialtyBySlug(provider.specialty)?.medical, provider.about]
+  return [provider.name, provider.title, provider.facility, provider.city, provider.specialtyLabel, specialtyBySlug(provider.specialty)?.medical, specialtyBySlug(provider.specialty)?.common, ...(specialtyBySlug(provider.specialty)?.keywords ?? []), provider.about]
     .filter(Boolean)
     .join(" ")
     .toLowerCase()

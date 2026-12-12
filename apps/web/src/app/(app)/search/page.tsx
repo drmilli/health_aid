@@ -3,8 +3,8 @@ import Link from "next/link";
 import { EmptyState } from "@health-aid/ui";
 import { FilterIcon, SearchIcon } from "@/components/app/icons";
 import { ScreenHeader } from "@/components/app/screen-header";
-import { SpecialtyChips } from "@/features/catalog/specialty-chips";
-import { specialtyBySlug } from "@/features/catalog/specialties";
+import { ActiveSpecialty, MatchingSpecialties, SpecialtyBrowser } from "@/features/catalog/specialty-browser";
+import { specialtyBySlug, specialtyLabel } from "@/features/catalog/specialties";
 import { listProviders } from "@/features/providers/api";
 import { feeLabel } from "@/features/providers/format";
 import { ProviderCard } from "@/features/providers/provider-card";
@@ -39,7 +39,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       (!params.bookable || item.feeKobo !== null),
   );
   const activeFilters = [params.maxFee, params.minRating, params.language, params.city, params.bookable].filter(Boolean).length;
-  const specialtyName = specialtyBySlug(specialty)?.name;
+  const active = specialtyBySlug(specialty);
+  const specialtyName = active ? specialtyLabel(active) : undefined;
 
   return (
     <div className="mx-auto w-full max-w-6xl pb-6 lg:px-10 lg:pt-10">
@@ -50,12 +51,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <label className="flex flex-1 items-center gap-3 rounded-full bg-surface px-5 shadow-sm ring-1 ring-border focus-within:ring-2 focus-within:ring-brand-400">
             <SearchIcon className="size-5 text-text-muted" />
             <span className="sr-only">Search doctors and specialties</span>
-            <input name="q" type="search" defaultValue={q} placeholder="Doctors, specialties…" className="h-12 w-full bg-transparent text-base outline-none placeholder:text-text-muted" />
+            <input name="q" type="search" defaultValue={q} placeholder="Search a doctor or need, e.g. skin, heart" className="h-12 w-full bg-transparent text-base outline-none placeholder:text-text-muted" />
           </label>
           <button type="submit" className="rounded-full bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">Search</button>
         </form>
 
-        <SpecialtyChips active={specialty} />
+        {active ? <ActiveSpecialty slug={active.slug} /> : q ? <MatchingSpecialties query={q} /> : <SpecialtyBrowser />}
 
         <details className="group rounded-3xl bg-surface ring-1 ring-border" open={activeFilters > 0}>
           <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 text-sm font-medium text-brand-800">
@@ -87,6 +88,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           </form>
         </details>
 
+        {!active && !q && <h2 className="font-display text-2xl font-semibold text-text">All doctors</h2>}
         <p className="text-sm text-text-muted" aria-live="polite">
           {results.length} {results.length === 1 ? "doctor" : "doctors"}
           {specialtyName ? ` in ${specialtyName}` : ""}
