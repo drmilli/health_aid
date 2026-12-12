@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { walletApi, type WalletEntry } from "@health-aid/types";
-import { Alert, cn, Spinner } from "@health-aid/ui";
-import { DownloadIcon, FileIcon, PlusIcon, RefreshIcon, WalletIcon, XIcon } from "@/components/app/icons";
-import { Badge, Body, ChoiceChips, Panel, Screen, Segmented, secondaryButton, smallPrimary } from "@/components/app/kit";
-import { ScreenHeader } from "@/components/app/screen-header";
+import { Alert, cn, formatNaira, Spinner } from "@health-aid/ui";
+import { ArrowUpRight, ChevronLeft, DownloadIcon, PlusIcon, RefreshIcon, SparklesIcon, WalletIcon, XIcon } from "@/components/app/icons";
+import { secondaryButton } from "@/components/app/kit";
 import { useSession } from "@/features/auth";
 import { dayParts, moneyLabel } from "@/features/providers/format";
 import { apiClient } from "@/lib/api";
@@ -13,9 +13,14 @@ import { walletErrorMessage } from "./wallet-errors";
 
 type Filter = "all" | "refund" | "payment" | "topup";
 interface WalletTxn { id: string; date: string; label: string; amountKobo: number; kind: "topup" | "payment" | "refund" | "credit"; status: "completed" | "pending" }
-const kindTone = { topup: "brand", payment: "muted", refund: "success", credit: "violet" } as const;
 const kindName = { topup: "Top-up", payment: "Payment", refund: "Refund", credit: "Credit" } as const;
 const amounts = [500000, 1000000, 2000000, 5000000];
+const filters: { value: Filter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "payment", label: "Payments" },
+  { value: "refund", label: "Refunds" },
+  { value: "topup", label: "Top-ups" },
+];
 const wallet = walletApi(apiClient);
 const lagosDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" });
 
@@ -69,14 +74,45 @@ interface WalletViewProps {
   topUpError?: string;
 }
 
-function WalletView({ txns, balance, frozen, receipt, onTopUp, onRefresh, topUpError }: WalletViewProps) {
+/** Naira and kobo split, so the kobo can be drawn smaller: "₦23,590" + ".73". */
+function splitMoney(kobo: number) {
+  const [whole, fraction = "00"] = formatNaira(Math.max(kobo, 0)).split(".");
+  return { whole: whole ?? "", fraction };
+}
+
+/** Arrow for each kind of entry: money in points down-left, money out points up-right. */
+function EntryIcon({ kind }: { kind: WalletTxn["kind"] }) {
+  const tone = { topup: "text-accent-400", refund: "text-olive-200", credit: "text-peach-200", payment: "text-white/80" }[kind];
+  if (kind === "credit") return <SparklesIcon className={cn("size-5", tone)} />;
+  return <ArrowUpRight className={cn("size-5", tone, kind !== "payment" && "rotate-180")} />;
+}
+
+function ActionButton({ label, onClick, active, disabled, children }: { label: string; onClick?: () => void; active?: boolean; disabled?: boolean; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={active} className="group flex flex-col items-center gap-2 disabled:opacity-50">
+      <span
+        className={cn(
+          "grid size-14 place-items-center rounded-2xl transition-colors",
+          active ? "bg-brand-950 text-accent-400 ring-2 ring-brand-950/20" : "bg-brand-950/90 text-accent-300 group-hover:bg-brand-950 group-disabled:group-hover:bg-brand-950/90",
+        )}
+      >
+        {children}
+      </span>
+      <span className="text-xs font-semibold text-brand-950">{label}</span>
+    </button>
+  );
+}
+
+export function WalletView({ txns, balance, frozen, receipt, onTopUp, onRefresh, topUpError }: WalletViewProps) {
   const [filter, setFilter] = useState<Filter>("all");
   const [topping, setTopping] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [amount, setAmount] = useState(String(amounts[1]));
   const [open, setOpen] = useState<WalletTxn | null>(null);
   const credits = txns.filter((item) => item.kind === "credit").reduce((sum, item) => sum + item.amountKobo, 0);
   const visible = txns.filter((item) => filter === "all" || item.kind === filter);
+  const money = splitMoney(balance);
 
   async function topUp() {
     setBusy(true);
@@ -89,66 +125,156 @@ function WalletView({ txns, balance, frozen, receipt, onTopUp, onRefresh, topUpE
   }
 
   return (
-    <Screen wide>
-      <ScreenHeader title="Wallet" backHref="/settings" />
-      <Body>
-        {receipt && <Alert tone="info" title={`Receipt for ${receipt}`}>Order receipts appear in your transactions below.</Alert>}
-        {frozen && <Alert tone="warning" title="Wallet on hold">Your wallet is paused while our team checks a payment. Your balance is safe. Contact support if you need help.</Alert>}
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-          <div className="relative overflow-hidden rounded-3xl bg-brand-900 p-6 text-white">
-            <p className="flex items-center gap-2 text-sm text-white/80"><WalletIcon className="size-4" />Health Aid wallet</p>
-            <p className="mt-3 text-4xl font-semibold">{moneyLabel(Math.max(balance, 0))}</p>
-            <p className="mt-1 text-sm text-white/70">Available balance</p>
-            <div className="relative mt-6 flex flex-wrap gap-2">
-              <button type="button" disabled={frozen} onClick={() => setTopping((value) => !value)} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-brand-800 disabled:opacity-60"><PlusIcon className="size-4" />Top up</button>
-              <button type="button" disabled className="inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-2.5 text-sm font-semibold opacity-70"><DownloadIcon className="size-4" />Statement</button>
-            </div>
-          </div>
-          <div className="grid gap-4">
-            <Panel><p className="text-xs text-text-muted">Promotional credits</p><p className="mt-1 text-xl font-semibold text-violet-700">{moneyLabel(credits)}</p><p className="mt-1 text-[11px] text-text-muted">Included in your balance</p></Panel>
-          </div>
-        </div>
-
-        {topping && (
-          <Panel title="Top up your wallet">
-            <ChoiceChips name="amount" value={amount} onChange={setAmount} options={amounts.map((value) => ({ value: String(value), label: moneyLabel(value) }))} />
-            <p className="mt-3 text-xs text-text-muted">
-              You&apos;ll pay on a secure payment page, then come back here. Your balance updates once the payment is confirmed, usually within a couple of minutes.
-            </p>
-            {topUpError && <div className="mt-3"><Alert tone="danger">{topUpError}</Alert></div>}
-            <button type="button" disabled={busy} onClick={() => void topUp()} className={`${smallPrimary} mt-4 disabled:opacity-50`}>
-              {busy ? "Starting…" : `Top up ${moneyLabel(Number(amount))}`}
+    <div className="min-h-dvh bg-brand-950 pb-6 text-white lg:min-h-full lg:pb-12">
+      <div className="mx-auto w-full max-w-3xl px-4 pt-4 lg:px-10 lg:pt-10">
+        <header className="flex items-center justify-between gap-3">
+          <Link href="/settings" aria-label="Back to profile" className="grid size-11 place-items-center rounded-2xl bg-white/10 transition-colors hover:bg-white/15">
+            <ChevronLeft className="size-5" />
+          </Link>
+          <h1 className="text-2xl font-medium">Wallet</h1>
+          {onRefresh ? (
+            <button type="button" aria-label="Refresh" onClick={onRefresh} className="grid size-11 place-items-center rounded-2xl bg-white/10 transition-colors hover:bg-white/15">
+              <RefreshIcon className="size-5" />
             </button>
-          </Panel>
-        )}
-
-        <Panel
-          title="Transactions"
-          action={onRefresh ? <button type="button" aria-label="Refresh" onClick={onRefresh} className="grid size-8 place-items-center rounded-full hover:bg-surface-muted"><RefreshIcon className="size-4 text-text-muted" /></button> : <RefreshIcon className="size-4 text-text-muted" />}
-        >
-          <Segmented label="Filter" items={[{ value: "all", label: "All" }, { value: "payment", label: "Payments" }, { value: "refund", label: "Refunds" }, { value: "topup", label: "Top-ups" }]} value={filter} onChange={setFilter} className="mb-3" />
-          {visible.length === 0 ? (
-            <p className="py-8 text-center text-sm text-text-muted">No transactions yet. Top-ups, payments and refunds will appear here.</p>
           ) : (
-            <ul className="divide-y divide-border">
-              {visible.map((txn) => (
-                <li key={txn.id}>
-                  <button type="button" onClick={() => setOpen(txn)} className="flex w-full items-center gap-3 py-3 text-left">
-                    <span className="grid size-10 place-items-center rounded-2xl bg-surface-muted text-brand-600"><FileIcon className="size-4" /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{txn.label}</span>
-                      <span className="flex items-center gap-2 text-xs text-text-muted">{dayParts(txn.date).medium}<Badge tone={txn.status === "pending" ? "warning" : kindTone[txn.kind]} >{txn.status === "pending" ? "Pending" : kindName[txn.kind]}</Badge></span>
-                    </span>
-                    <span className={cn("text-sm font-semibold", txn.amountKobo < 0 ? "text-text" : "text-success-700")}>{signed(txn.amountKobo)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <span className="size-11" />
           )}
-        </Panel>
-      </Body>
+        </header>
+
+        {/* Balance card */}
+        <section aria-label="Balance" className="mt-5 rounded-[30px] bg-gradient-to-br from-accent-300 via-accent-400 to-olive-200 p-5 text-brand-950 shadow-[0_20px_40px_-20px_rgba(177,204,159,0.6)] sm:p-6">
+          <div className="flex items-center justify-between">
+            <p className="flex items-center gap-2 text-sm font-medium"><WalletIcon className="size-4" />Health Aid wallet</p>
+            <button type="button" onClick={() => setHidden((value) => !value)} aria-pressed={hidden} className="rounded-full bg-brand-950/10 px-3 py-1 text-xs font-semibold hover:bg-brand-950/15">
+              {hidden ? "Show" : "Hide"}
+            </button>
+          </div>
+          <p className="mt-4 text-[13px] font-medium text-brand-950/70">Available balance</p>
+          <p className="mt-1 flex items-baseline text-[44px] font-bold leading-none tracking-tight sm:text-6xl">
+            {hidden ? (
+              <span aria-label="Balance hidden">₦ ••••••</span>
+            ) : (
+              <>
+                {money.whole}
+                <span className="text-2xl font-semibold text-brand-950/60 sm:text-3xl">.{money.fraction}</span>
+              </>
+            )}
+          </p>
+          {credits > 0 && (
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand-950 px-3 py-1 text-xs font-semibold text-peach-200">
+              <SparklesIcon className="size-3.5" />Includes {moneyLabel(credits)} promotional credit
+            </p>
+          )}
+
+          <div className="mt-6 grid grid-cols-4 gap-2 rounded-3xl bg-white/35 p-3 ring-1 ring-white/50">
+            <ActionButton label="Top up" onClick={() => setTopping((value) => !value)} active={topping} disabled={frozen}>
+              <PlusIcon className="size-6" />
+            </ActionButton>
+            <ActionButton label="Payments" onClick={() => setFilter(filter === "payment" ? "all" : "payment")} active={filter === "payment"}>
+              <ArrowUpRight className="size-6" />
+            </ActionButton>
+            <ActionButton label="Refunds" onClick={() => setFilter(filter === "refund" ? "all" : "refund")} active={filter === "refund"}>
+              <ArrowUpRight className="size-6 rotate-180" />
+            </ActionButton>
+            <ActionButton label="Statement" disabled>
+              <DownloadIcon className="size-6" />
+            </ActionButton>
+          </div>
+        </section>
+
+        <div className="mt-5 space-y-4">
+          {receipt && <Alert tone="info" title={`Receipt for ${receipt}`}>Order receipts appear in your transactions below.</Alert>}
+          {frozen && (
+            <div role="status" className="rounded-3xl bg-peach-200 p-4 text-sm text-brand-950">
+              <p className="font-semibold">Wallet on hold</p>
+              <p className="mt-1">Your wallet is paused while our team checks a payment. Your balance is safe. Contact support if you need help.</p>
+            </div>
+          )}
+
+          {topping && (
+            <section aria-labelledby="topup-title" className="rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/10">
+              <h2 id="topup-title" className="text-xl font-medium">Top up your wallet</h2>
+              <div role="radiogroup" aria-label="Amount" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {amounts.map((value) => {
+                  const selected = String(value) === amount;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setAmount(String(value))}
+                      className={cn(
+                        "rounded-2xl px-3 py-3 text-sm font-semibold tabular-nums transition-colors",
+                        selected ? "bg-accent-400 text-brand-950" : "bg-white/10 text-white hover:bg-white/15",
+                      )}
+                    >
+                      {moneyLabel(value)}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-3 text-xs text-white/70">
+                You&apos;ll pay on a secure payment page, then come back here. Your balance updates once the payment is confirmed, usually within a couple of minutes.
+              </p>
+              {topUpError && <div className="mt-3"><Alert tone="danger">{topUpError}</Alert></div>}
+              <button type="button" disabled={busy} onClick={() => void topUp()} className="mt-4 w-full rounded-full bg-accent-400 py-3.5 text-sm font-semibold text-brand-950 transition-colors hover:bg-accent-300 disabled:opacity-50">
+                {busy ? "Starting…" : `Top up ${moneyLabel(Number(amount))}`}
+              </button>
+            </section>
+          )}
+
+          <section aria-labelledby="txns-title" className="pt-2">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="txns-title" className="text-2xl font-medium">Transactions</h2>
+            </div>
+            <div role="radiogroup" aria-label="Filter" className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+              {filters.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={filter === item.value}
+                  onClick={() => setFilter(item.value)}
+                  className={cn(
+                    "shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-colors",
+                    filter === item.value ? "bg-accent-400 text-brand-950" : "bg-white/10 text-white/80 hover:bg-white/15",
+                  )}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            {visible.length === 0 ? (
+              <p className="mt-4 rounded-3xl bg-white/[0.06] px-6 py-10 text-center text-sm text-white/70">No transactions yet. Top-ups, payments and refunds will appear here.</p>
+            ) : (
+              <ul className="mt-4 space-y-2">
+                {visible.map((txn) => (
+                  <li key={txn.id}>
+                    <button type="button" onClick={() => setOpen(txn)} className="flex w-full items-center gap-3 rounded-2xl bg-white/[0.06] p-3 text-left ring-1 ring-white/5 transition-colors hover:bg-white/10">
+                      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/10">
+                        <EntryIcon kind={txn.kind} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{txn.label}</span>
+                        <span className="block truncate text-xs text-white/60">
+                          {dayParts(txn.date).medium} · {txn.status === "pending" ? "Pending" : kindName[txn.kind]}
+                        </span>
+                      </span>
+                      <span className={cn("shrink-0 text-sm font-semibold tabular-nums", txn.amountKobo < 0 ? "text-white/90" : "text-accent-400")}>
+                        {hidden ? "••••" : signed(txn.amountKobo)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
       {open && <Receipt txn={open} onClose={() => setOpen(null)} />}
-    </Screen>
+    </div>
   );
 }
 
@@ -197,7 +323,7 @@ function LiveWallet({ receipt }: { receipt: string | null }) {
     try {
       const topup = await wallet.topup({ requestKey: crypto.randomUUID(), amountMinor: amountKobo });
       if (!topup.checkout_url) throw new Error("No payment page");
-      // Credit happens only after the server verifies the payment with Paystack.
+      // Credit happens only after the server verifies the payment with the payment provider.
       window.location.assign(topup.checkout_url);
       await new Promise(() => undefined);
     } catch (error) {
@@ -207,23 +333,21 @@ function LiveWallet({ receipt }: { receipt: string | null }) {
 
   if (state.status === "loading") {
     return (
-      <Screen wide>
-        <ScreenHeader title="Wallet" backHref="/settings" />
-        <Body><div className="flex justify-center py-16"><Spinner label="Loading your wallet" /></div></Body>
-      </Screen>
+      <div className="grid min-h-dvh place-items-center bg-brand-950 text-white lg:min-h-full">
+        <Spinner label="Loading your wallet" />
+      </div>
     );
   }
   if (state.status === "error") {
     return (
-      <Screen wide>
-        <ScreenHeader title="Wallet" backHref="/settings" />
-        <Body>
+      <div className="min-h-dvh bg-brand-950 px-4 pt-6 text-white lg:min-h-full lg:px-10 lg:pt-10">
+        <div className="mx-auto max-w-3xl">
           <Alert tone="danger" title="Couldn't load your wallet">
             Check your connection.{" "}
             <button type="button" onClick={refresh} className="font-semibold underline">Try again</button>
           </Alert>
-        </Body>
-      </Screen>
+        </div>
+      </div>
     );
   }
   return (
