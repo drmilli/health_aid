@@ -7,9 +7,9 @@ import { cn, LogoMark } from "@health-aid/ui";
 type Tone = "sky" | "soft" | "deep";
 
 const fallbacks: Record<Tone, string> = {
-  sky: "#3c6b44",
-  soft: "#eef8ea",
-  deep: "#1f3a24",
+  sky: "#0f5a3a",
+  soft: "#eefaf2",
+  deep: "#063f2a",
 };
 
 export interface LandingImageProps {
@@ -40,10 +40,7 @@ export function LandingImage({ file, alt, className, sizes = "100vw", priority, 
         <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" style={position ? { objectPosition: position } : undefined} />
       ) : (
         <div role="img" aria-label={alt} className="absolute inset-0" style={{ background: fallbacks[tone] }}>
-          <LogoMark
-            tone={tone === "soft" ? "color" : "white"}
-            className="absolute -bottom-6 -right-6 size-40 opacity-15"
-          />
+          <LogoMark className="absolute -bottom-6 -right-6 h-40 opacity-15" />
           {process.env.NODE_ENV !== "production" && (
             <span
               title={`Add a photo at apps/web/public/images/landing/${file}`}

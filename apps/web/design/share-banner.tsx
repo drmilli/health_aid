@@ -21,21 +21,24 @@ async function dataUri(path: string, type: string) {
 }
 
 export default async function Image() {
-  const [regular, semibold, bold, photo, icon] = await Promise.all([
-    readFile(join(root, "assets/fonts/Geist-Regular.ttf")),
-    readFile(join(root, "assets/fonts/Geist-SemiBold.ttf")),
-    readFile(join(root, "assets/fonts/Geist-Bold.ttf")),
+  const [heading, headingItalic, body, bodySemibold, mono, photo, mark, wordmark] = await Promise.all([
+    readFile(join(root, "assets/fonts/LibreCaslonCondensed-Medium.ttf")),
+    readFile(join(root, "assets/fonts/LibreCaslonCondensed-MediumItalic.ttf")),
+    readFile(join(root, "assets/fonts/HankenGrotesk-Regular.ttf")),
+    readFile(join(root, "assets/fonts/HankenGrotesk-SemiBold.ttf")),
+    readFile(join(root, "assets/fonts/RobotoMono-Medium.ttf")),
     dataUri("public/images/landing/hero.jpg", "image/jpeg"),
-    dataUri("public/icons/icon-192.png", "image/png"),
+    dataUri("assets/brand/mark.png", "image/png"),
+    dataUri("public/brand/wordmark.png", "image/png"),
   ]);
 
+  const lime = "#85fa6d";
   const chip = {
     display: "flex",
     alignItems: "center",
-    padding: "10px 20px",
+    padding: "10px 22px",
     borderRadius: 999,
-    border: "1.5px solid rgba(255,255,255,0.35)",
-    background: "rgba(255,255,255,0.10)",
+    border: `1.5px solid rgba(133,250,109,0.45)`,
     color: "#ffffff",
     fontSize: 22,
     fontWeight: 600,
@@ -45,7 +48,7 @@ export default async function Image() {
 
   return new ImageResponse(
     (
-      <div style={{ position: "relative", display: "flex", width: "100%", height: "100%", fontFamily: "Geist", background: "#123e58" }}>
+      <div style={{ position: "relative", display: "flex", width: "100%", height: "100%", fontFamily: "Hanken Grotesk", background: "#03291b" }}>
         <img src={photo} alt="" width={1200} height={630} style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, objectFit: "cover", objectPosition: "75% 30%" }} />
         <div
           style={{
@@ -55,39 +58,49 @@ export default async function Image() {
             width: 1200,
             height: 630,
             display: "flex",
-            backgroundImage: "linear-gradient(90deg, rgba(12,42,60,0.97) 0%, rgba(16,56,80,0.94) 46%, rgba(29,93,131,0.55) 70%, rgba(29,93,131,0.05) 100%)",
+            backgroundImage: "linear-gradient(90deg, rgba(3,41,27,0.97) 0%, rgba(6,63,42,0.93) 48%, rgba(6,63,42,0.5) 72%, rgba(6,63,42,0.05) 100%)",
           }}
         />
-        <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "space-between", width: 780, height: 630, padding: "56px 72px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-            <img src={icon} alt="" width={64} height={64} style={{ borderRadius: 16, border: "2px solid rgba(255,255,255,0.25)" }} />
-            <span style={{ color: "#ffffff", fontSize: 38, fontWeight: 700, letterSpacing: -0.5 }}>Health Aid</span>
+        {/* Soft lime glow, as on the site. */}
+        <div style={{ position: "absolute", top: -180, left: -140, width: 520, height: 520, borderRadius: 999, display: "flex", backgroundImage: "radial-gradient(circle, rgba(133,250,109,0.22) 0%, rgba(133,250,109,0) 70%)" }} />
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "space-between", width: 820, height: 630, padding: "52px 68px" }}>
+          <div style={{ display: "flex" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, background: "#ffffff", borderRadius: 999, padding: "10px 24px 10px 16px" }}>
+              <img src={mark} alt="" width={58} height={46} />
+              <img src={wordmark} alt="" width={174} height={39} />
+            </div>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-            <div style={{ display: "flex", color: "#ffffff", fontSize: 62, fontWeight: 700, lineHeight: 1.08, letterSpacing: -1.5 }}>
-              Your trusted partner in modern healthcare
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", fontFamily: "Roboto Mono", fontSize: 20, color: lime, letterSpacing: 2 }}>CONSULT · CARE · LIVE HEALTHIER</div>
+            <div style={{ display: "flex", flexDirection: "column", marginTop: 18, color: "#ffffff", fontFamily: "Libre Caslon Condensed", fontSize: 80, lineHeight: 1.0 }}>
+              <div style={{ display: "flex" }}>
+                Your&nbsp;<span style={{ fontStyle: "italic", color: lime }}>trusted</span>&nbsp;partner
+              </div>
+              <div style={{ display: "flex" }}>in modern healthcare</div>
             </div>
-            <div style={{ display: "flex", color: "rgba(255,255,255,0.86)", fontSize: 27, fontWeight: 400, lineHeight: 1.4 }}>
+            <div style={{ display: "flex", marginTop: 22, color: "rgba(255,255,255,0.86)", fontSize: 26, lineHeight: 1.4 }}>
               Book verified clinicians, see a doctor online and keep your records private.
             </div>
-            <div style={{ display: "flex", gap: 12, marginTop: 6 }}>
-              <span style={chip}>Verified clinicians</span>
+            <div style={{ display: "flex", gap: 12, marginTop: 26 }}>
+              <span style={{ ...chip, background: lime, border: `1.5px solid ${lime}`, color: "#03291b" }}>Verified clinicians</span>
               <span style={chip}>Online visits</span>
               <span style={chip}>Private records</span>
             </div>
           </div>
 
-          <div style={{ display: "flex", color: "rgba(255,255,255,0.9)", fontSize: 26, fontWeight: 600 }}>healthaid.cc</div>
+          <div style={{ display: "flex", fontFamily: "Roboto Mono", fontSize: 24, color: "rgba(255,255,255,0.92)" }}>healthaid.cc</div>
         </div>
       </div>
     ),
     {
       ...size,
       fonts: [
-        { name: "Geist", data: regular, weight: 400, style: "normal" },
-        { name: "Geist", data: semibold, weight: 600, style: "normal" },
-        { name: "Geist", data: bold, weight: 700, style: "normal" },
+        { name: "Libre Caslon Condensed", data: heading, weight: 500, style: "normal" },
+        { name: "Libre Caslon Condensed", data: headingItalic, weight: 500, style: "italic" },
+        { name: "Hanken Grotesk", data: body, weight: 400, style: "normal" },
+        { name: "Hanken Grotesk", data: bodySemibold, weight: 600, style: "normal" },
+        { name: "Roboto Mono", data: mono, weight: 500, style: "normal" },
       ],
     },
   );

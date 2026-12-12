@@ -3,18 +3,20 @@
  * Apps import this after `@import "tailwindcss";`.
  */
 @theme {
-  /* Brand: forest greens, from deep pine to fresh mint. */
-  --color-brand-50: #f1fbee;
-  --color-brand-100: #dcf5d4;
-  --color-brand-200: #bde9af;
-  --color-brand-300: #92d681;
-  --color-brand-400: #5fbb4f;
-  --color-brand-500: #3c9a32;
-  --color-brand-600: #2c7a27;
-  --color-brand-700: #256222;
-  --color-brand-800: #224d21;
-  --color-brand-900: #1f3a24;
-  --color-brand-950: #16261b;
+  /* Brand: emerald greens from the logo (#015d34 "Health", #07bf2c "aid"), deep to fresh mint. */
+  --color-brand-50: #effbf3;
+  --color-brand-100: #d6f5e0;
+  --color-brand-200: #aae9c0;
+  --color-brand-300: #6fd596;
+  --color-brand-400: #2cbb5f;
+  --color-brand-500: #0a9a44;
+  --color-brand-600: #047a39;
+  --color-brand-700: #016436;
+  --color-brand-800: #015234;
+  --color-brand-900: #063f2a;
+  --color-brand-950: #03291b;
+  /* The logo's bright green, for large decorative shapes and the "aid" in the name. */
+  --color-leaf-500: #07bf2c;
   /* Bright lime for main actions and highlights. Always pair with brand-900/950 text, never white. */
   --color-accent-300: #b6fca7;
   --color-accent-400: #85fa6d;
@@ -30,10 +32,10 @@
   --color-sky-800: #1d4f7a;
 
   --color-surface: #ffffff;
-  --color-surface-muted: #f4fbf1;
-  --color-border: #d6e5d4;
-  --color-text: #1d2a22;
-  --color-text-muted: #4d6455;
+  --color-surface-muted: #f3fbf5;
+  --color-border: #d3e6d9;
+  --color-text: #10241a;
+  --color-text-muted: #476556;
 
   --color-danger-50: #fdecec;
   --color-danger-600: #b42318;

@@ -21,12 +21,15 @@ interface Layout {
   note?: string;
 }
 
-const BRAND = "#2c7a27";
-const BRAND_DARK = "#1f3a24";
-const INK = "#1d2a22";
-const MUTED = "#4d6455";
-const LINE = "#d6e5d4";
-const CANVAS = "#f4fbf1";
+const BRAND = "#047a39";
+const BRAND_DARK = "#063f2a";
+const INK = "#10241a";
+const MUTED = "#476556";
+const LINE = "#d3e6d9";
+const CANVAS = "#f3fbf5";
+/** The logo's own greens, for the name in the header. */
+const LOGO_DARK = "#015d34";
+const LOGO_BRIGHT = "#07bf2c";
 
 function escape(value: string): string {
   return value
@@ -82,11 +85,11 @@ function html(appUrl: string, layout: Layout): string {
   <tr><td align="center" style="padding:32px 16px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
       <tr><td style="padding:0 4px 20px;">
-        <!-- The mark is drawn with a styled cell, not an image, so it shows even when images are blocked. -->
+        <!-- The name is text, so the header still reads "Healthaid" when images are blocked. -->
         <a href="${escape(base)}" style="text-decoration:none;">
           <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-            <td width="40" height="40" align="center" valign="middle" style="width:40px;height:40px;background:${BRAND_DARK};border-radius:10px;font:700 26px/40px Arial,sans-serif;color:#85fa6d;">+</td>
-            <td style="padding-left:10px;font:700 20px/1 ${font};color:${BRAND_DARK};">Health Aid</td>
+            <td width="40" valign="middle" style="width:40px;"><img src="${escape(base)}/brand/mark.png" width="40" height="32" alt="" style="display:block;width:40px;height:32px;border:0;"></td>
+            <td style="padding-left:10px;font:800 22px/1 ${font};color:${LOGO_DARK};">Health<span style="color:${LOGO_BRIGHT};">aid</span></td>
           </tr></table>
         </a>
       </td></tr>

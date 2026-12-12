@@ -79,7 +79,7 @@ function BottomTabs() {
   const pathname = usePathname();
   return (
     <nav aria-label="Patient" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden">
-      <ul className="pointer-events-auto mx-auto flex h-16 max-w-md items-center justify-between rounded-full bg-brand-950 px-2 shadow-[0_10px_30px_-8px_rgba(22,38,27,0.6)]">
+      <ul className="pointer-events-auto mx-auto flex h-16 max-w-md items-center justify-between rounded-full bg-brand-950 px-2 shadow-[0_10px_30px_-8px_rgba(3,41,27,0.6)]">
         {tabItems.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;

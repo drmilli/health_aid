@@ -1,0 +1,3 @@
+Libre Caslon Condensed, Hanken Grotesk and Roboto Mono are licensed under the SIL Open Font License 1.1
+(Roboto Mono: Apache License 2.0). Downloaded from Google Fonts for drawing the share banner only.
+https://openfontlicense.org  https://www.apache.org/licenses/LICENSE-2.0
