@@ -21,12 +21,12 @@ interface Layout {
   note?: string;
 }
 
-const BRAND = "#047a39";
-const BRAND_DARK = "#063f2a";
-const INK = "#10241a";
-const MUTED = "#476556";
-const LINE = "#d3e6d9";
-const CANVAS = "#f3fbf5";
+const BRAND = "#41693e";
+const BRAND_DARK = "#2a4529";
+const INK = "#1f2d1d";
+const MUTED = "#55654f";
+const LINE = "#dfe5d2";
+const CANVAS = "#fcfcf4";
 /** The logo's own greens, for the name in the header. */
 const LOGO_DARK = "#015d34";
 const LOGO_BRIGHT = "#07bf2c";

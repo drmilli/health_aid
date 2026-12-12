@@ -4,8 +4,8 @@ import { cn } from "@health-aid/ui";
 import { ArrowRight } from "./icons";
 
 const tones = {
-  /** Bright lime with dark text: the main action, on any background. */
-  lime: { pill: "bg-accent-400 text-brand-950 hover:bg-accent-300", dot: "bg-brand-950 text-accent-400" },
+  /** Sage with dark text: the main action, on any background. */
+  sage: { pill: "bg-accent-400 text-brand-950 hover:bg-accent-300", dot: "bg-brand-950 text-accent-400" },
   /** Deep green: a strong action on light backgrounds. */
   dark: { pill: "bg-brand-900 text-white hover:bg-brand-800", dot: "bg-accent-400 text-brand-950" },
   /** Outlined: a quieter, secondary action. */
@@ -16,7 +16,7 @@ const tones = {
 export function PillLink({
   href,
   children,
-  tone = "lime",
+  tone = "sage",
   size = "md",
   className,
 }: {

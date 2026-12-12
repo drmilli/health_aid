@@ -39,7 +39,7 @@ export function AboutSection() {
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7 lg:col-start-6">
           {about.features.map((feature, index) => {
             const Icon = icons[feature.icon];
-            const tone = index % 2 === 0 ? "bg-sun-100" : "bg-brand-100";
+            const tone = index % 2 === 0 ? "bg-sun-100" : "bg-olive-100";
             return (
               <article key={feature.title} className={`rounded-3xl p-2 ${tone}`}>
                 <div className="flex items-center justify-between p-3">

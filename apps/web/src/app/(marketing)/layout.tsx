@@ -3,7 +3,7 @@ import { SiteFooter } from "@/features/marketing";
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
+    <div className="flex min-h-dvh flex-col bg-cream">
       {children}
       <SiteFooter />
     </div>

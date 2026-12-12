@@ -40,7 +40,7 @@ export function SiteHeader({ variant = "solid" }: { variant?: "overlay" | "solid
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <PillLink href="/sign-in" tone={overlay ? "lime" : "dark"} className="max-[379px]:gap-0 max-[379px]:pl-1.5">
+          <PillLink href="/sign-in" tone={overlay ? "sage" : "dark"} className="max-[379px]:gap-0 max-[379px]:pl-1.5">
             <span className="hidden sm:inline">Book appointment</span>
             {/* Very narrow phones: just the arrow, with the name kept for screen readers. */}
             <span className="sr-only min-[380px]:not-sr-only sm:hidden">Book</span>

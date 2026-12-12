@@ -3,28 +3,36 @@
  * Apps import this after `@import "tailwindcss";`.
  */
 @theme {
-  /* Brand: emerald greens from the logo (#015d34 "Health", #07bf2c "aid"), deep to fresh mint. */
-  --color-brand-50: #effbf3;
-  --color-brand-100: #d6f5e0;
-  --color-brand-200: #aae9c0;
-  --color-brand-300: #6fd596;
-  --color-brand-400: #2cbb5f;
-  --color-brand-500: #0a9a44;
-  --color-brand-600: #047a39;
-  --color-brand-700: #016436;
-  --color-brand-800: #015234;
-  --color-brand-900: #063f2a;
-  --color-brand-950: #03291b;
-  /* The logo's bright green, for large decorative shapes and the "aid" in the name. */
-  --color-leaf-500: #07bf2c;
-  /* Bright lime for main actions and highlights. Always pair with brand-900/950 text, never white. */
-  --color-accent-300: #b6fca7;
-  --color-accent-400: #85fa6d;
-  --color-accent-500: #63e64a;
-  /* A few cheerful extras for icon tiles and illustrations. */
-  --color-sun-100: #fff4c7;
-  --color-sun-400: #ffd84d;
-  --color-sun-800: #6b5200;
+  /*
+   * Brand palette ("Grounding Neutral Tones"): Forest Clarity #41693e, Sage Renewal #b1cc9f,
+   * Soft Olive #cdd5a6, Warm Embrace #f5d8ba, Quiet Light #fcfcf4. The greens below are
+   * shades of Forest Clarity (brand-700) and Sage Renewal (brand-300).
+   */
+  --color-brand-50: #f3f7ee;
+  --color-brand-100: #e3edd9;
+  --color-brand-200: #c9dcb9;
+  --color-brand-300: #b1cc9f;
+  --color-brand-400: #86a874;
+  --color-brand-500: #618a57;
+  --color-brand-600: #4c7848;
+  --color-brand-700: #41693e;
+  --color-brand-800: #355733;
+  --color-brand-900: #2a4529;
+  --color-brand-950: #1c2e1c;
+  /* Sage Renewal for main actions and highlights. Always pair with brand-900/950 text, never white. */
+  --color-accent-300: #c9dcb9;
+  --color-accent-400: #b1cc9f;
+  --color-accent-500: #9dbd88;
+  /* Soft Olive: chips and soft panels. Use dark text on it (muted grey is too faint). */
+  --color-olive-200: #cdd5a6;
+  --color-olive-100: #e6ead0;
+  /* Warm Embrace: the warm peach. "sun" names are kept so existing screens pick it up. */
+  --color-sun-100: #fbecdc;
+  --color-sun-400: #f5d8ba;
+  --color-sun-800: #6e4419;
+  --color-peach-200: #f5d8ba;
+  /* Quiet Light: the cream page colour. */
+  --color-cream: #fcfcf4;
   --color-coral-100: #ffe3da;
   --color-coral-400: #ff8a65;
   --color-coral-800: #8a3214;
@@ -32,10 +40,10 @@
   --color-sky-800: #1d4f7a;
 
   --color-surface: #ffffff;
-  --color-surface-muted: #f3fbf5;
-  --color-border: #d3e6d9;
-  --color-text: #10241a;
-  --color-text-muted: #476556;
+  --color-surface-muted: #fcfcf4;
+  --color-border: #dfe5d2;
+  --color-text: #1f2d1d;
+  --color-text-muted: #55654f;
 
   --color-danger-50: #fdecec;
   --color-danger-600: #b42318;
