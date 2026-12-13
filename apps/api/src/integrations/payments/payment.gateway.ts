@@ -66,6 +66,16 @@ function refundState(status: string): ProviderRefund["status"] {
   if (["failed", "reversed"].includes(status)) return "failed";
   return "pending";
 }
+const whopRefundSchema = z.object({
+  id: z.string(),
+  status: z.string(),
+  metadata: z.record(z.string(), z.unknown()).nullable().optional(),
+});
+function whopRefundState(status: string): ProviderRefund["status"] {
+  if (status === "succeeded") return "processed";
+  if (["failed", "canceled"].includes(status)) return "failed";
+  return "pending";
+}
 @Injectable()
 export class HttpPaymentGateway implements PaymentGateway {
   constructor(@Inject(ENVIRONMENT) private readonly env: Environment) {}
@@ -246,11 +256,9 @@ export class HttpPaymentGateway implements PaymentGateway {
     provider: PaymentProvider,
     input: { reference: string; amount: number; refundId: string },
   ): Promise<ProviderRefund> {
-    if (
-      provider !== "paystack" ||
-      !/^[A-Za-z0-9_-]{1,150}$/.test(input.reference)
-    )
+    if (!/^[A-Za-z0-9_-]{1,150}$/.test(input.reference))
       throw new ServiceUnavailableException();
+    if (provider === "whop") return this.whopRefund(input);
     const r = z
       .object({
         status: z.literal(true),
@@ -275,7 +283,8 @@ export class HttpPaymentGateway implements PaymentGateway {
     provider: PaymentProvider,
     id: string,
   ): Promise<ProviderRefund> {
-    if (provider !== "paystack" || !/^[A-Za-z0-9_-]{1,100}$/.test(id))
+    if (provider === "whop") return this.whopRefundStatus(id);
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(id))
       throw new ServiceUnavailableException();
     const r = z
       .object({
@@ -288,6 +297,44 @@ export class HttpPaymentGateway implements PaymentGateway {
       .parse(await this.call(provider, "/refund/" + encodeURIComponent(id)));
     return { id: String(r.data.id), status: refundState(r.data.status) };
   }
+  /**
+   * Whop refunds the payment (amount in naira, not kobo) and answers with the payment itself,
+   * so the refund record is found by the metadata we attach. If it isn't listed yet,
+   * the payment id stands in and later checks read the payment's refunded amount.
+   */
+  private async whopRefund(input: { reference: string; amount: number; refundId: string }): Promise<ProviderRefund> {
+    if (!/^pay_[A-Za-z0-9]{1,100}$/.test(input.reference)) throw new ServiceUnavailableException();
+    await this.call(
+      "whop",
+      `/payments/${encodeURIComponent(input.reference)}/refund`,
+      { partial_amount: input.amount / 100, metadata: { refund_id: input.refundId } },
+      input.refundId,
+    );
+    try {
+      const list = z
+        .object({ data: z.array(whopRefundSchema) })
+        .parse(await this.call("whop", `/refunds?payment_id=${encodeURIComponent(input.reference)}`));
+      const mine = list.data.find((item) => item.metadata?.refund_id === input.refundId);
+      if (mine) return { id: mine.id, status: whopRefundState(mine.status) };
+    } catch {
+      // Fall through to the payment-level check below.
+    }
+    return { id: input.reference, status: "pending" };
+  }
+
+  private async whopRefundStatus(id: string): Promise<ProviderRefund> {
+    if (/^rf_[A-Za-z0-9]{1,100}$/.test(id)) {
+      const r = whopRefundSchema.parse(await this.call("whop", `/refunds/${encodeURIComponent(id)}`));
+      return { id: r.id, status: whopRefundState(r.status) };
+    }
+    if (!/^pay_[A-Za-z0-9]{1,100}$/.test(id)) throw new ServiceUnavailableException();
+    const r = z
+      .object({ substatus: z.string().optional(), refunded_amount: z.object({ amount: z.string() }).nullable().optional() })
+      .parse(await this.call("whop", `/payments/${encodeURIComponent(id)}`));
+    const refunded = r.refunded_amount ? minorUnits(r.refunded_amount.amount) > 0 : false;
+    return { id, status: refunded || ["refunded", "partially_refunded"].includes(r.substatus ?? "") ? "processed" : "pending" };
+  }
+
   webhook(
     provider: PaymentProvider,
     raw: Buffer,

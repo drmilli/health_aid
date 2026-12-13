@@ -6,6 +6,7 @@ import { useSession } from "@/features/auth";
 import { specialtyFromApi } from "@/features/catalog/specialties";
 import type { ConsultFormat } from "@/features/providers/types";
 import { apiClient } from "@/lib/api";
+import { checkoutProvider } from "@/features/payments/provider";
 
 export interface BookingProvider {
   name: string;
@@ -220,7 +221,7 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
           await reload();
           return { booking: booking(held.version + 1) };
         }
-        const payment = await payments.checkout({ bookingId: held.id, provider: "paystack", idempotencyKey: crypto.randomUUID() });
+        const payment = await payments.checkout({ bookingId: held.id, provider: await checkoutProvider(), idempotencyKey: crypto.randomUUID() });
         if (!payment.checkout_url) throw new Error("No payment page");
         keep(booking(held.version, true));
         return { booking: booking(held.version, true), checkoutUrl: payment.checkout_url };

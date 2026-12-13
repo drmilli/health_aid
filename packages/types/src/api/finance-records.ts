@@ -49,6 +49,9 @@ export interface SafetyAssessment {
 }
 export function paymentsApi(client: ApiClient) {
   return {
+    /** Which provider checkout should use right now (Whop or Paystack). */
+    provider: () =>
+      client.request<{ provider: "paystack" | "whop"; ready: boolean }>("/payments/provider", { auth: false }),
     checkout: (body: {
       bookingId?: string;
       pharmacyOrderId?: string;

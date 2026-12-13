@@ -70,8 +70,8 @@ export class RefundsDisputesRepository {
         r.version !== version ||
         !["approved", "failed"].includes(r.status) ||
         r.reviewed_by === actor ||
-        p.provider !== "paystack" ||
         !p.paid_at ||
+        (p.provider === "whop" && !p.provider_payment_id) ||
         (
           await c.query(
             "SELECT 1 FROM settlements WHERE payment_id=$1 AND status='paid'",
@@ -92,12 +92,18 @@ export class RefundsDisputesRepository {
         [id, actor, amount],
       );
       await audit(c, actor, "payment", p.id);
-      return { paymentId: p.id as string, amount: amount as number };
+      return {
+        paymentId: p.id as string,
+        amount: amount as number,
+        provider: p.provider as "paystack" | "whop",
+        // Paystack knows the payment by our id; Whop by its own payment id.
+        reference: (p.provider === "whop" ? p.provider_payment_id : p.id) as string,
+      };
     });
     let result;
     try {
-      result = await this.gateway.refund("paystack", {
-        reference: claim.paymentId,
+      result = await this.gateway.refund(claim.provider, {
+        reference: claim.reference,
         amount: claim.amount,
         refundId: id,
       });
@@ -119,7 +125,7 @@ export class RefundsDisputesRepository {
     const r = await transaction(this.db, async (c) => {
       const row = (
         await c.query(
-          "SELECT id,payment_id,provider_refund_id,status FROM refund_requests WHERE id=$1",
+          "SELECT r.id,r.payment_id,r.provider_refund_id,r.status,p.provider FROM refund_requests r JOIN payments p ON p.id=r.payment_id WHERE r.id=$1",
           [id],
         )
       ).rows[0];
@@ -132,7 +138,7 @@ export class RefundsDisputesRepository {
     return this.record(
       actor,
       id,
-      await this.gateway.refundStatus("paystack", r.provider_refund_id),
+      await this.gateway.refundStatus(r.provider, r.provider_refund_id),
     );
   }
 
@@ -151,7 +157,7 @@ export class RefundsDisputesRepository {
       const row = (
         await c.query(
           `UPDATE refund_requests SET provider_refund_id=$2,status=$3,
-             external_reference=CASE WHEN $3='completed' THEN 'paystack:'||$2 ELSE external_reference END,
+             external_reference=CASE WHEN $3='completed' THEN (SELECT provider FROM payments WHERE id=refund_requests.payment_id)||':'||$2 ELSE external_reference END,
              version=version+1,updated_at=now()
            WHERE id=$1 AND status IN ('processing','completed') RETURNING id,status,version,payment_id`,
           [id, result.id, status],

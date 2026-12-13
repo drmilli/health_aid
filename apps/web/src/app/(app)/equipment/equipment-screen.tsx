@@ -19,6 +19,7 @@ import { useSession } from "@/features/auth";
 import { moneyLabel } from "@/features/providers/format";
 import { apiClient } from "@/lib/api";
 import { apiErrorMessage } from "@/lib/api-errors";
+import { checkoutProvider } from "@/features/payments/provider";
 
 const equipment = equipmentApi(apiClient);
 const payments = paymentsApi(apiClient);
@@ -109,7 +110,7 @@ function OrderSheet({ product, onClose, onOrdered, onSaved }: { product: Equipme
           throw caught;
         }
       }
-      const payment = await payments.checkout({ equipmentOrderId: order.id, provider: "paystack", idempotencyKey: payKey });
+      const payment = await payments.checkout({ equipmentOrderId: order.id, provider: await checkoutProvider(), idempotencyKey: payKey });
       if (!payment.checkout_url) throw new Error("No payment page");
       window.location.assign(payment.checkout_url);
     } catch (caught) {
@@ -229,7 +230,7 @@ function MyOrders({ orders, onChanged }: { orders: EquipmentOrderSummary[]; onCh
     setError(null);
     try {
       if (action === "pay") {
-        const payment = await payments.checkout({ equipmentOrderId: order.id, provider: "paystack", idempotencyKey: crypto.randomUUID() });
+        const payment = await payments.checkout({ equipmentOrderId: order.id, provider: await checkoutProvider(), idempotencyKey: crypto.randomUUID() });
         if (payment.checkout_url) window.location.assign(payment.checkout_url);
         return;
       }

@@ -11,6 +11,7 @@ import { moneyLabel } from "@/features/providers/format";
 import { allOrders, canCancel, canPay, displayState, orderState, pharmacy, pharmacyErrorMessage } from "@/features/pharmacy/pharmacy";
 import { apiClient } from "@/lib/api";
 import { apiErrorMessage } from "@/lib/api-errors";
+import { checkoutProvider } from "@/features/payments/provider";
 
 type Detail = Awaited<ReturnType<typeof pharmacy.read>>;
 type PayWith = "paystack" | "wallet";
@@ -59,7 +60,7 @@ function OrderDetail({ order, onChanged }: { order: PharmacyOrder; onChanged: (o
         setBusy(false);
         return;
       }
-      const payment = await payments.checkout({ pharmacyOrderId: order.id, provider: "paystack", idempotencyKey: payKey });
+      const payment = await payments.checkout({ pharmacyOrderId: order.id, provider: await checkoutProvider(), idempotencyKey: payKey });
       if (!payment.checkout_url) throw new Error("No payment page");
       window.location.assign(payment.checkout_url);
     } catch (caught) {

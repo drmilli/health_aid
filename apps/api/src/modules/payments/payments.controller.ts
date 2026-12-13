@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Inject,
   Get,
   Header,
   HttpCode,
@@ -27,9 +28,26 @@ import {
   DisputeResolveDto,
 } from "./payments.dto";
 import { TelehealthPageDto } from "../telehealth/dto/telehealth.dto";
+import { ENVIRONMENT, type Environment } from "../../config/environment";
 @Controller("payments")
 export class PaymentsController {
-  constructor(private readonly service: PaymentsRepository) {}
+  constructor(
+    private readonly service: PaymentsRepository,
+    @Inject(ENVIRONMENT) private readonly env: Environment,
+  ) {}
+  /** Which payment provider the apps should send patients to, and whether it's set up. */
+  @Public()
+  @Get("provider")
+  @Header("Cache-Control", "no-store")
+  provider() {
+    const whop = this.env.WHOP_NGN_ENABLED === "true";
+    return {
+      provider: whop ? "whop" : "paystack",
+      ready: whop
+        ? Boolean(this.env.WHOP_API_KEY && this.env.WHOP_ACCOUNT_ID && this.env.WHOP_WEBHOOK_SECRET)
+        : Boolean(this.env.PAYSTACK_SECRET_KEY),
+    };
+  }
   @Post("checkout")
   @Authorize({ permissions: ["booking:manage:self"], requireOnboarding: true })
   checkout(@Req() r: AuthenticatedRequest, @Body() d: CheckoutDto) {
