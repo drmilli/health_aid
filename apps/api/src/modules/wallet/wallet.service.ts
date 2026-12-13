@@ -148,6 +148,15 @@ export class WalletService {
     );
     await audit(c, user, "wallet", ref);
   }
+  /**
+   * Moves money in or out of a wallet inside someone else's transaction, under the wallet limits.
+   * Used for Health Aid's own services (fumigation): a negative amount is a purchase, positive a refund.
+   */
+  async postInTransaction(c: PoolClient, user: string, amount: number, kind: "purchase" | "refund", ref: string) {
+    const p = await this.limits(c, user);
+    await this.post(c, user, amount, kind, ref, p);
+    return this.balance(c, user);
+  }
   read(user: string, offset: number) {
     return transaction(this.db, async (c) => {
       const a = await this.lock(c, user);

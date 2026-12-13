@@ -90,6 +90,11 @@ export interface HygieneRequest {
   quote_minor: number | null;
   scheduled_for: string | null;
   staff_note: string | null;
+  /** Set once the patient has paid the quoted price from their wallet. */
+  paid_minor: number | null;
+  paid_at: string | null;
+  /** Set if a paid request was cancelled and the money went back to the wallet. */
+  refunded_at: string | null;
   version: number;
   created_at: string;
   updated_at: string;
@@ -117,6 +122,7 @@ export function hygieneApi(c: ApiClient) {
   return {
     create: (body: HygieneRequestInput) => c.request<HygieneRequest>("/hygiene/requests", { method: "POST", body }),
     list: (offset = 0) => c.request<HistoryPage<HygieneRequest>>(`/hygiene/requests?offset=${offset}`),
+    pay: (id: string, version: number) => c.request<HygieneRequest>(`/hygiene/requests/${enc(id)}/pay`, { method: "POST", body: { version } }),
     cancel: (id: string, version: number) => c.request<HygieneRequest>(`/hygiene/requests/${enc(id)}/cancel`, { method: "POST", body: { version } }),
     adminList: (state?: HygieneState, offset = 0) =>
       c.request<HistoryPage<HygieneAdminRequest>>(`/hygiene/admin/requests?offset=${offset}${state ? `&state=${state}` : ""}`),

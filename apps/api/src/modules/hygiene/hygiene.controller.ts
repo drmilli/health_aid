@@ -29,6 +29,12 @@ export class HygieneController {
     return this.service.cancel(r.identity.userId, id, d.version);
   }
 
+  @Post("requests/:id/pay")
+  @Authorize({ permissions: ["booking:manage:self"], requireOnboarding: true })
+  pay(@Req() r: AuthenticatedRequest, @Param("id", new ParseUUIDPipe()) id: string, @Body() d: HygieneCancelDto) {
+    return this.service.pay(r.identity.userId, id, d.version);
+  }
+
   @Get("admin/requests")
   @Header("Cache-Control", "no-store")
   @Authorize({ permissions: ["admin:operations:manage"] })

@@ -53,6 +53,7 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
     "0015_refunds_disputes.sql",
     "0016_wallet_topup_provider.sql",
     "0017_equipment_categories_hygiene.sql",
+    "0018_hygiene_payment.sql",
   ])
     await db.exec(
       await readFile(
@@ -1055,6 +1056,18 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
       request = await ok(`/hygiene/admin/requests/${request.id}`, "POST", { version: request.version, action: "quote", quoteMinor: 2500000, note: "Includes two treatments" }, "admin");
       assert.equal(request.state, "quoted");
       assert.equal(request.quote_minor, 2500000);
+      // Paying from the wallet: refused without enough money, then paid once, and the price is then fixed.
+      await db.query("INSERT INTO wallet_policies(enabled,max_balance_minor,max_transaction_minor,evidence_reference,created_by) VALUES(true,50000000,10000000,'test',$1)", [actors.admin.userId]);
+      await db.query("INSERT INTO wallet_accounts(user_id) VALUES($1),($2) ON CONFLICT DO NOTHING", [actors.patient.userId, actors.other.userId]);
+      await fail(`/hygiene/requests/${request.id}/pay`, "POST", { version: request.version });
+      var before = Number((await db.query("SELECT COALESCE(sum(amount_minor),0) AS b FROM wallet_entries WHERE user_id=$1", [actors.patient.userId])).rows[0].b);
+      await db.query("INSERT INTO wallet_entries(user_id,amount_minor,kind,reference) VALUES($1,3000000,'promotion',$2)", [actors.patient.userId, randomUUID()]);
+      await fail(`/hygiene/requests/${request.id}/pay`, "POST", { version: request.version }, "other");
+      request = await ok(`/hygiene/requests/${request.id}/pay`, "POST", { version: request.version });
+      assert.equal(request.paid_minor, 2500000);
+      await fail(`/hygiene/requests/${request.id}/pay`, "POST", { version: request.version });
+      await fail(`/hygiene/admin/requests/${request.id}`, "POST", { version: request.version, action: "quote", quoteMinor: 3000000 }, "admin");
+      assert.equal(Number((await db.query("SELECT sum(amount_minor) AS b FROM wallet_entries WHERE user_id=$1", [actors.patient.userId])).rows[0].b), before + 500000);
       request = await ok(`/hygiene/admin/requests/${request.id}`, "POST", { version: request.version, action: "schedule", scheduledFor: `${day}T09:00:00.000Z` }, "admin");
       assert.equal(request.state, "scheduled");
       await fail(`/hygiene/requests/${request.id}/cancel`, "POST", { version: request.version });
@@ -1068,6 +1081,13 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
       const second = await ok("/hygiene/requests", "POST", { ...body, requestKey: randomUUID(), service: "disinfection" });
       const cancelled = await ok(`/hygiene/requests/${second.id}/cancel`, "POST", { version: second.version });
       assert.equal(cancelled.state, "cancelled");
+      // A paid request that staff cancel is refunded to the wallet once.
+      let third = await ok("/hygiene/requests", "POST", { ...body, requestKey: randomUUID(), service: "pest_control" });
+      third = await ok(`/hygiene/admin/requests/${third.id}`, "POST", { version: third.version, action: "quote", quoteMinor: 400000 }, "admin");
+      third = await ok(`/hygiene/requests/${third.id}/pay`, "POST", { version: third.version });
+      third = await ok(`/hygiene/admin/requests/${third.id}`, "POST", { version: third.version, action: "cancel" }, "admin");
+      assert.ok(third.refunded_at);
+      assert.equal(Number((await db.query("SELECT sum(amount_minor) AS b FROM wallet_entries WHERE user_id=$1", [actors.patient.userId])).rows[0].b), before + 500000);
     });
   } finally {
     await app.close();

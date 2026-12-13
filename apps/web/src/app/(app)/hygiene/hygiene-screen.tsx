@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   hygieneApi,
@@ -173,7 +174,7 @@ function RequestForm({ service, onChangeService, onSent }: { service: HygieneSer
 
 /* ------------------------------------------------------------ my requests */
 
-function RequestCard({ request, onCancel, busy }: { request: HygieneRequest; onCancel: () => void; busy: boolean }) {
+function RequestCard({ request, onCancel, onPay, busy }: { request: HygieneRequest; onCancel: () => void; onPay: () => void; busy: boolean }) {
   const service = serviceOf(request.service);
   const cancelled = request.state === "cancelled";
   const current = steps.findIndex((step) => step.state === request.state);
@@ -219,7 +220,27 @@ function RequestCard({ request, onCancel, busy }: { request: HygieneRequest; onC
         </div>
       </dl>
       {request.staff_note && <p className="mt-2 rounded-2xl bg-peach-200/50 p-3 text-xs text-text"><span className="font-semibold">From our team: </span>{request.staff_note}</p>}
-      {request.state === "quoted" && <p className="mt-2 text-xs text-text-muted">We&apos;ll call you to confirm the price and the date.</p>}
+      {request.paid_at && !request.refunded_at && (
+        <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-900">
+          <CheckIcon className="size-3.5" /> Paid {request.paid_minor ? moneyLabel(request.paid_minor) : ""} from your wallet
+        </p>
+      )}
+      {request.refunded_at && (
+        <p className="mt-2 rounded-full bg-peach-200/70 px-3 py-1 text-xs font-semibold text-text">Refunded to your wallet</p>
+      )}
+      {request.quote_minor && !request.paid_at && (request.state === "quoted" || request.state === "scheduled") && (
+        <div className="mt-3 rounded-2xl bg-olive-200/60 p-3">
+          <p className="text-sm font-semibold text-text">Your price is ready: {moneyLabel(request.quote_minor)}</p>
+          <p className="mt-0.5 text-xs text-text-muted">Pay from your wallet to confirm. Not enough in your wallet? Top up first, then come back.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={onPay} className="rounded-full bg-brand-900 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-50">
+              Pay {moneyLabel(request.quote_minor)} from wallet
+            </button>
+            <Link href="/wallet" className="rounded-full px-4 py-2 text-xs font-semibold text-brand-900 ring-1 ring-brand-900/20 hover:bg-white/60">Top up wallet</Link>
+          </div>
+        </div>
+      )}
+      {request.state === "quoted" && request.paid_at && <p className="mt-2 text-xs text-text-muted">We&apos;ll call you to confirm the date.</p>}
       {(request.state === "submitted" || request.state === "quoted") && (
         <button type="button" disabled={busy} onClick={onCancel} className="mt-3 rounded-full px-4 py-2 text-xs font-semibold text-danger-600 ring-1 ring-border hover:bg-danger-50 disabled:opacity-50">
           Cancel request
@@ -249,6 +270,26 @@ export function HygieneScreen() {
       .catch(() => setFailed(true));
   }, []);
   useEffect(() => refresh(), [refresh]);
+
+  async function pay(request: HygieneRequest) {
+    if (!request.quote_minor || !window.confirm(`Pay ${moneyLabel(request.quote_minor)} from your wallet for this visit?`)) return;
+    setBusy(request.id);
+    setError(null);
+    setNotice(null);
+    try {
+      await hygiene.pay(request.id, request.version);
+      setNotice("Paid. We'll call you to confirm the visit time.");
+      refresh();
+    } catch (caught) {
+      setError(
+        isApiError(caught) && caught.code === "CONFLICT"
+          ? "Payment didn't go through. Check that your wallet has enough money and is switched on, then try again. You haven't been charged."
+          : apiErrorMessage(caught),
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function cancel(request: HygieneRequest) {
     setBusy(request.id);
@@ -324,7 +365,7 @@ export function HygieneScreen() {
             <p className="rounded-3xl bg-surface px-6 py-8 text-center text-sm text-text-muted ring-1 ring-border">No requests yet. Pick a service above to get a price.</p>
           ) : (
             <ul className="space-y-2.5">
-              {requests.map((request) => <RequestCard key={request.id} request={request} busy={busy === request.id} onCancel={() => void cancel(request)} />)}
+              {requests.map((request) => <RequestCard key={request.id} request={request} busy={busy === request.id} onCancel={() => void cancel(request)} onPay={() => void pay(request)} />)}
             </ul>
           )}
         </section>

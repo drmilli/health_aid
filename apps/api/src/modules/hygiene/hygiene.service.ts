@@ -3,10 +3,11 @@ import { DatabaseService } from "../../database/database.service";
 import { audit, transaction } from "../../database/transaction";
 import { notifyPatient } from "../notifications/notifications.service";
 import { UsersService } from "../users";
+import { WalletService } from "../wallet/wallet.service";
 import type { HygieneAdminUpdateDto, HygieneRequestDto } from "./hygiene.dto";
 
 const COLUMNS =
-  "id,service,property,rooms,address,city,to_char(preferred_date,'YYYY-MM-DD') AS preferred_date,time_window,notes,state,quote_minor,scheduled_for,staff_note,version,created_at,updated_at";
+  "id,service,property,rooms,address,city,to_char(preferred_date,'YYYY-MM-DD') AS preferred_date,time_window,notes,state,quote_minor,scheduled_for,staff_note,paid_minor,paid_at,refunded_at,version,created_at,updated_at";
 
 /** Lagos calendar date today, as YYYY-MM-DD. */
 function lagosToday(): string {
@@ -18,7 +19,36 @@ export class HygieneService {
   constructor(
     private readonly db: DatabaseService,
     private readonly users: UsersService,
+    private readonly wallet: WalletService,
   ) {}
+
+  /** Pays a quoted price from the wallet. Paying twice is refused by the wallet's own (kind, reference) key. */
+  pay(actor: string, id: string, version: number) {
+    return transaction(this.db, async (c) => {
+      const row = (
+        await c.query("SELECT state,version,quote_minor,paid_at FROM hygiene_requests WHERE id=$1 AND patient_user_id=$2 FOR UPDATE", [id, actor])
+      ).rows[0];
+      if (!row) throw new NotFoundException();
+      if (row.version !== version || row.paid_at || !row.quote_minor || !["quoted", "scheduled"].includes(row.state)) throw new ConflictException();
+      await this.wallet.postInTransaction(c, actor, -row.quote_minor, "purchase", id);
+      const r = (
+        await c.query(
+          `UPDATE hygiene_requests SET paid_minor=quote_minor,paid_at=now(),version=version+1,updated_at=now() WHERE id=$1 RETURNING ${COLUMNS}`,
+          [id],
+        )
+      ).rows[0];
+      await audit(c, actor, "hygiene", id);
+      return r;
+    });
+  }
+
+  /** A cancelled request that was paid gets its money back in the wallet, once. */
+  private async refundIfPaid(c: import("pg").PoolClient, id: string, user: string) {
+    const r = (
+      await c.query("UPDATE hygiene_requests SET refunded_at=now() WHERE id=$1 AND paid_at IS NOT NULL AND refunded_at IS NULL RETURNING paid_minor", [id])
+    ).rows[0];
+    if (r) await this.wallet.postInTransaction(c, user, r.paid_minor, "refund", id);
+  }
 
   create(actor: string, d: HygieneRequestDto) {
     const date = new Date(`${d.preferredDate}T00:00:00Z`);
@@ -84,7 +114,9 @@ export class HygieneService {
         if (!exists) throw new NotFoundException();
         throw new ConflictException();
       }
+      await this.refundIfPaid(c, id, actor);
       await audit(c, actor, "hygiene", id);
+      if (r.paid_at) r.refunded_at = new Date();
       return r;
     });
   }
@@ -95,7 +127,7 @@ export class HygieneService {
       return {
         items: (
           await c.query(
-            `SELECT h.id,h.service,h.property,h.rooms,h.address,h.city,to_char(h.preferred_date,'YYYY-MM-DD') AS preferred_date,h.time_window,h.notes,h.state,h.quote_minor,h.scheduled_for,h.staff_note,h.version,h.created_at,h.updated_at,
+            `SELECT h.id,h.service,h.property,h.rooms,h.address,h.city,to_char(h.preferred_date,'YYYY-MM-DD') AS preferred_date,h.time_window,h.notes,h.state,h.quote_minor,h.scheduled_for,h.staff_note,h.paid_minor,h.paid_at,h.refunded_at,h.version,h.created_at,h.updated_at,
               p.first_name,p.contact_phone FROM hygiene_requests h LEFT JOIN user_profiles p ON p.user_id=h.patient_user_id
              WHERE ($1::text IS NULL OR h.state=$1) ORDER BY (h.state IN ('submitted','quoted','scheduled')) DESC,h.preferred_date,h.created_at LIMIT 50 OFFSET $2`,
             [state ?? null, offset],
@@ -119,10 +151,12 @@ export class HygieneService {
     if (d.action === "schedule" && !d.scheduledFor) throw new BadRequestException();
     const note = d.note?.trim() || null;
     return transaction(this.db, async (c) => {
-      const row = (await c.query("SELECT state,version,quote_minor,patient_user_id FROM hygiene_requests WHERE id=$1 FOR UPDATE", [id])).rows[0];
+      const row = (await c.query("SELECT state,version,quote_minor,paid_at,patient_user_id FROM hygiene_requests WHERE id=$1 FOR UPDATE", [id])).rows[0];
       if (!row) throw new NotFoundException();
       if (row.version !== d.version || !allowed[d.action]!.includes(row.state)) throw new ConflictException();
       if (d.action === "schedule" && !row.quote_minor && !d.quoteMinor) throw new BadRequestException();
+      // Once paid, the price is fixed: changing it would leave the patient over- or under-charged.
+      if (row.paid_at && d.quoteMinor && d.quoteMinor !== row.quote_minor) throw new ConflictException();
       const r = (
         await c.query(
           `UPDATE hygiene_requests SET state=$2,
@@ -134,6 +168,10 @@ export class HygieneService {
           [id, next[d.action], d.quoteMinor ?? null, d.scheduledFor ?? null, note],
         )
       ).rows[0];
+      if (d.action === "cancel" && row.paid_at) {
+        await this.refundIfPaid(c, id, row.patient_user_id);
+        r.refunded_at = new Date();
+      }
       await audit(c, actor, "hygiene", id);
       const kind = { quote: "hygiene-quote", schedule: "hygiene-scheduled", complete: "hygiene-done", cancel: "hygiene" }[d.action];
       await notifyPatient(c, row.patient_user_id, `${kind}:${id}:${r.version}`);

@@ -84,6 +84,9 @@ function Row({ request, onSaved }: { request: HygieneAdminRequest; onSaved: () =
         <div className="text-right">
           <span className={cn(chip, stateTone[request.state])}>{stateName[request.state]}</span>
           {request.quote_minor && <p className="mt-1 text-sm font-semibold">{formatNaira(request.quote_minor)}</p>}
+          {request.paid_at && !request.refunded_at && <p className="mt-1 inline-block rounded-full bg-success-50 px-2 py-0.5 text-xs font-semibold text-success-700">Paid from wallet</p>}
+          {request.refunded_at && <p className="mt-1 inline-block rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold">Refunded to wallet</p>}
+          {request.quote_minor && !request.paid_at && request.state !== "cancelled" && <p className="mt-1 text-xs text-text-muted">Not paid yet</p>}
           {request.scheduled_for && <p className="text-xs text-text-muted">{formatDateTime(request.scheduled_for)}</p>}
         </div>
       </div>
@@ -103,7 +106,7 @@ function Row({ request, onSaved }: { request: HygieneAdminRequest; onSaved: () =
             <input value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} className={field} placeholder="What the price includes, what to prepare" />
           </label>
           <div className="flex flex-wrap gap-2 sm:col-span-3">
-            {request.state !== "scheduled" && <Button size="sm" disabled={busy || !priceOk} onClick={() => void act("quote")}>Send price</Button>}
+            {request.state !== "scheduled" && !request.paid_at && <Button size="sm" disabled={busy || !priceOk} onClick={() => void act("quote")}>Send price</Button>}
             <Button size="sm" variant="secondary" disabled={busy || !when || (!request.quote_minor && !priceOk)} onClick={() => void act("schedule")}>
               {request.state === "scheduled" ? "Change visit time" : "Book visit"}
             </Button>
