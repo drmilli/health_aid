@@ -29,6 +29,8 @@ export interface CareOffering {
   /** From the bookable service listing the offering is attached to. */
   partner_name?: string;
   provider_name?: string;
+  /** The clinician's profile, for booking on their page. */
+  provider_id?: string;
   city?: string;
   state?: string;
   duration_minutes?: number;

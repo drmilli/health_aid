@@ -103,3 +103,25 @@ export function workspaceApi(c: ApiClient) {
     },
   };
 }
+
+export interface FamilyLink {
+  id: string;
+  label: string;
+  state: "invited" | "accepted" | "revoked";
+  expires_at: string;
+  version: number;
+  direction: "shared_by_me" | "shared_with_me";
+  other_first_name: string | null;
+}
+export interface FamilyAppointment { id: string; status: string; starts_at: string; ends_at: string }
+
+/** Family sharing: a patient lets a relative or carer see their appointment times (never clinical details). */
+export function familyApi(c: ApiClient) {
+  return {
+    list: () => c.request<Page<FamilyLink>>("/scale/family"),
+    invite: (body: { caregiverEmail: string; label: string; expiresAt: string }) => c.request<FamilyLink>("/scale/family", { method: "POST", body }),
+    accept: (id: string, version: number) => c.request<FamilyLink>(`/scale/family/${enc(id)}/accept`, { method: "POST", body: { version } }),
+    revoke: (id: string, version: number) => c.request<FamilyLink>(`/scale/family/${enc(id)}/revoke`, { method: "POST", body: { version } }),
+    appointments: (id: string) => c.request<Page<FamilyAppointment>>(`/scale/family/${enc(id)}/appointments`),
+  };
+}

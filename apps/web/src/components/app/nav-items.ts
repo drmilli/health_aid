@@ -28,16 +28,8 @@ export interface NavItem {
  * Screens not connected to the API yet. Their routes show "Coming soon" and every menu leaves them
  * out. Remove a prefix here once its screen is connected.
  */
-export const unavailablePrefixes = [
-  "/pharmacy/prescription",
-  "/wellness",
-  "/products",
-  "/cart",
-  "/records/results",
-  "/family",
-  "/facilities",
-  "/services",
-];
+/** Routes still hidden from navigation. Empty now: every screen is connected or redirects to the one that covers it. */
+export const unavailablePrefixes: string[] = [];
 
 export function isAvailable(href: string): boolean {
   const path = href.split(/[?#]/)[0] ?? href;

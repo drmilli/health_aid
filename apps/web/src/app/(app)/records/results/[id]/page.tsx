@@ -1,10 +1,6 @@
-import type { Metadata } from "next";
-import { ComingSoonScreen } from "@/components/app/coming-soon-screen";
-import { FlaskIcon } from "@/components/app/icons";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Result" };
-
-// Not connected to the API yet. Hidden from navigation until it is.
+// Lab results live on the Lab tests screen, with each order's released result.
 export default function Page() {
-  return <ComingSoonScreen title="Result" icon={FlaskIcon} backHref="/dashboard" description="Secure results with PDF reports, values and trends are coming soon." />;
+  redirect("/labs");
 }

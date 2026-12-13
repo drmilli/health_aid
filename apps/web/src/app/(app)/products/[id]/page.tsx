@@ -1,10 +1,6 @@
-import type { Metadata } from "next";
-import { ComingSoonScreen } from "@/components/app/coming-soon-screen";
-import { PillIcon } from "@/components/app/icons";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Product" };
-
-// Not connected to the API yet. Hidden from navigation until it is.
+// Medicines are browsed and ordered on the Pharmacy screen.
 export default function Page() {
-  return <ComingSoonScreen title="Product" icon={PillIcon} backHref="/dashboard" description="Product pages with prices, specifications and verified sellers are coming soon." />;
+  redirect("/pharmacy");
 }
