@@ -1,3 +1,4 @@
+import { WorkspaceModule } from "./modules/workspace/workspace.module";
 import { SpecialtiesModule } from "./modules/specialties/specialties.module";
 import { EquipmentModule } from "./modules/commerce/equipment.module";
 import { HygieneModule } from "./modules/hygiene/hygiene.module";
@@ -33,6 +34,7 @@ import { BackgroundJobsService } from "./jobs/background-jobs.service";
     SpecialtiesModule,
     EquipmentModule,
     HygieneModule,
+    WorkspaceModule,
     ReviewsModule,
     ScaleModule,
     AiModule,
