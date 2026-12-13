@@ -4,6 +4,8 @@ export interface NotificationItem {
   id: string;
   title: string;
   body: string;
+  /** Where the notice leads in the app; only for non-clinical updates. */
+  href?: string;
   created_at: string;
   read_at: string | null;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { NotificationItem } from "@health-aid/types";
 import { Alert, cn, EmptyState, Spinner } from "@health-aid/ui";
@@ -14,6 +15,7 @@ const PAGE = 50;
 const stamp = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" });
 
 export function NotificationsScreen() {
+  const router = useRouter();
   const [items, setItems] = useState<NotificationItem[] | null>(null);
   const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,8 +91,11 @@ export function NotificationsScreen() {
                 <li key={item.id}>
                   <button
                     type="button"
-                    disabled={busy || Boolean(item.read_at)}
-                    onClick={() => void markRead([item.id])}
+                    disabled={busy || (Boolean(item.read_at) && !item.href)}
+                    onClick={() => {
+                      if (!item.read_at) void markRead([item.id]);
+                      if (item.href) router.push(item.href);
+                    }}
                     className={cn("flex w-full items-start gap-3 p-4 text-left", !item.read_at && "bg-brand-50/50 hover:bg-brand-50")}
                   >
                     <span className="relative grid size-10 shrink-0 place-items-center rounded-full bg-surface-muted text-brand-700">
@@ -99,7 +104,8 @@ export function NotificationsScreen() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={cn("block text-sm", item.read_at ? "text-text" : "font-semibold text-text")}>{item.title}</span>
-                      <span className="block text-xs text-text-muted">{stamp.format(new Date(item.created_at))}{item.read_at ? "" : " · Tap to mark as read"}</span>
+                      <span className="block text-sm text-text-muted">{item.body}</span>
+                      <span className="block text-xs text-text-muted">{stamp.format(new Date(item.created_at))}{item.href ? " · Tap to open" : item.read_at ? "" : " · Tap to mark as read"}</span>
                     </span>
                     <span className="sr-only">{item.read_at ? "Read" : "Unread"}</span>
                   </button>

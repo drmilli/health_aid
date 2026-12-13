@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { DatabaseService } from "../../database/database.service";
 import { audit, transaction } from "../../database/transaction";
+import { notifyPatient } from "../notifications/notifications.service";
 import { UsersService } from "../users";
 import type { HygieneAdminUpdateDto, HygieneRequestDto } from "./hygiene.dto";
 
@@ -118,7 +119,7 @@ export class HygieneService {
     if (d.action === "schedule" && !d.scheduledFor) throw new BadRequestException();
     const note = d.note?.trim() || null;
     return transaction(this.db, async (c) => {
-      const row = (await c.query("SELECT state,version,quote_minor FROM hygiene_requests WHERE id=$1 FOR UPDATE", [id])).rows[0];
+      const row = (await c.query("SELECT state,version,quote_minor,patient_user_id FROM hygiene_requests WHERE id=$1 FOR UPDATE", [id])).rows[0];
       if (!row) throw new NotFoundException();
       if (row.version !== d.version || !allowed[d.action]!.includes(row.state)) throw new ConflictException();
       if (d.action === "schedule" && !row.quote_minor && !d.quoteMinor) throw new BadRequestException();
@@ -134,6 +135,8 @@ export class HygieneService {
         )
       ).rows[0];
       await audit(c, actor, "hygiene", id);
+      const kind = { quote: "hygiene-quote", schedule: "hygiene-scheduled", complete: "hygiene-done", cancel: "hygiene" }[d.action];
+      await notifyPatient(c, row.patient_user_id, `${kind}:${id}:${r.version}`);
       return r;
     });
   }

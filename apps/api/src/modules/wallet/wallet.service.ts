@@ -1,3 +1,4 @@
+import { notifyPatient } from "../notifications/notifications.service";
 import {
   BadRequestException,
   ConflictException,
@@ -295,6 +296,7 @@ export class WalletService {
         "UPDATE wallet_topups SET status='credited',external_reference=$2 WHERE id=$1",
         [id, v.externalId],
       );
+      await notifyPatient(c, user, "wallet-topup:" + id);
     });
     return this.topupRead(user, id);
   }

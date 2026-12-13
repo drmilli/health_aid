@@ -1,3 +1,4 @@
+import { notifyRefund } from "../notifications/notifications.service";
 import { EquipmentService } from "../commerce/equipment.service";
 import { PharmacyService } from "../pharmacy/pharmacy.service";
 import {
@@ -154,6 +155,7 @@ export class PaymentsRepository {
       "UPDATE refund_requests SET status='completed',external_reference=$2 WHERE id=$1",
       [r.id, "wallet:" + r.id],
     );
+    await notifyRefund(c, r.id, "completed");
     await c.query(
       "UPDATE settlements SET status='blocked',version=version+1 WHERE payment_id=$1",
       [paymentId],
@@ -383,6 +385,7 @@ export class PaymentsRepository {
                   `${event.provider}:${event.event_id}`,
               ],
             );
+            await notifyRefund(c, ours.id, "completed");
             await c.query(
               "UPDATE settlements SET status='blocked',version=version+1 WHERE payment_id=$1 AND status<>'paid'",
               [p.id],
@@ -668,6 +671,7 @@ export class PaymentsRepository {
             : [id, d.status, d.evidenceReference, actor],
         )
       ).rows[0];
+      await notifyRefund(c, id, out.status);
       // A rejected refund releases the partner's payout again, unless something else holds it.
       if (d.status === "rejected")
         await c.query(

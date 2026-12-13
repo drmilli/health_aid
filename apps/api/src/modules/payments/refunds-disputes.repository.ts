@@ -5,6 +5,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import { notifyRefund } from "../notifications/notifications.service";
 import { DatabaseService } from "../../database/database.service";
 import { transaction, audit } from "../../database/transaction";
 import {
@@ -165,6 +166,7 @@ export class RefundsDisputesRepository {
       ).rows[0];
       if (!row) throw new ConflictException();
       await audit(c, actor, "payment", row.payment_id);
+      await notifyRefund(c, row.id, row.status);
       return { id: row.id, status: row.status, version: row.version };
     });
   }

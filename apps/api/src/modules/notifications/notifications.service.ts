@@ -26,31 +26,20 @@ export class NotificationsService {
     @Inject(NOTIFICATION_TRANSPORT)
     private readonly transport: NotificationTransport,
   ) {}
-  async enqueue(c: PoolClient, userId: string, key: string) {
-    const n = (
-      await c.query(
-        "INSERT INTO notifications(user_id,dedupe_key) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id",
-        [userId, key],
-      )
-    ).rows[0];
-    if (!n) return;
-    await c.query(
-      "INSERT INTO notification_deliveries(notification_id,channel) SELECT $1,channel FROM unnest(ARRAY['email','sms','push']) channel",
-      [n.id],
-    );
-    await audit(c, null, "notification", n.id);
+  enqueue(c: PoolClient, userId: string, key: string) {
+    return notifyPatient(c, userId, key);
   }
   inbox(actor: string, offset: number) {
     return transaction(this.db, async (c) => {
       const r = (
         await c.query(
-          "SELECT id,created_at,read_at FROM notifications WHERE user_id=$1 ORDER BY created_at DESC,id LIMIT 50 OFFSET $2",
+          "SELECT id,dedupe_key,created_at,read_at FROM notifications WHERE user_id=$1 ORDER BY created_at DESC,id LIMIT 50 OFFSET $2",
           [actor, offset],
         )
       ).rows;
       for (const x of r) await audit(c, actor, "notification", x.id, "read");
       return {
-        items: r.map((x) => ({ ...x, ...sensitiveNotification() })),
+        items: r.map(({ dedupe_key, ...x }) => ({ ...x, ...describeNotification(dedupe_key) })),
         offset,
         limit: 50,
       };
@@ -235,4 +224,57 @@ export class NotificationsService {
       return { items: r, offset, limit: 50 };
     });
   }
+}
+
+/**
+ * Queues an in-app notice plus email, SMS and push for one person. Safe to call twice: the key dedupes it.
+ * Usable from any repository inside its own transaction, without injecting the service.
+ */
+export async function notifyPatient(c: PoolClient, userId: string, key: string) {
+  const n = (
+    await c.query(
+      "INSERT INTO notifications(user_id,dedupe_key) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id",
+      [userId, key],
+    )
+  ).rows[0];
+  if (!n) return;
+  await c.query(
+    "INSERT INTO notification_deliveries(notification_id,channel) SELECT $1,channel FROM unnest(ARRAY['email','sms','push']) channel",
+    [n.id],
+  );
+  await audit(c, null, "notification", n.id);
+}
+
+/** Tells the patient behind a refund that it was approved, declined or sent. */
+export async function notifyRefund(c: PoolClient, refundId: string, status: string) {
+  if (!["approved", "rejected", "completed"].includes(status)) return;
+  const p = (
+    await c.query(
+      "SELECT p.patient_user_id FROM refund_requests r JOIN payments p ON p.id=r.payment_id WHERE r.id=$1",
+      [refundId],
+    )
+  ).rows[0];
+  if (p) await notifyPatient(c, p.patient_user_id, `refund-${status}:${refundId}`);
+}
+
+/**
+ * Inbox text for a notice. Only kinds that reveal nothing clinical get their own wording and a link;
+ * anything about care (bookings, prescriptions, tests) keeps the generic "sign in to view" text.
+ */
+export function describeNotification(key: string): { title: string; body: string; href?: string } {
+  const kind = key.split(":")[0] ?? "";
+  const known: Record<string, { title: string; body: string; href: string }> = {
+    hygiene: { title: "Update on your fumigation request", body: "Your request has a new status.", href: "/hygiene" },
+    "hygiene-quote": { title: "Your fumigation price is ready", body: "Review the price and pay to confirm the visit.", href: "/hygiene" },
+    "hygiene-scheduled": { title: "Your fumigation visit is booked", body: "Check the date and time in the app.", href: "/hygiene" },
+    "hygiene-done": { title: "Fumigation visit completed", body: "Thanks for using Health Aid services.", href: "/hygiene" },
+    refund: { title: "Update on your refund", body: "Your refund has a new status.", href: "/wallet" },
+    "refund-approved": { title: "Your refund was approved", body: "We'll let you know when the money is on its way.", href: "/wallet" },
+    "refund-rejected": { title: "Your refund request was declined", body: "Contact support if you have questions.", href: "/support" },
+    "refund-completed": { title: "Your refund has been sent", body: "It can take a few days to show, depending on your bank.", href: "/wallet" },
+    equipment: { title: "Update on your equipment order", body: "Your order has a new status.", href: "/equipment" },
+    "rental-due": { title: "Your equipment rental is ending soon", body: "Arrange the return or extend it in the app.", href: "/equipment" },
+    "wallet-topup": { title: "Wallet topped up", body: "Your new balance is ready to use.", href: "/wallet" },
+  };
+  return known[kind] ?? sensitiveNotification();
 }

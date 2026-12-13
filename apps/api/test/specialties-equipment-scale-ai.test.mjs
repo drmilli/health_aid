@@ -1061,6 +1061,10 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
       await fail(`/hygiene/requests/${request.id}/cancel`, "POST", { version: request.version }, "other");
       request = await ok(`/hygiene/admin/requests/${request.id}`, "POST", { version: request.version, action: "complete" }, "admin");
       assert.equal(request.state, "completed");
+      const inbox = (await ok("/notifications", "GET")).items.map((n) => n.title);
+      for (const title of ["Your fumigation price is ready", "Your fumigation visit is booked", "Fumigation visit completed"])
+        assert.ok(inbox.includes(title), title);
+      assert.equal((await ok("/notifications", "GET", undefined, "other")).items.length, 0);
       const second = await ok("/hygiene/requests", "POST", { ...body, requestKey: randomUUID(), service: "disinfection" });
       const cancelled = await ok(`/hygiene/requests/${second.id}/cancel`, "POST", { version: second.version });
       assert.equal(cancelled.state, "cancelled");
