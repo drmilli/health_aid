@@ -3,9 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "tsc-watch --onSuccess \"node dist/main.js\"",
-    "start": "node dist/main.js",
-    "build": "tsc -p tsconfig.json",
+    "dev": "node init && tsc-watch --onSuccess \"node dist/main.js\"",
+    "start": "node init && node dist/main.js",
+    "build": "node init && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src test scripts",
     "test": "pnpm build && node --test test/*.test.mjs",
