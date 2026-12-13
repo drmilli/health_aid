@@ -98,6 +98,8 @@ export function workspaceApi(c: ApiClient) {
       orders: (kind?: "pharmacy" | "equipment" | "tests") =>
         c.request<{ items: AdminOrderRow[]; counts: { pharmacy: number; equipment: number; tests: number } }>(`/workspace/admin/orders${kind ? `?kind=${kind}` : ""}`),
       analytics: () => c.request<AdminAnalytics>("/scale/admin/analytics"),
+      savePolicy: (body: { commissionBps: number; settlementDelayDays: number; evidenceReference: string }) =>
+        c.request<{ id: string }>("/admin/finance/policies", { method: "POST", body }),
     },
   };
 }
