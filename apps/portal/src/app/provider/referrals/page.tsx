@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@health-aid/ui";
+import { ReferralsScreen } from "./screen";
 
 export const metadata: Metadata = { title: "Referrals" };
 
-// Not connected to the API yet: needs staff sign-in and this workspace's API module.
 export default function Page() {
-  return <PlaceholderPage title="Referrals" description="Referrals to partner facilities." todo="Referrals via the bookings API." />;
+  return <ReferralsScreen />;
 }
