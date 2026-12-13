@@ -23,25 +23,25 @@ export class ScaleService {
   invite(actor: string, d: FamilyInviteDto) {
     return transaction(this.db, async (c) => {
       await this.users.assertCurrentConsentInTransaction(c, actor);
+      if (!d.caregiverUserId === !d.caregiverEmail) throw new BadRequestException();
+      const found = (
+        await c.query(
+          "SELECT u.id FROM users u JOIN user_roles r ON r.user_id=u.id WHERE (u.id::text=$1 OR lower(u.email)=lower($2)) AND u.status='active' AND r.role IN ('patient','caregiver') LIMIT 1",
+          [d.caregiverUserId ?? "", d.caregiverEmail?.trim() ?? ""],
+        )
+      ).rows[0];
+      if (!found) throw new NotFoundException();
+      const caregiver: string = found.id;
       if (
-        actor === d.caregiverUserId ||
+        actor === caregiver ||
         Date.parse(d.expiresAt) <= Date.now() ||
         Date.parse(d.expiresAt) > Date.now() + 365 * 86400000
       )
         throw new BadRequestException();
-      if (
-        !(
-          await c.query(
-            "SELECT u.id FROM users u JOIN user_roles r ON r.user_id=u.id WHERE u.id=$1 AND u.status='active' AND r.role IN ('patient','caregiver')",
-            [d.caregiverUserId],
-          )
-        ).rows.length
-      )
-        throw new NotFoundException();
       const r = (
         await c.query(
           "INSERT INTO family_links(patient_user_id,caregiver_user_id,label,expires_at) VALUES($1,$2,$3,$4) RETURNING *",
-          [actor, d.caregiverUserId, d.label, d.expiresAt],
+          [actor, caregiver, d.label, d.expiresAt],
         )
       ).rows[0];
       await audit(c, actor, "consent", r.id);
@@ -52,7 +52,9 @@ export class ScaleService {
     return transaction(this.db, async (c) => {
       const items = (
         await c.query(
-          "SELECT * FROM family_links WHERE patient_user_id=$1 OR caregiver_user_id=$1 ORDER BY id LIMIT 50 OFFSET $2",
+          `SELECT f.*,CASE WHEN f.patient_user_id=$1 THEN 'shared_by_me' ELSE 'shared_with_me' END AS direction,
+             (SELECT p.first_name FROM user_profiles p WHERE p.user_id=CASE WHEN f.patient_user_id=$1 THEN f.caregiver_user_id ELSE f.patient_user_id END) AS other_first_name
+           FROM family_links f WHERE f.patient_user_id=$1 OR f.caregiver_user_id=$1 ORDER BY f.id LIMIT 50 OFFSET $2`,
           [actor, offset],
         )
       ).rows;

@@ -695,6 +695,15 @@ test("expanded specialties, equipment, reviews, scale and NVIDIA", async (t) => 
           label: "Trusted adult",
           expiresAt: new Date(Date.now() + 86400000).toISOString(),
         });
+        // Inviting by email works the same, and an unknown email or both ids at once is refused.
+        const byEmail = await ok("/scale/family", "POST", { caregiverEmail: "PATIENT@example.test", label: "Sibling", expiresAt: new Date(Date.now() + 86400000).toISOString() }, "other");
+        assert.equal(byEmail.caregiver_user_id, actors.patient.userId);
+        await fail("/scale/family", "POST", { caregiverEmail: "nobody@example.test", label: "X", expiresAt: new Date(Date.now() + 86400000).toISOString() });
+        await fail("/scale/family", "POST", { label: "X", expiresAt: new Date(Date.now() + 86400000).toISOString() });
+        const mine = (await ok("/scale/family", "GET", undefined, "other")).items.find((f) => f.id === byEmail.id);
+        assert.equal(mine.direction, "shared_by_me");
+        assert.equal((await ok("/scale/family", "GET")).items.find((f) => f.id === byEmail.id).direction, "shared_with_me");
+        await ok(`/scale/family/${byEmail.id}/revoke`, "POST", { version: byEmail.version }, "other");
         await fail(
           `/scale/family/${link.id}/appointments`,
           "GET",

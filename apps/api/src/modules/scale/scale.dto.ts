@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
   IsBoolean,
   IsDateString,
+  IsEmail,
   IsIn,
   IsInt,
   IsOptional,
@@ -9,12 +10,20 @@ import {
   IsUUID,
   Length,
   Max,
+  MaxLength,
   Min,
 } from "class-validator";
 export class FamilyInviteDto {
-  @ApiProperty({ type: "string", format: "uuid" })
+  @ApiPropertyOptional({ type: "string", format: "uuid" })
+  @IsOptional()
   @IsUUID()
-  caregiverUserId!: string;
+  caregiverUserId?: string;
+  /** Simpler for patients: the email the family member signs in with. One of the two is required. */
+  @ApiPropertyOptional({ type: "string", format: "email" })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(254)
+  caregiverEmail?: string;
   @ApiProperty({ type: "string", minLength: 1, maxLength: 100 })
   @IsString()
   @Length(1, 100)
